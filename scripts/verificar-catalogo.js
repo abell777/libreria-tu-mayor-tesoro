@@ -75,6 +75,11 @@ const B = window.BOOKS;
 const vistos = {}; B.forEach((b) => { vistos[b.id] = (vistos[b.id] || 0) + 1; });
 Object.entries(vistos).filter((x) => x[1] > 1).forEach((x) => avisos.push('ID repetido en books-data.js (se usa solo el primero): ' + x[0]));
 
+// Redirecciones de fichas fusionadas: la web (JS) y el servidor (301 para Google) deben coincidir.
+if (JSON.stringify(window.EW_MERGED_REDIRECTS || {}) !== JSON.stringify(server.EW_MERGED_REDIRECTS || {})) {
+  errores.push('EW_MERGED_REDIRECTS de js/data/ew-pricing.js y de functions/ew-pricing.js no coinciden: cópialo igual en los dos.');
+}
+
 B.forEach((b) => {
   const c = CAT[b.id];
   if (!c) { errores.push('«' + b.id + '» está en la web pero NO en CATALOGO (functions/index.js): el pedido fallaría.'); return; }

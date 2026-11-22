@@ -5,6 +5,7 @@
   "scripts": {
     "verificar": "node scripts/verificar-catalogo.js",
     "comprobar": "node scripts/comprobar-web.js",
+    "seo": "node scripts/generar-seo.js",
     "sincronizar": "node scripts/sincronizar-cabecera-pie.js",
     "libros:anadir": "node scripts/anadir-libros.js",
     "portadas:anadir": "node scripts/anadir-portadas.js",

@@ -24,7 +24,8 @@
       "**/.*",
       "**/~$*",
       "**/node_modules/**",
-      "producto.html"
+      "producto.html",
+      "categoria.html"
     ],
     "cleanUrls": false,
     "trailingSlash": false,
@@ -32,6 +33,10 @@
       {
         "source": "/producto.html",
         "function": "productoMeta"
+      },
+      {
+        "source": "/categoria.html",
+        "function": "categoriaMeta"
       }
     ],
     "headers": [
@@ -105,7 +110,8 @@
       }
     ],
     "predeploy": [
-      "node scripts/verificar-catalogo.js"
+      "node scripts/verificar-catalogo.js",
+      "node scripts/generar-seo.js"
     ]
   },
   "storage": {

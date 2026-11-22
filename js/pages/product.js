@@ -113,6 +113,8 @@
   // Migas de pan estructuradas (Inicio > Categoría > Libro): Google las usa
   // para mostrar la ruta de navegación en el resultado de búsqueda.
   (function injectBreadcrumbJsonLd() {
+    // Si el servidor (productoMeta) ya escribió los datos estructurados, no se duplican.
+    if (document.querySelector('script[data-servidor]')) return;
     var data = {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
@@ -1313,6 +1315,8 @@
 
   // ---- JSON-LD del producto (con valoración media real si existen opiniones) ----
   function injectProductJsonLd(count, avg) {
+    // Con datos estructurados ya servidos por productoMeta (precio, valoraciones, libro) no se duplican.
+    if (document.querySelector('script[data-servidor]')) return;
     var data = {
       '@context': 'https://schema.org',
       '@type': 'Product',

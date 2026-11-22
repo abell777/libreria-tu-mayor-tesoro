@@ -16,8 +16,8 @@ const errores = [], avisos = [];
 const htmls = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
 const usados = new Set();
 const HAY_IMG = existe('img');
-// producto.html lo sirve una Cloud Function (ver firebase.json → rewrites): el archivo real es producto-app.html
-const PAGINA_VIRTUAL = new Set(['producto.html']);
+// producto.html y categoria.html los sirven Cloud Functions (ver firebase.json → rewrites): los archivos reales son producto-app.html y categoria-app.html
+const PAGINA_VIRTUAL = new Set(['producto.html', 'categoria.html']);
 
 htmls.forEach((h) => {
   const t = fs.readFileSync(path.join(ROOT, h), 'utf8').replace(/<!--[\s\S]*?-->/g, '');

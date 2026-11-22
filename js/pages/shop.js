@@ -117,28 +117,7 @@
   if (window.Wishlist) window.Wishlist.refresh();
   document.addEventListener('wishlist:change', function () { if (window.Wishlist) window.Wishlist.refresh(); });
 
-  // ---- JSON-LD dinámico para SEO (lista de productos real) ----
-  var ld = {
-    '@context': 'https://schema.org',
-    '@type': 'ItemList',
-    itemListElement: window.BOOKS.filter(function (b) {
-      // Los libros "próximamente" no llevan precio todavía, así que se
-      // quedan fuera del listado estructurado (Google exige precio).
-      return !(window.isComingSoon && window.isComingSoon(b));
-    }).map(function (b, i) {
-      return {
-        '@type': 'Product',
-        position: i + 1,
-        name: b.title,
-        brand: { '@type': 'Brand', name: b.author },
-        offers: { '@type': 'Offer', priceCurrency: 'EUR', price: String(b.price), availability: 'https://schema.org/InStock' }
-      };
-    })
-  };
-  var ldScript = document.createElement('script');
-  ldScript.type = 'application/ld+json';
-  ldScript.textContent = JSON.stringify(ld);
-  document.head.appendChild(ldScript);
+  // (Los datos estructurados de cada categoría/autor los escribe el servidor: functions/index.js → categoriaMeta.)
 
   var cards = Array.prototype.slice.call(grid.querySelectorAll('.book-card'));
 
@@ -445,10 +424,22 @@
         ledeEl.textContent = 'Nuestros libros en otros idiomas. Elige tu idioma y el tema que buscas.';
         ledeEl.hidden = false;
       }
+    } else if (autoresActivos().length === 1 && !(activeCategories && activeCategories.length)) {
+      // Página de autor (categoria.html?autor=elena-g-white): «Libros de Elena G. White»
+      var autorLabel = 'Libros de ' + autoresActivos()[0];
+      shopTitle.textContent = autorLabel;
+      if (breadcrumbCurrent) breadcrumbCurrent.textContent = autorLabel.replace('Libros de ', '');
     } else {
       shopTitle.textContent = 'Todos los libros';
       if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Catálogo';
     }
+  }
+
+  // Nombres (tal como se ven en el filtro) de los autores marcados.
+  function autoresActivos() {
+    return allFilterInputs()
+      .filter(function (cb) { return cb.name === 'author' && cb.checked; })
+      .map(function (cb) { var s = cb.parentNode.querySelector('span'); return s ? s.textContent.replace(/\s*\(\d+\)\s*$/, '').trim() : cb.value; });
   }
 
   // ---- Paginación --------------------------------------------------------
@@ -596,10 +587,15 @@
   var params = new URLSearchParams(window.location.search);
   var catParam = params.get('cat');
   var qParam = params.get('q');
+  var autorParam = params.get('autor'); // categoria.html?autor=elena-g-white
   if (catParam === 'novedades') soloNovedades = true;
   if (catParam) {
     var match = checkboxes.filter(function (c) { return c.name === 'category' && c.value === catParam; })[0];
     if (match) match.checked = true;
+  }
+  if (autorParam) {
+    var autorBox = checkboxes.filter(function (c) { return c.name === 'author' && c.value === autorParam; })[0];
+    if (autorBox) autorBox.checked = true;
   }
   if (qParam && searchInput) {
     searchInput.value = qParam;

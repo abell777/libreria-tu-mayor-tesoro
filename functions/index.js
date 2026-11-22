@@ -2942,8 +2942,25 @@ exports.buscarPedidoPublico = onCall(OPCIONES_LLAMADA, async (request) => {
 });
 
 // ==========================================================================
-// "productoMeta" — sirve la ficha de producto con metadatos pre-renderizados
+// SEO — "productoMeta" y "categoriaMeta"
+// --------------------------------------------------------------------------
+// Google lee el HTML tal cual llega. Estas dos funciones sirven la ficha de
+// producto (/producto.html?id=…) y el catálogo (/categoria.html?cat=…) con
+// TODO lo importante ya escrito en el HTML: título, descripción, canonical,
+// Open Graph, datos estructurados (precio, valoraciones, migas de pan…) y el
+// texto principal. Así cada libro y cada categoría se posiciona con su propio
+// título, autor y descripción desde el primer instante, sin depender de que
+// Google ejecute el JavaScript de la página.
+//   · /producto.html  → fichero real: producto-app.html
+//   · /categoria.html → fichero real: categoria-app.html
+//     (ver firebase.json → rewrites; esos dos .html no se publican tal cual)
+// Las respuestas se guardan 1 h en la caché de Firebase (s-maxage), así que
+// el coste es mínimo y la web carga igual de rápido.
+// Los textos de categorías y autores se editan en functions/seo.js.
 // ==========================================================================
+const { CATEGORIAS_SEO, AUTORES_SEO } = require("./seo");
+const { EW_MERGED_REDIRECTS } = require("./ew-pricing");
+
 function escapeHtml(str) {
   return String(str)
     .replace(/&/g, "&amp;")
@@ -2952,69 +2969,306 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+// JSON-LD dentro de <script>: "<" escapado para que ningún texto pueda cerrar la etiqueta.
+function jsonLdTag(obj) {
+  return '<script type="application/ld+json" data-servidor="1">' + JSON.stringify(obj).replace(/</g, "\\u003c") + "</script>\n";
+}
+
+// Precio con el que se muestra la ficha al abrirla (el de impresión por defecto
+// si el libro tiene opciones de impresión; si no, el precio fijo del catálogo).
+function precioFicha(id, libro) {
+  if (!libro) return null;
+  try {
+    if (hasEWPrintOptions(id)) {
+      const r = resolverImpresion(id);
+      if (r && typeof r.precio === "number") return r.precio;
+    }
+  } catch (e) { /* se usa el precio fijo */ }
+  return typeof libro.price === "number" ? libro.price : null;
+}
+
+function esVendible(id, libro) {
+  return !!libro && !NO_DISPONIBLES.has(id) && precioFicha(id, libro) !== null;
+}
+
+function formatoPrecio(n) {
+  return n.toFixed(2).replace(".", ",") + " €";
+}
+
+// Sustituye el contenido de una etiqueta/atributo; si el patrón no existe, no hace nada.
+function reemplazar(html, patron, valor) {
+  return html.replace(patron, (m, a, b) => a + valor + b);
+}
+
+// Valoraciones aprobadas de un libro (las mismas que enseña la ficha).
+async function valoracionesDe(id) {
+  try {
+    const snap = await db.collection("resenas").where("productId", "==", id).limit(100).get();
+    const lista = [];
+    snap.forEach((d) => {
+      const r = d.data();
+      const aprobada = r.estado === undefined || r.estado === "aprobada";
+      const v = Number(r.valoracion);
+      if (aprobada && v >= 1 && v <= 5) {
+        lista.push({
+          valor: v,
+          texto: typeof r.comentario === "string" ? r.comentario.slice(0, 500) : "",
+          nombre: typeof r.nombre === "string" && r.nombre.trim() ? r.nombre.trim().slice(0, 60) : "Cliente",
+          fecha: r.createdAt && r.createdAt.toDate ? r.createdAt.toDate().toISOString().slice(0, 10) : undefined,
+        });
+      }
+    });
+    return lista;
+  } catch (err) {
+    console.error("productoMeta: no se pudieron leer las valoraciones de " + id, err);
+    return [];
+  }
+}
+
+async function plantillaDesdeWeb(archivo) {
+  const respuesta = await fetch(SITE_URL + "/" + archivo);
+  if (!respuesta.ok) throw new Error("HTTP " + respuesta.status);
+  return respuesta.text();
+}
+
 exports.productoMeta = onRequest(async (req, res) => {
   const id = typeof req.query.id === "string" ? req.query.id : "";
+
+  // Ficha antigua fusionada en otra → 301 permanente (Google traspasa el posicionamiento).
+  if (EW_MERGED_REDIRECTS[id]) {
+    const destino = EW_MERGED_REDIRECTS[id];
+    const params = new URLSearchParams(req.query);
+    params.set("id", destino.id);
+    params.set("tipo", destino.tipo);
+    res.redirect(301, "/producto.html?" + params.toString());
+    return;
+  }
+
   const libro = CATALOGO[id];
 
   let html;
   try {
-    const respuesta = await fetch(SITE_URL + "/producto-app.html");
-    if (!respuesta.ok) throw new Error("HTTP " + respuesta.status);
-    html = await respuesta.text();
+    html = await plantillaDesdeWeb("producto-app.html");
   } catch (err) {
     res.redirect(302, "/producto-app.html" + (id ? "?id=" + encodeURIComponent(id) : ""));
     return;
   }
 
-  if (libro) {
-    const pageTitle = libro.title + " — Librería tu mayor tesoro";
-    const desc = libro.description.slice(0, 155);
-    const url = SITE_URL + "/producto.html?id=" + id;
-    const image = SITE_URL + "/" + libro.cover;
+  if (!libro) {
+    // Ficha que no existe: estado 404 + noindex para que Google no la indexe.
+    html = html.replace("</head>", '<meta name="robots" content="noindex,follow">\n</head>');
+    res.set("Content-Type", "text/html; charset=UTF-8");
+    res.set("Cache-Control", "public, max-age=60, s-maxage=300");
+    res.status(404).send(html);
+    return;
+  }
 
-    html = html
-      .replace(/(<title id="pageTitle">)[^<]*(<\/title>)/, "$1" + escapeHtml(pageTitle) + "$2")
-      .replace(/(id="metaDescription"[^>]*content=")[^"]*(")/, "$1" + escapeHtml(desc) + "$2")
-      .replace(/(id="canonicalLink"[^>]*href=")[^"]*(")/, "$1" + url + "$2")
-      .replace(/(id="ogTitle"[^>]*content=")[^"]*(")/, "$1" + escapeHtml(pageTitle) + "$2")
-      .replace(/(id="ogDescription"[^>]*content=")[^"]*(")/, "$1" + escapeHtml(desc) + "$2")
-      .replace(/(id="ogUrl"[^>]*content=")[^"]*(")/, "$1" + url + "$2")
-      .replace(/(id="ogImage"[^>]*content=")[^"]*(")/, "$1" + image + "$2")
-      .replace(/(id="twitterTitle"[^>]*content=")[^"]*(")/, "$1" + escapeHtml(pageTitle) + "$2")
-      .replace(/(id="twitterDescription"[^>]*content=")[^"]*(")/, "$1" + escapeHtml(desc) + "$2")
-      .replace(/(id="twitterImage"[^>]*content=")[^"]*(")/, "$1" + image + "$2");
+  const pageTitle = libro.title + " — " + libro.author + " | Librería tu mayor tesoro";
+  const desc = libro.description.length > 155 ? libro.description.slice(0, 154).replace(/\s+\S*$/, "") + "…" : libro.description;
+  const url = SITE_URL + "/producto.html?id=" + id;
+  const image = SITE_URL + "/" + libro.cover;
+  const precio = precioFicha(id, libro);
+  const vendible = esVendible(id, libro);
 
-    const jsonLd = {
-      "@context": "https://schema.org",
-      "@type": "Product",
-      name: libro.title,
-      image: image,
-      description: libro.description,
-      brand: { "@type": "Brand", name: libro.author },
-      offers: {
-        "@type": "Offer",
-        url: url,
-        priceCurrency: "EUR",
-        price: String(libro.price),
-        availability: "https://schema.org/InStock",
-        seller: { "@type": "Organization", name: "Librería tu mayor tesoro" },
+  html = html
+    .replace(/(<title id="pageTitle">)[^<]*(<\/title>)/, (m, a, b) => a + escapeHtml(pageTitle) + b)
+    .replace(/(id="metaDescription"[^>]*content=")[^"]*(")/, (m, a, b) => a + escapeHtml(desc) + b)
+    .replace(/(id="canonicalLink"[^>]*href=")[^"]*(")/, (m, a, b) => a + url + b)
+    .replace(/(id="ogTitle"[^>]*content=")[^"]*(")/, (m, a, b) => a + escapeHtml(pageTitle) + b)
+    .replace(/(id="ogDescription"[^>]*content=")[^"]*(")/, (m, a, b) => a + escapeHtml(desc) + b)
+    .replace(/(id="ogUrl"[^>]*content=")[^"]*(")/, (m, a, b) => a + url + b)
+    .replace(/(id="ogImage"[^>]*content=")[^"]*(")/, (m, a, b) => a + image + b)
+    .replace(/(id="twitterTitle"[^>]*content=")[^"]*(")/, (m, a, b) => a + escapeHtml(pageTitle) + b)
+    .replace(/(id="twitterDescription"[^>]*content=")[^"]*(")/, (m, a, b) => a + escapeHtml(desc) + b)
+    .replace(/(id="twitterImage"[^>]*content=")[^"]*(")/, (m, a, b) => a + image + b);
+
+  // Texto principal ya escrito en el HTML (el JavaScript de la ficha lo vuelve a pintar igual).
+  html = reemplazar(html, /(<h1 class="product-title" id="productTitle">)[^<]*(<\/h1>)/, escapeHtml(libro.title));
+  html = reemplazar(html, /(<p class="product-author" id="productAuthor">)[^<]*(<\/p>)/, escapeHtml(libro.author));
+  html = reemplazar(html, /(<span class="book-category" id="productCategory">)[^<]*(<\/span>)/, escapeHtml(libro.categoryLabel));
+  html = reemplazar(html, /(<p class="product-desc" id="productDesc">)[^<]*(<\/p>)/, escapeHtml(libro.description));
+  html = reemplazar(html, /(<p id="productDescLong">)[^<]*(<\/p>)/, escapeHtml(libro.description));
+  if (vendible) html = reemplazar(html, /(<p class="product-price" id="productPrice">)[^<]*(<small)/, formatoPrecio(precio) + " ");
+
+  // ---- Datos estructurados: Producto + Libro ----
+  let tipoLibro;
+  try {
+    const imp = hasEWPrintOptions(id) ? resolverImpresion(id) : null;
+    if (imp) tipoLibro = imp.tipo === "dura" ? "https://schema.org/Hardcover" : "https://schema.org/Paperback";
+  } catch (e) { /* sin formato */ }
+  if (!tipoLibro && /tapa dura|entelada|piel|cuero/i.test(libro.format)) tipoLibro = "https://schema.org/Hardcover";
+  if (!tipoLibro && /tapa blanda|r[uú]stica|bolsillo/i.test(libro.format)) tipoLibro = "https://schema.org/Paperback";
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": ["Product", "Book"],
+    "@id": url + "#libro",
+    name: libro.title,
+    image: [image],
+    description: libro.description,
+    sku: id,
+    url: url,
+    author: { "@type": "Person", name: libro.author },
+    publisher: { "@type": "Organization", name: "Librería tu mayor tesoro" },
+    category: libro.categoryLabel,
+  };
+  if (libro.category !== "otros-idiomas") jsonLd.inLanguage = "es";
+  if (tipoLibro) jsonLd.bookFormat = tipoLibro;
+
+  if (vendible) {
+    const envioES = libro.freeShipping ? 0 : ShippingRates.costeEnvio("ES", 1);
+    const hoy = new Date();
+    jsonLd.offers = {
+      "@type": "Offer",
+      url: url,
+      priceCurrency: "EUR",
+      price: precio.toFixed(2),
+      priceValidUntil: (hoy.getUTCFullYear() + 1) + "-12-31",
+      availability: "https://schema.org/InStock",
+      itemCondition: "https://schema.org/NewCondition",
+      seller: { "@type": "Organization", name: "Librería tu mayor tesoro" },
+      shippingDetails: {
+        "@type": "OfferShippingDetails",
+        shippingRate: { "@type": "MonetaryAmount", value: String(envioES), currency: "EUR" },
+        shippingDestination: { "@type": "DefinedRegion", addressCountry: "ES" },
+      },
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: "ES",
+        returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+        merchantReturnDays: 14,
+        merchantReturnLink: SITE_URL + "/devoluciones.html",
       },
     };
-    // Los títulos que no se venden directamente no publican precio ni stock.
-    if (NO_DISPONIBLES.has(id) || typeof libro.price !== "number") delete jsonLd.offers;
-    const breadcrumbLd = {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Inicio", item: SITE_URL + "/" },
-        { "@type": "ListItem", position: 2, name: libro.categoryLabel, item: SITE_URL + "/categoria.html?cat=" + libro.category },
-        { "@type": "ListItem", position: 3, name: libro.title, item: url },
-      ],
+  }
+
+  // Valoraciones reales (las mismas que ve el cliente en la ficha).
+  const valoraciones = await valoracionesDe(id);
+  if (valoraciones.length) {
+    const media = valoraciones.reduce((s, r) => s + r.valor, 0) / valoraciones.length;
+    jsonLd.aggregateRating = {
+      "@type": "AggregateRating",
+      ratingValue: media.toFixed(1),
+      reviewCount: valoraciones.length,
+      bestRating: "5",
+      worstRating: "1",
     };
-    const bloqueJsonLd =
-      '<script type="application/ld+json">' + JSON.stringify(jsonLd) + "</script>\n" +
-      '<script type="application/ld+json">' + JSON.stringify(breadcrumbLd) + "</script>\n</head>";
-    html = html.replace("</head>", bloqueJsonLd);
+    jsonLd.review = valoraciones.filter((r) => r.texto).slice(0, 5).map((r) => {
+      const rev = {
+        "@type": "Review",
+        author: { "@type": "Person", name: r.nombre },
+        reviewRating: { "@type": "Rating", ratingValue: String(r.valor), bestRating: "5", worstRating: "1" },
+        reviewBody: r.texto,
+      };
+      if (r.fecha) rev.datePublished = r.fecha;
+      return rev;
+    });
+    if (!jsonLd.review.length) delete jsonLd.review;
+  }
+
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Inicio", item: SITE_URL + "/" },
+      { "@type": "ListItem", position: 2, name: libro.categoryLabel, item: SITE_URL + "/categoria.html?cat=" + libro.category },
+      { "@type": "ListItem", position: 3, name: libro.title, item: url },
+    ],
+  };
+  html = html.replace("</head>", jsonLdTag(jsonLd) + jsonLdTag(breadcrumbLd) + "</head>");
+
+  res.set("Content-Type", "text/html; charset=UTF-8");
+  res.set("Cache-Control", "public, max-age=600, s-maxage=3600");
+  res.status(200).send(html);
+});
+
+exports.categoriaMeta = onRequest(async (req, res) => {
+  const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  const cat = typeof req.query.cat === "string" && CATEGORIAS_SEO[req.query.cat] ? req.query.cat : "";
+  const autorSlug = typeof req.query.autor === "string" && AUTORES_SEO[req.query.autor] ? req.query.autor : "";
+  const resto = Object.keys(req.query).some((k) => !["cat", "autor", "q"].includes(k));
+
+  let html;
+  try {
+    html = await plantillaDesdeWeb("categoria-app.html");
+  } catch (err) {
+    const qs = req.url.indexOf("?") !== -1 ? req.url.slice(req.url.indexOf("?")) : "";
+    res.redirect(302, "/categoria-app.html" + qs);
+    return;
+  }
+
+  // Qué página es y a qué URL «oficial» apunta (canonical).
+  //   ?cat=biblias       → su propia página     ?autor=elena-g-white → su propia página
+  //   ?q=…  (búsquedas)  → noindex               cualquier otra combinación → catálogo general
+  let seo = null, canonical = SITE_URL + "/categoria.html", libros = [], nombreBase = "Catálogo";
+  if (cat && !autorSlug && !q && !resto) {
+    seo = CATEGORIAS_SEO[cat];
+    canonical = SITE_URL + "/categoria.html?cat=" + cat;
+    libros = Object.entries(CATALOGO).filter(([bid, b]) => b.category === cat && esVendible(bid, b));
+    nombreBase = seo.h1;
+  } else if (autorSlug && !cat && !q && !resto) {
+    const a = AUTORES_SEO[autorSlug];
+    seo = { h1: "Libros de " + a.nombre, title: a.title, desc: a.desc };
+    canonical = SITE_URL + "/categoria.html?autor=" + autorSlug;
+    libros = Object.entries(CATALOGO).filter(([bid, b]) => a.nombres.includes(b.author) && esVendible(bid, b));
+    nombreBase = a.nombre;
+  }
+
+  const titulo = (seo ? seo.title : "Catálogo de libros cristianos") + " | Librería tu mayor tesoro";
+  const descripcion = seo
+    ? seo.desc
+    : "Explora el catálogo de Librería tu mayor tesoro: Biblias, obras de Elena G. White y literatura cristiana. Filtra por categoría, precio, formato y autor.";
+
+  html = html
+    .replace(/(<title>)[^<]*(<\/title>)/, (m, a, b) => a + escapeHtml(titulo) + b)
+    .replace(/(<meta name="description" content=")[^"]*(")/, (m, a, b) => a + escapeHtml(descripcion) + b)
+    .replace(/(<link rel="canonical" href=")[^"]*(")/, (m, a, b) => a + canonical + b)
+    .replace(/(<meta property="og:title" content=")[^"]*(")/, (m, a, b) => a + escapeHtml(titulo) + b)
+    .replace(/(<meta property="og:description" content=")[^"]*(")/, (m, a, b) => a + escapeHtml(descripcion) + b)
+    .replace(/(<meta property="og:url" content=")[^"]*(")/, (m, a, b) => a + canonical + b)
+    .replace(/(<meta name="twitter:title" content=")[^"]*(")/, (m, a, b) => a + escapeHtml(titulo) + b)
+    .replace(/(<meta name="twitter:description" content=")[^"]*(")/, (m, a, b) => a + escapeHtml(descripcion) + b);
+
+  if (seo) {
+    html = reemplazar(html, /(data-shop-title>)[^<]*(<\/h1>)/, escapeHtml(seo.h1));
+    html = reemplazar(html, /(data-breadcrumb-current>)[^<]*(<\/span>)/, escapeHtml(nombreBase));
+  }
+
+  // Migas de pan + lista de libros (Google puede mostrarlos como carrusel).
+  const migas = [
+    { "@type": "ListItem", position: 1, name: "Inicio", item: SITE_URL + "/" },
+    { "@type": "ListItem", position: 2, name: "Catálogo", item: SITE_URL + "/categoria.html" },
+  ];
+  if (seo) migas.push({ "@type": "ListItem", position: 3, name: nombreBase, item: canonical });
+  let bloques = jsonLdTag({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: migas });
+  if (seo && libros.length) {
+    bloques += jsonLdTag({
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: seo.h1,
+      url: canonical,
+      description: descripcion,
+      mainEntity: {
+        "@type": "ItemList",
+        numberOfItems: libros.length,
+        itemListElement: libros.slice(0, 100).map(([bid, b], i) => ({
+          "@type": "ListItem", position: i + 1, url: SITE_URL + "/producto.html?id=" + bid, name: b.title,
+        })),
+      },
+    });
+  }
+  // Sustituye el bloque de migas fijo de la plantilla por los nuevos.
+  html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n?/, bloques);
+
+  // Búsquedas internas: que Google no las indexe.
+  if (q) html = html.replace("</head>", '<meta name="robots" content="noindex,follow">\n</head>');
+
+  // Lista de enlaces para quien no tenga JavaScript (y para cualquier rastreador sencillo).
+  if (seo && libros.length) {
+    const li = libros.map(([bid, b]) =>
+      '<li><a href="producto.html?id=' + encodeURIComponent(bid) + '">' + escapeHtml(b.title) + "</a> — " + escapeHtml(b.author) + "</li>").join("");
+    html = html.replace("</main>",
+      '<noscript><div class="container"><h2>' + escapeHtml(seo.h1) + ": " + libros.length + " libros</h2><ul>" + li + "</ul></div></noscript>\n</main>");
   }
 
   res.set("Content-Type", "text/html; charset=UTF-8");

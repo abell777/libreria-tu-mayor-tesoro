@@ -6,5 +6,8 @@ Disallow: /carrito.html
 Disallow: /cuenta.html
 Disallow: /seguimiento.html
 Disallow: /producto-app.html
+Disallow: /categoria-app.html
+Disallow: /*?q=
+Disallow: /*&q=
 
 Sitemap: https://libreriatumayortesoro.com/sitemap.xml

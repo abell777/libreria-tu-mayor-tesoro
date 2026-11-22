@@ -18,14 +18,16 @@ Proyecto Firebase: `libreria-tu-mayor-tesoro`.
 │  ├─ pages/             Un archivo por página/función concreta: shop, product, checkout, account,
 │  │                     personalizado, seguimiento, glosario, recursos, consejo, soul-finder…
 │  └─ admin/             Solo para admin.html: admin, admin-encargos, admin-stats
-├─ functions/            Cloud Functions (servidor): index.js (pedidos, Stripe, correos…),
-│                        ew-pricing.js y shipping-rates.js (copias de js/data/)
+├─ functions/            Cloud Functions (servidor): index.js (pedidos, Stripe, correos, SEO…),
+│                        ew-pricing.js y shipping-rates.js (copias de js/data/),
+│                        seo.js (textos de SEO de categorías y autores)
 ├─ scripts/              Herramientas de Node (no se publican en la web)
 │  ├─ verificar-catalogo.js   Se ejecuta SOLO antes de cada deploy (predeploy)
 │  ├─ anadir-libros.js        Alta de libros nuevos
 │  ├─ anadir-portadas.js      Alta de portadas «clásica»
 │  ├─ comprobar-web.js        Detecta enlaces rotos, errores de sintaxis y menú/pie desincronizados
 │  ├─ sincronizar-cabecera-pie.js  Copia el menú y el pie a todas las páginas
+│  ├─ generar-seo.js          Crea sitemap.xml y google-merchant.xml (también en cada deploy)
 │  └─ plantillas/             menu.html y pie.html: el ÚNICO sitio donde se editan
 ├─ img/                  Imágenes (.webp + .jpg)
 ├─ firebase.json · firestore.rules · firestore.indexes.json · storage.rules · .firebaserc
@@ -38,6 +40,7 @@ Proyecto Firebase: `libreria-tu-mayor-tesoro`.
 |-------------------------------------------|--------------------------|
 | Ver la web en local                       | `npm run servir`         |
 | Comprobar enlaces rotos y sintaxis        | `npm run comprobar`      |
+| Regenerar sitemap y feed de Google Shopping | `npm run seo` |
 | Cambiar el menú o el pie en TODAS las páginas | edita `scripts/plantillas/` y `npm run sincronizar` |
 | Comprobar que web y servidor coinciden    | `npm run verificar`      |
 | Publicar todo                             | `npm run deploy`         |
@@ -101,3 +104,23 @@ Pendiente de TI (consola, no se puede hacer desde el código):
 4. **Authentication → Configuración**: activar «protección contra enumeración de correos» y política de contraseñas.
 5. **Alertas de presupuesto** en Google Cloud (Facturación → Presupuestos) para enterarte si un bot dispara el gasto.
 6. **Stripe Radar**: revisar reglas (bloquear tarjetas con CVC/CP incorrectos) y activar avisos de disputas.
+
+## SEO (posicionamiento en Google)
+
+- **Fichas de libro** (`/producto.html?id=…`) y **categorías/autores** (`/categoria.html?cat=…`, `?autor=…`)
+  las sirven las funciones `productoMeta` y `categoriaMeta` con el HTML ya completo para Google: título,
+  descripción, canonical, Open Graph, datos estructurados (Libro + Producto con precio, envío, devoluciones y
+  valoraciones reales), migas de pan y texto principal. Los ficheros reales son `producto-app.html` y
+  `categoria-app.html` (no se publican tal cual; ver `firebase.json → rewrites`).
+- **Redirecciones 301**: una ficha vieja fusionada (`EW_MERGED_REDIRECTS`) redirige a la nueva; un id que no
+  existe devuelve 404 + noindex. Las búsquedas internas (`?q=`) no se indexan.
+- **sitemap.xml** y **google-merchant.xml** se regeneran solos en cada deploy (`scripts/generar-seo.js`).
+  No los edites a mano. `lastmod` solo cambia cuando cambia el contenido (`scripts/sitemap-fechas.json`).
+- **Una página nueva de categoría o autor**: añádela en `functions/seo.js` y despliega.
+  Un autor solo funciona si tiene casilla en el filtro de autores de `categoria-app.html`.
+- Un libro sale en el sitemap y en Google Shopping si no es «próximamente» (precio numérico en `books-data.js`)
+  y no está en `NO_DISPONIBLES`.
+
+Pasos en la consola de Google (una sola vez): Search Console → añadir `libreriatumayortesoro.com` →
+Sitemaps → `sitemap.xml`; Merchant Center → Productos → Feed → fichero programado →
+`https://libreriatumayortesoro.com/google-merchant.xml` (diaria) y configurar ahí los envíos y devoluciones.

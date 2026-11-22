@@ -240,4 +240,18 @@ function resolverImpresion(bookId, impSolicitada) {
   return { tipo, tamano, acabado, papel, precio, formato };
 }
 
-module.exports = { hasEWPrintOptions, resolverImpresion, getEWPrice, EW_BOOK_DEFAULTS };
+// Fichas antiguas que se fusionaron en otra (ver js/data/ew-pricing.js:
+// EW_MERGED_REDIRECTS, que debe ser IDÉNTICO a esto: lo comprueba
+// scripts/verificar-catalogo.js). Aquí sirven para que Google reciba un
+// redireccionamiento 301 desde la URL vieja a la nueva y no pierda el enlace.
+const EW_MERGED_REDIRECTS = {
+  'consejos-sobre-la-obra-de-la-escuela-sabatica': { id: 'consejos-sobre-la-obra-de-escuela-sabatica', tipo: 'blanda' },
+  'consejos-sobre-mayordomia-cristiana': { id: 'consejos-sobre-la-mayordomia-cristiana', tipo: 'blanda' },
+  'el-deseado-de-todas-las-gentes-tapa-blanda': { id: 'el-deseado-de-todas-las-gentes', tipo: 'blanda' },
+  'el-deseado-de-todas-las-gentes-tapa-dura': { id: 'el-deseado-de-todas-las-gentes', tipo: 'dura' },
+  'los-hechos-de-los-apostoles-tapa-blanda': { id: 'los-hechos-de-los-apostoles', tipo: 'blanda' },
+  'primeros-escritos-tapa-dura': { id: 'primeros-escritos', tipo: 'dura' },
+  'discurso-maestro-de-jesucristo-tapa-dura': { id: 'discurso-maestro-de-jesucristo', tipo: 'dura' }
+};
+
+module.exports = { hasEWPrintOptions, resolverImpresion, getEWPrice, EW_BOOK_DEFAULTS, EW_MERGED_REDIRECTS };
