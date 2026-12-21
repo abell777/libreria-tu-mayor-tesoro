@@ -9,7 +9,8 @@ service cloud.firestore {
     function isAdmin() {
       // 👉 Sustituye estos valores por tus UID reales de Firebase Authentication
       return isSignedIn() && request.auth.uid in [
-        'EPkK3ItKBRhA5bNeqs9PKbM0svB3'
+        'EPkK3ItKBRhA5bNeqs9PKbM0svB3',
+        'RnQM0DI9orPiC66aB1ScrtyBYtA2'
       ];
     }
 

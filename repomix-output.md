@@ -22661,301 +22661,6 @@ Sitemap: https://libreriatumayortesoro.com/sitemap.xml
 </html>
 ````
 
-## File: privacidad.html
-````html
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<script src="js/core/cookies.js" defer></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Política de privacidad — Librería tu mayor tesoro</title>
-<meta name="description" content="Consulta nuestra política de privacidad y protección de datos personales en Librería tu mayor tesoro.">
-<link rel="canonical" href="https://libreriatumayortesoro.com/privacidad.html">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Librería tu mayor tesoro">
-<meta property="og:title" content="Política de privacidad — Librería tu mayor tesoro">
-<meta property="og:description" content="Consulta nuestra política de privacidad y protección de datos personales en Librería tu mayor tesoro.">
-<meta property="og:url" content="https://libreriatumayortesoro.com/privacidad.html">
-<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Política de privacidad — Librería tu mayor tesoro">
-<meta name="twitter:description" content="Consulta nuestra política de privacidad y protección de datos personales en Librería tu mayor tesoro.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#20304f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
-</head>
-<body>
-
-<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-<header class="site-header">
-  <div class="container header-top">
-    <a href="index.html" class="brand">
-      <span class="brand-mark">L</span>
-      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-    </a>
-
-    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
-      <button type="submit">Buscar</button>
-    </form>
-
-    <div class="header-actions">
-      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </a>
-      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        <span class="cart-count" data-cart-count hidden>0</span>
-      </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
-    <div class="container">
-      <ul class="category-list">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
-        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
-        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
-        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
-        <li><a href="personalizado.html">Personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
-        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
-      </ul>
-    </div>
-  </nav>
-</header>
-
-<main id="main-content">
-  <section class="section pb-lg">
-    <div class="container">
-      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
-        <a href="index.html">Inicio</a>
-        <span class="breadcrumb-separator" aria-hidden="true">/</span>
-        <span data-breadcrumb-current>Política de privacidad</span>
-      </nav>
-
-      <div class="section-head mb-0">
-        <div>
-          <span class="eyebrow">Protección de datos</span>
-          <h1 class="section-title">Política de privacidad</h1>
-          <p class="section-lede">Información transparente sobre cómo recopilamos, usamos y protegemos tus datos personales en nuestra plataforma.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section--muted pt-lg">
-    <div class="container">
-      <div class="content-narrow-section">
-        
-        <div class="content-card content-card--lg">
-          <h3 class="card-title">Compromiso con la confidencialidad y seguridad</h3>
-          <p class="text-block">
-            En <strong>Librería tu mayor tesoro</strong> nos tomamos muy en serio la seguridad y privacidad de tu información personal. Los datos que nos proporcionas al registrarte, realizar un pedido o comunicarte con nosotros son tratados con estricta confidencialidad y utilizados exclusivamente para gestionar tus compras, envíos y ofrecerte una mejor experiencia de atención.
-          </p>
-          <p class="text-block">
-            Implementamos medidas técnicas y organizativas adecuadas para proteger tus datos frente a accesos no autorizados, pérdida o alteración. Asimismo, te garantizamos el ejercicio de tus derechos de acceso, rectificación y supresión en cualquier momento conforme a la normativa vigente.
-          </p>
-          <p class="text-block text-block--end">
-            Si tienes cualquier duda relacionada con el tratamiento de tus datos personales o deseas ejercer tus derechos, puedes escribirnos directamente a nuestro correo electrónico oficial: 
-            <a href="mailto:libreriamayortesoro@gmail.com" class="link-inline link-inline--strong">libreriamayortesoro@gmail.com</a>.
-          </p>
-        </div>
-
-        <div class="content-card content-card--lg mt-lg">
-          <h3 class="card-title">Responsable del tratamiento</h3>
-          <ul class="text-block text-block--loose">
-            <li><strong>Responsable:</strong> Abel Martínez Barbu (NIF 21695846S)</li>
-            <li><strong>Domicilio:</strong> Alicante, España</li>
-            <li><strong>Correo electrónico:</strong> <a href="mailto:libreriamayortesoro@gmail.com" class="link-inline">libreriamayortesoro@gmail.com</a></li>
-          </ul>
-          <p class="text-block">
-            <strong>Finalidad:</strong> gestionar el registro de usuarios, tramitar pedidos, envíos y facturación, y atender consultas de clientes.
-          </p>
-          <p class="text-block">
-            <strong>Legitimación:</strong> ejecución de la relación contractual derivada de la compra y consentimiento del usuario al registrarse.
-          </p>
-          <p class="text-block">
-            <strong>Destinatarios:</strong> los datos se alojan en Firebase (Google Ireland Ltd.) para la gestión de cuentas y pedidos, y en EmailJS para el envío de correos de confirmación. Ambos proveedores pueden implicar transferencias de datos fuera del Espacio Económico Europeo; en ese caso se realizan amparadas en las Cláusulas Contractuales Tipo de la Comisión Europea u otra garantía equivalente prevista en el RGPD. No se ceden datos a terceros salvo obligación legal.
-          </p>
-          <p class="text-block">
-            <strong>Plazo de conservación:</strong> los datos de la cuenta se conservan mientras mantengas tu cuenta activa; los datos de cada pedido (a efectos fiscales y contables) se conservan durante los plazos exigidos por la normativa mercantil y tributaria (con carácter general, 6 años). Si solicitas la baja de tu cuenta, se eliminan o anonimizan los datos que ya no sea obligatorio conservar.
-          </p>
-          <p class="text-block">
-            <strong>Carácter de los datos:</strong> los datos solicitados en el registro y en el proceso de compra son necesarios para gestionar tu cuenta y tu pedido; si no los facilitas, no podremos tramitarlos.
-          </p>
-          <p class="text-block text-block--end">
-            <strong>Derechos:</strong> puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo al correo electrónico indicado arriba, así como reclamar ante la Agencia Española de Protección de Datos (AEPD, <a href="https://www.aepd.es" target="_blank" rel="noopener" class="link-inline">www.aepd.es</a>) si lo consideras necesario.
-          </p>
-        </div>
-
-        <div class="content-card content-card--lg mt-lg">
-          <h3 class="card-title">Política de cookies</h3>
-          <p class="text-block">
-            Una cookie es un pequeño archivo que se guarda en tu navegador. Al entrar en la web te preguntamos si aceptas o rechazas las que no son estrictamente necesarias; puedes cambiar tu decisión en cualquier momento desde el enlace "Cookies" del pie de página.
-          </p>
-          <ul class="text-block text-block--loose">
-            <li><strong>Técnicas (siempre activas):</strong> imprescindibles para que la web funcione — sesión, carrito de compra y preferencia de cookies. No requieren consentimiento porque no rastrean tu navegación.</li>
-            <li><strong>Analíticas (requieren tu aceptación):</strong> Google Analytics / Google Tag Manager, que nos ayudan a entender cómo se usa la web de forma agregada. Son de Google Ireland Ltd. y pueden mantenerse hasta 13 meses. Solo se cargan si pulsas "Aceptar" en el aviso de cookies.</li>
-          </ul>
-          <p class="text-block text-block--end">
-            Si rechazas las cookies analíticas, la web sigue funcionando con normalidad; simplemente no recogemos estadísticas de tu visita. También puedes bloquear o eliminar las cookies en cualquier momento desde la configuración de tu navegador.
-          </p>
-        </div>
-
-      </div>
-
-      <div class="content-narrow-left">
-        <a href="index.html" class="btn btn--outline">Volver al inicio</a>
-      </div>
-    </div>
-  </section>
-
-  <div class="container">
-    <div class="trust-strip">
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-        <div><h4>Envíos a España y Europa</h4><p>Envío ágil a tu casa</p></div>
-      </div>
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <div><h4>Ediciones garantizadas</h4><p>Textos fieles y cuidados</p></div>
-      </div>
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-        <div><h4>Atención cercana</h4><p>Te ayudamos a elegir</p></div>
-      </div>
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-        <div><h4>Devoluciones sencillas</h4><p>14 días para cambios</p></div>
-      </div>
-    </div>
-  </div>
-</main>
-
-<footer class="site-footer">
-  <div class="container footer-top">
-    <div class="footer-brand">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-      </a>
-      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
-      <div class="footer-social">
-        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
-      <ul class="footer-links">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="personalizado.html">Pedidos personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
-      <ul class="footer-links">
-        <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
-        <li><a href="recursos.html">Recursos de lectura</a></li>
-        <li><a href="glosario.html">Glosario de términos</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
-      <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
-        <li><a href="envios.html">Envíos y entregas</a></li>
-        <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
-    </div>
-  </div>
-  <div class="container footer-bottom">
-    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
-      <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
-      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
-    </div>
-  </div>
-</footer>
-
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-<script src="js/core/config.js"></script>
-<script src="js/core/auth.js"></script>
-<script src="js/core/cart.js"></script>
-<script src="js/core/gift-options.js"></script>
-<script src="js/core/main.js"></script>
-</body>
-</html>
-````
-
 ## File: que-regalar-en-un-bautismo-cristiano.html
 ````html
 <!DOCTYPE html>
@@ -24158,6 +23863,301 @@ Sitemap: https://libreriatumayortesoro.com/sitemap.xml
 
       <div class="text-align-left">
         <a href="quienes-somos.html" class="btn btn--outline">Volver a Quiénes somos</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="container">
+    <div class="trust-strip">
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        <div><h4>Envíos a España y Europa</h4><p>Envío ágil a tu casa</p></div>
+      </div>
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <div><h4>Ediciones garantizadas</h4><p>Textos fieles y cuidados</p></div>
+      </div>
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        <div><h4>Atención cercana</h4><p>Te ayudamos a elegir</p></div>
+      </div>
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        <div><h4>Devoluciones sencillas</h4><p>14 días para cambios</p></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Tienda</h5>
+      <ul class="footer-links">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="personalizado.html">Pedidos personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Tu pedido</h5>
+      <ul class="footer-links">
+        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Contacto</h5>
+      <ul class="footer-contact">
+        <li>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Alicante, España
+        </li>
+        <li>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
+          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
+        </li>
+        <li>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
+        </li>
+        <li>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer-contact-banner">
+    <div class="container">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
+      <a href="quienes-somos.html">Quiénes somos</a>
+      <a href="nuestra-mision.html">Nuestra misión</a>
+      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
+      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos</a>
+      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/cart.js"></script>
+<script src="js/core/gift-options.js"></script>
+<script src="js/core/main.js"></script>
+</body>
+</html>
+````
+
+## File: privacidad.html
+````html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="js/core/cookies.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Política de privacidad — Librería tu mayor tesoro</title>
+<meta name="description" content="Consulta nuestra política de privacidad y protección de datos personales en Librería tu mayor tesoro.">
+<link rel="canonical" href="https://libreriatumayortesoro.com/privacidad.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Librería tu mayor tesoro">
+<meta property="og:title" content="Política de privacidad — Librería tu mayor tesoro">
+<meta property="og:description" content="Consulta nuestra política de privacidad y protección de datos personales en Librería tu mayor tesoro.">
+<meta property="og:url" content="https://libreriatumayortesoro.com/privacidad.html">
+<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Política de privacidad — Librería tu mayor tesoro">
+<meta name="twitter:description" content="Consulta nuestra política de privacidad y protección de datos personales en Librería tu mayor tesoro.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#20304f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<header class="site-header">
+  <div class="container header-top">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">L</span>
+      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+    </a>
+
+    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div class="header-actions">
+      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
+    <div class="container">
+      <ul class="category-list">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
+        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="personalizado.html">Personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
+        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<main id="main-content">
+  <section class="section pb-lg">
+    <div class="container">
+      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
+        <a href="index.html">Inicio</a>
+        <span class="breadcrumb-separator" aria-hidden="true">/</span>
+        <span data-breadcrumb-current>Política de privacidad</span>
+      </nav>
+
+      <div class="section-head mb-0">
+        <div>
+          <span class="eyebrow">Protección de datos</span>
+          <h1 class="section-title">Política de privacidad</h1>
+          <p class="section-lede">Información transparente sobre cómo recopilamos, usamos y protegemos tus datos personales en nuestra plataforma.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--muted pt-lg">
+    <div class="container">
+      <div class="content-narrow-section">
+        
+        <div class="content-card content-card--lg">
+          <h3 class="card-title">Compromiso con la confidencialidad y seguridad</h3>
+          <p class="text-block">
+            En <strong>Librería tu mayor tesoro</strong> nos tomamos muy en serio la seguridad y privacidad de tu información personal. Los datos que nos proporcionas al registrarte, realizar un pedido o comunicarte con nosotros son tratados con estricta confidencialidad y utilizados exclusivamente para gestionar tus compras, envíos y ofrecerte una mejor experiencia de atención.
+          </p>
+          <p class="text-block">
+            Implementamos medidas técnicas y organizativas adecuadas para proteger tus datos frente a accesos no autorizados, pérdida o alteración. Asimismo, te garantizamos el ejercicio de tus derechos de acceso, rectificación y supresión en cualquier momento conforme a la normativa vigente.
+          </p>
+          <p class="text-block text-block--end">
+            Si tienes cualquier duda relacionada con el tratamiento de tus datos personales o deseas ejercer tus derechos, puedes escribirnos directamente a nuestro correo electrónico oficial: 
+            <a href="mailto:libreriamayortesoro@gmail.com" class="link-inline link-inline--strong">libreriamayortesoro@gmail.com</a>.
+          </p>
+        </div>
+
+        <div class="content-card content-card--lg mt-lg">
+          <h3 class="card-title">Responsable del tratamiento</h3>
+          <ul class="text-block text-block--loose">
+            <li><strong>Responsable:</strong> Abel Martínez Barbu</li>
+            <li><strong>Domicilio:</strong> Alicante, España</li>
+            <li><strong>Correo electrónico:</strong> <a href="mailto:libreriamayortesoro@gmail.com" class="link-inline">libreriamayortesoro@gmail.com</a></li>
+          </ul>
+          <p class="text-block">
+            <strong>Finalidad:</strong> gestionar el registro de usuarios, tramitar pedidos, envíos y facturación, y atender consultas de clientes.
+          </p>
+          <p class="text-block">
+            <strong>Legitimación:</strong> ejecución de la relación contractual derivada de la compra y consentimiento del usuario al registrarse.
+          </p>
+          <p class="text-block">
+            <strong>Destinatarios:</strong> los datos se alojan en Firebase (Google Ireland Ltd.) para la gestión de cuentas y pedidos, y en EmailJS para el envío de correos de confirmación. Ambos proveedores pueden implicar transferencias de datos fuera del Espacio Económico Europeo; en ese caso se realizan amparadas en las Cláusulas Contractuales Tipo de la Comisión Europea u otra garantía equivalente prevista en el RGPD. No se ceden datos a terceros salvo obligación legal.
+          </p>
+          <p class="text-block">
+            <strong>Plazo de conservación:</strong> los datos de la cuenta se conservan mientras mantengas tu cuenta activa; los datos de cada pedido (a efectos fiscales y contables) se conservan durante los plazos exigidos por la normativa mercantil y tributaria (con carácter general, 6 años). Si solicitas la baja de tu cuenta, se eliminan o anonimizan los datos que ya no sea obligatorio conservar.
+          </p>
+          <p class="text-block">
+            <strong>Carácter de los datos:</strong> los datos solicitados en el registro y en el proceso de compra son necesarios para gestionar tu cuenta y tu pedido; si no los facilitas, no podremos tramitarlos.
+          </p>
+          <p class="text-block text-block--end">
+            <strong>Derechos:</strong> puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo al correo electrónico indicado arriba, así como reclamar ante la Agencia Española de Protección de Datos (AEPD, <a href="https://www.aepd.es" target="_blank" rel="noopener" class="link-inline">www.aepd.es</a>) si lo consideras necesario.
+          </p>
+        </div>
+
+        <div class="content-card content-card--lg mt-lg">
+          <h3 class="card-title">Política de cookies</h3>
+          <p class="text-block">
+            Una cookie es un pequeño archivo que se guarda en tu navegador. Al entrar en la web te preguntamos si aceptas o rechazas las que no son estrictamente necesarias; puedes cambiar tu decisión en cualquier momento desde el enlace "Cookies" del pie de página.
+          </p>
+          <ul class="text-block text-block--loose">
+            <li><strong>Técnicas (siempre activas):</strong> imprescindibles para que la web funcione — sesión, carrito de compra y preferencia de cookies. No requieren consentimiento porque no rastrean tu navegación.</li>
+            <li><strong>Analíticas (requieren tu aceptación):</strong> Google Analytics / Google Tag Manager, que nos ayudan a entender cómo se usa la web de forma agregada. Son de Google Ireland Ltd. y pueden mantenerse hasta 13 meses. Solo se cargan si pulsas "Aceptar" en el aviso de cookies.</li>
+          </ul>
+          <p class="text-block text-block--end">
+            Si rechazas las cookies analíticas, la web sigue funcionando con normalidad; simplemente no recogemos estadísticas de tu visita. También puedes bloquear o eliminar las cookies en cualquier momento desde la configuración de tu navegador.
+          </p>
+        </div>
+
+      </div>
+
+      <div class="content-narrow-left">
+        <a href="index.html" class="btn btn--outline">Volver al inicio</a>
       </div>
     </div>
   </section>

@@ -59,7 +59,8 @@ var APPCHECK_SITE_KEY = "6LdUPcotAAAAAETPbh8wVT_FdklB1r_xCkNkQfSh";
 // Puedes añadir varios UIDs separados por comas si más de una persona
 // gestiona los pedidos.
 var ADMIN_UIDS = [
-  "EPkK3ItKBRhA5bNeqs9PKbM0svB3"
+  "EPkK3ItKBRhA5bNeqs9PKbM0svB3",
+  "RnQM0DI9orPiC66aB1ScrtyBYtA2"
 ];
 
 // 4) Formas de iniciar sesión que se muestran en "Mi cuenta".

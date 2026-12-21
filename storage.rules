@@ -14,7 +14,8 @@ service firebase.storage {
     function isAdmin() {
       // 👉 Los mismos UID que en firestore.rules y en js/config.js
       return request.auth != null && request.auth.uid in [
-        'EPkK3ItKBRhA5bNeqs9PKbM0svB3'
+        'EPkK3ItKBRhA5bNeqs9PKbM0svB3',
+        'RnQM0DI9orPiC66aB1ScrtyBYtA2'
       ];
     }
 

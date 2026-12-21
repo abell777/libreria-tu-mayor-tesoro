@@ -2460,7 +2460,7 @@ exports.crearPedido = onCall(OPCIONES_LLAMADA, async (request) => {
 // ==========================================================================
 exports.marcarPedidoPagado = onCall(OPCIONES_LLAMADA, async (request) => {
   const auth = request.auth;
-  const ADMIN_UIDS = ["EPkK3ItKBRhA5bNeqs9PKbM0svB3"];
+  const ADMIN_UIDS = ["EPkK3ItKBRhA5bNeqs9PKbM0svB3", "RnQM0DI9orPiC66aB1ScrtyBYtA2"];
   if (!auth || !ADMIN_UIDS.includes(auth.uid)) {
     throw new HttpsError("permission-denied", "Solo el administrador puede confirmar un pago.");
   }
