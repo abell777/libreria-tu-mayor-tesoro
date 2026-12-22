@@ -73,6 +73,7 @@ js/
     account.js
     checkout.js
     consejo.js
+    consultar.js
     cover-carousel.js
     gift-product.js
     glosario.js
@@ -106,6 +107,7 @@ categoria-app.html
 como-elegir-tu-primera-biblia.html
 confeccion-manual.html
 consejo.html
+consultar.html
 cuenta.html
 devoluciones.html
 envios.html
@@ -145,6 +147,41 @@ trabaja-con-nosotros.html
 ````
 
 # Files
+
+## File: functions/.gitignore
+````
+node_modules/
+*.local
+````
+
+## File: site.webmanifest
+````
+{
+  "name": "Librería tu mayor tesoro",
+  "short_name": "Tu mayor tesoro",
+  "description": "Biblias, obras completas de Elena G. White y literatura cristiana afín.",
+  "start_url": "/",
+  "id": "/",
+  "display": "standalone",
+  "background_color": "#20304f",
+  "theme_color": "#20304f",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
+````
 
 ## File: functions/fonts/LICENSE-DejaVu.txt
 ````
@@ -226,119 +263,6 @@ License: GPL-2+
  On Debian systems, the full text of the GNU General Public
  License version 2 can be found in the file
  /usr/share/common-licenses/GPL-2'.
-````
-
-## File: functions/.gitignore
-````
-node_modules/
-*.local
-````
-
-## File: organizador.html
-````html
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Mi organizador de productos</title>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
-:root{--navy:oklch(.31 .05 258);--gold:oklch(.64 .1 78);--soft:oklch(.86 .05 82);--parch:oklch(.97 .015 85);--ink:oklch(.29 .03 70);--mut:oklch(.5 .03 78);--line:oklch(.9 .01 84)}
-*{box-sizing:border-box}body{margin:0;font:16px/1.45 'Source Sans 3','Segoe UI',sans-serif;color:var(--ink);background:#fff}
-h1,h2{font-family:'Playfair Display',Georgia,serif;color:var(--navy);margin:0}
-header{background:var(--navy);color:var(--parch);border-bottom:3px solid var(--gold);padding:16px}header h1{color:var(--parch);font-size:1.6rem}
-.w{max-width:1100px;margin:auto}.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
-button,select,input,textarea,.file{font:inherit;border:1px solid var(--line);border-radius:.4rem;padding:6px 10px;background:#fff;color:var(--ink)}button,.file{cursor:pointer;font-weight:600}
-#aviso{font-size:.9rem;color:var(--soft)}
-.filtros{position:sticky;top:0;z-index:2;background:var(--parch);border-bottom:1px solid var(--line);padding:8px 16px}.filtros .bar{margin:0}
-#resumen,#ajustes{padding:10px 16px}#resumen{display:flex;flex-wrap:wrap;gap:20px}#resumen b{display:block;font-size:1.35rem;color:var(--navy)}
-main{padding:0 16px 40px}h2{font-size:1.25rem;margin:26px 0 4px;border-bottom:2px solid var(--gold);padding-bottom:4px}
-.p{border-bottom:1px solid var(--line);padding:10px 0}
-.top{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center}.top img{width:44px;height:62px;object-fit:cover;background:var(--parch)}
-.t{font-weight:700}.s{font-size:.87rem;color:var(--mut)}
-.chk{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.chk label{border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:.87rem;cursor:pointer}.chk label:has(:checked){background:var(--navy);color:var(--parch);border-color:var(--navy)}
-.net{text-align:right;white-space:nowrap}.net b{display:block;font-size:1.15rem}.neg{color:#a32020}
-details summary{cursor:pointer;font-size:.9rem;color:var(--navy);margin:6px 0 0 56px}
-.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:8px 0 0 56px}.f label{font-size:.85rem;color:var(--mut)}.f input,.f textarea{width:100%;display:block}.f .g{grid-column:1/-1}
-.cuenta{grid-column:1/-1;background:var(--parch);border-radius:.4rem;padding:8px 12px}
-@media(max-width:560px){.top{grid-template-columns:44px 1fr}.net{grid-column:2;text-align:left}.f,details summary{margin-left:0}.filtros{position:static}}
-</style></head><body>
-<header><div class="w"><h1>Mi organizador de productos</h1>
-<div class="bar"><button id="guardar">Guardar copia</button><label class="file">Cargar copia<input id="cargar" type="file" accept=".json" hidden></label><button id="csv">Exportar a Excel (CSV)</button><button id="nuevo">Añadir producto</button></div>
-<p id="aviso"></p></div></header>
-<div class="w" id="resumen"></div>
-<div class="w" id="ajustes"><div class="bar"><label>Comisión de cobro <select id="com"><option value="1.5,0.25">Tarjeta europea: 1,5 % + 0,25 €</option><option value="2.5,0.25">Tarjeta de Reino Unido: 2,5 % + 0,25 €</option><option value="3.25,0.25">Tarjeta internacional: 3,25 % + 0,25 €</option><option value="0,0">Bizum manual: sin comisión</option></select></label><label><input type="checkbox" id="iva"> Restar el IVA de la venta (desmárcalo si estás en recargo de equivalencia)</label></div></div>
-<div class="filtros"><div class="w bar"><input id="q" type="search" placeholder="Buscar título o autor"><select id="cat"></select><select id="sub"></select><select id="est"><option value="">Cualquier estado</option><option value="!po">Sin portada</option><option value="!pd">Sin PDF listo</option><option value="!pr">Sin página de proveedor</option><option value="ok">Todo listo</option><option value="nota">Con nota</option><option value="!co">Sin precio de coste</option><option value="neg">Con pérdidas</option></select><select id="ord"><option value="t">Orden por título</option><option value="g">Más ganancia primero</option><option value="m">Menos ganancia primero</option></select><span id="n" class="s"></span></div></div>
-<main class="w" id="lista"></main>
-<script>
-const BASE=[{"id":"coleccion-tesoros-de-vida","t":"Colección Tesoros de Vida","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica","Vida de Cristo"],"formato":"Colección de 5 libros, tapa blanda A5","venta":79.99,"coste":null,"iva":4,"img":"img/coleccion-tesoros-de-vida.jpg"},{"id":"coleccion-las-bellas-historias-de-la-biblia","t":"Colección Las Bellas Historias de la Biblia","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Colección de 10 tomos, tapa blanda A5","venta":null,"coste":null,"iva":4,"img":"img/coleccion-las-bellas-historias-de-la-biblia.jpg"},{"id":"las-bellas-historias-de-la-biblia-1","t":"Las Bellas Historias de la Biblia, Tomo 1","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-1.jpg"},{"id":"las-bellas-historias-de-la-biblia-2","t":"Las Bellas Historias de la Biblia, Tomo 2","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-2.jpg"},{"id":"las-bellas-historias-de-la-biblia-3","t":"Las Bellas Historias de la Biblia, Tomo 3","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-3.jpg"},{"id":"las-bellas-historias-de-la-biblia-4","t":"Las Bellas Historias de la Biblia, Tomo 4","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-4.jpg"},{"id":"las-bellas-historias-de-la-biblia-5","t":"Las Bellas Historias de la Biblia, Tomo 5","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-5.jpg"},{"id":"las-bellas-historias-de-la-biblia-6","t":"Las Bellas Historias de la Biblia, Tomo 6","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-6.jpg"},{"id":"las-bellas-historias-de-la-biblia-7","t":"Las Bellas Historias de la Biblia, Tomo 7","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-7.jpg"},{"id":"las-bellas-historias-de-la-biblia-8","t":"Las Bellas Historias de la Biblia, Tomo 8","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-8.jpg"},{"id":"las-bellas-historias-de-la-biblia-9","t":"Las Bellas Historias de la Biblia, Tomo 9","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-9.jpg"},{"id":"las-bellas-historias-de-la-biblia-10","t":"Las Bellas Historias de la Biblia, Tomo 10","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-10.jpg"},{"id":"el-conflicto-de-los-siglos","t":"El Conflicto de los Siglos","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica","Profecía y últimos tiempos"],"formato":"Tapa dura","venta":20.04,"coste":null,"iva":4,"img":"img/el-conflicto-de-los-siglos.jpg"},{"id":"el-deseado-de-todas-las-gentes","t":"El Deseado de Todas las Gentes","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo","Historia bíblica"],"formato":"Tapa blanda, A5","venta":14.7,"coste":null,"iva":4,"img":"img/el-deseado-de-todas-las-gentes.jpg"},{"id":"historia-de-los-patriarcas-y-profetas","t":"Historia de los Patriarcas y Profetas","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica"],"formato":"Edición tapa dura","venta":26.7,"coste":null,"iva":4,"img":"img/historia-de-los-patriarcas-y-profetas.jpg"},{"id":"profetas-y-reyes","t":"Profetas y Reyes","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica"],"formato":"Edición tapa blanda","venta":12.33,"coste":null,"iva":4,"img":"img/profetas-y-reyes.jpg"},{"id":"la-fe-por-la-cual-vivo","t":"La Fe por la Cual Vivo","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-fe-por-la-cual-vivo.jpg"},{"id":"la-educacion","t":"La Educación","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":8.55,"coste":null,"iva":4,"img":"img/la-educacion.jpg"},{"id":"edificacion-del-caracter","t":"Edificación del Carácter","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/edificacion-del-caracter.jpg"},{"id":"hijos-e-hijas-de-dios","t":"Hijos e Hijas de Dios","autor":"Elena G. White","cat":"Elena G. de White","subs":["Familia y hogar"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/hijos-e-hijas-de-dios.jpg"},{"id":"exaltad-a-jesus","t":"Exaltad a Jesús","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/exaltad-a-jesus.jpg"},{"id":"en-los-lugares-celestiales","t":"En los Lugares Celestiales","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/en-los-lugares-celestiales.jpg"},{"id":"fe-y-obras","t":"Fe y Obras","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/fe-y-obras.jpg"},{"id":"el-otro-poder","t":"El Otro Poder","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-otro-poder.jpg"},{"id":"el-ministerio-pastoral","t":"El Ministerio Pastoral","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-ministerio-pastoral.jpg"},{"id":"el-ministerio-de-publicaciones","t":"El Ministerio de Publicaciones","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-ministerio-de-publicaciones.jpg"},{"id":"el-ministerio-de-la-bondad","t":"El Ministerio de la Bondad","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-ministerio-de-la-bondad-tipografica.jpg"},{"id":"el-ministerio-medico","t":"El Ministerio Médico","autor":"Elena G. White","cat":"Elena G. de White","subs":["Salud"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-ministerio-medico.jpg"},{"id":"el-hogar-cristiano","t":"El Hogar Cristiano","autor":"Elena G. White","cat":"Elena G. de White","subs":["Familia y hogar"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-hogar-cristiano.jpg"},{"id":"el-evangelismo","t":"El Evangelismo","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-evangelismo.jpg"},{"id":"el-conflicto-inminente","t":"El Conflicto Inminente","autor":"Elena G. White","cat":"Elena G. de White","subs":["Profecía y últimos tiempos"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-conflicto-inminente.jpg"},{"id":"el-colportor-evangelico","t":"El Colportor Evangélico","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-colportor-evangelico.jpg"},{"id":"dios-nos-cuida","t":"Dios Nos Cuida","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/dios-nos-cuida.jpg"},{"id":"de-la-ciudad-al-campo","t":"De la Ciudad al Campo","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/de-la-ciudad-al-campo.jpg"},{"id":"la-pasion-del-amor","t":"La Pasión del Amor","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":8.51,"coste":null,"iva":4,"img":"img/la-pasion-del-amor.jpg"},{"id":"cristo-nuestro-salvador","t":"Cristo Nuestro Salvador","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":7.43,"coste":null,"iva":4,"img":"img/cristo-nuestro-salvador.jpg"},{"id":"cristo-en-su-santuario","t":"Cristo en Su Santuario","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo","Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/cristo-en-su-santuario.jpg"},{"id":"consejos-sobre-la-mayordomia-cristiana","t":"Consejos sobre la Mayordomía Cristiana","autor":"Elena G. White","cat":"Elena G. de White","subs":["Mayordomía cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/consejos-sobre-la-mayordomia-cristiana.jpg"},{"id":"consejos-sobre-la-obra-de-escuela-sabatica","t":"Consejos sobre la Obra de Escuela Sabática","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/consejos-sobre-la-obra-de-escuela-sabatica.jpg"},{"id":"consejos-para-los-maestros","t":"Consejos para los Maestros","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.15,"coste":null,"iva":4,"img":"img/consejos-para-los-maestros.jpg"},{"id":"alza-tus-ojos","t":"Alza Tus Ojos","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/alza-tus-ojos.jpg"},{"id":"consejos-sobre-la-obra-de-la-escuela-sabatica","t":"Consejos sobre la Obra de la Escuela Sabática","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/consejos-sobre-la-obra-de-la-escuela-sabatica-clasica.jpg"},{"id":"consejos-sobre-mayordomia-cristiana","t":"Consejos sobre Mayordomía Cristiana","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/consejos-sobre-mayordomia-cristiana-clasica.jpg"},{"id":"consejos-para-la-iglesia","t":"Consejos para la Iglesia","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/consejos-para-la-iglesia.jpg"},{"id":"cada-dia-con-dios","t":"Cada Día con Dios","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/cada-dia-con-dios.jpg"},{"id":"creencias-de-los-adventistas-del-septimo-dia","t":"Creencias de los Adventistas del Séptimo Día","autor":"Iglesia Adventista del Séptimo Día","cat":"Doctrina","subs":[],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/creencias-de-los-adventistas-del-septimo-dia.jpg"},{"id":"cristo-justicia-nuestra","t":"Cristo, justicia nuestra","autor":"Arthur G. Daniells","cat":"Doctrina","subs":["Doctrina y fe","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.15,"coste":null,"iva":4,"img":"img/cristo-justicia-nuestra.jpg"},{"id":"cristo-y-su-justicia","t":"Cristo y Su justicia","autor":"E. J. Waggoner","cat":"Doctrina","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.36,"coste":null,"iva":4,"img":"img/cristo-y-su-justicia.jpg"},{"id":"el-progreso-del-peregrino","t":"El progreso del peregrino","autor":"Juan Bunyan","cat":"Doctrina","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.37,"coste":null,"iva":4,"img":"img/el-progreso-del-peregrino.jpg"},{"id":"el-tesoro-de-david","t":"El tesoro de David: Devocional sobre los Salmos","autor":"Charles Spurgeon","cat":"Doctrina","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":16.18,"coste":null,"iva":4,"img":"img/el-tesoro-de-david.jpg"},{"id":"el-libro-de-los-martires","t":"El libro de los mártires","autor":"Juan Fox","cat":"Doctrina","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.2,"coste":null,"iva":4,"img":"img/el-libro-de-los-martires.jpg"},{"id":"daniel-y-el-apocalipsis","t":"Daniel y el Apocalipsis","autor":"Urías Smith","cat":"Doctrina","subs":["Profecía y últimos tiempos","Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.82,"coste":null,"iva":4,"img":"img/daniel-y-el-apocalipsis.jpg"},{"id":"el-santuario-y-su-servicio","t":"El Santuario y su servicio","autor":"M. L. Andreasen","cat":"Doctrina","subs":["Doctrina y fe","Profecía y últimos tiempos"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-santuario-y-su-servicio.jpg"},{"id":"imitacion-de-cristo","t":"Imitación de Cristo","autor":"Tomás de Kempis","cat":"Doctrina","subs":["Vida cristiana","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.81,"coste":null,"iva":4,"img":"img/imitacion-de-cristo.jpg"},{"id":"en-morning-and-evening-readings","t":"Morning and Evening Readings","autor":"Charles Haddon Spurgeon","cat":"En inglés","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":14.4,"coste":null,"iva":4,"img":"img/en-morning-and-evening-readings.jpg"},{"id":"un-viaje-a-lo-sobrenatural","t":"Un Viaje a lo Sobrenatural","autor":"Roger J. Morneau","cat":"Doctrina","subs":["Doctrina y fe","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/un-viaje-a-lo-sobrenatural.jpg"},{"id":"el-buey-adventista","t":"El Buey Adventista","autor":"Bradley Booth","cat":"Doctrina","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-buey-adventista.jpg"},{"id":"un-soldado-sin-descanso","t":"Un Soldado sin Descanso","autor":"Walter C. Utt y Helen Godfrey Pyke","cat":"Doctrina","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/un-soldado-sin-descanso.jpg"},{"id":"a-fin-de-conocerle","t":"A Fin de Conocerle","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/a-fin-de-conocerle.jpg"},{"id":"review-and-herald","t":"Review and Herald","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa dura, 155 x 235 mm","venta":null,"coste":null,"iva":4,"img":"img/review-and-herald.jpg"},{"id":"la-verdad-acerca-de-los-angeles","t":"La Verdad Acerca de los Ángeles","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-verdad-acerca-de-los-angeles.jpg"},{"id":"la-historia-de-la-redencion","t":"La Historia de la Redención","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-historia-de-la-redencion-tipografica.jpg"},{"id":"la-iglesia-remanente","t":"La Iglesia Remanente","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-iglesia-remanente.jpg"},{"id":"la-maravillosa-gracia-de-dios","t":"La Maravillosa Gracia de Dios","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-maravillosa-gracia-de-dios.jpg"},{"id":"la-musica","t":"La Música","autor":"Elena G. White","cat":"Elena G. de White","subs":["Música"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-musica.jpg"},{"id":"la-segunda-venida-y-el-cielo","t":"La Segunda Venida y el Cielo","autor":"Elena G. White","cat":"Elena G. de White","subs":["Profecía y últimos tiempos"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-segunda-venida-y-el-cielo-tipografica.jpg"},{"id":"la-temperancia","t":"La Temperancia","autor":"Elena G. White","cat":"Elena G. de White","subs":["Salud"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-temperancia.jpg"},{"id":"la-unica-esperanza","t":"La Única Esperanza","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-unica-esperanza-tipografica.jpg"},{"id":"la-voz-su-educacion-y-uso-correcto","t":"La Voz, su Educación y Uso Correcto","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-voz-su-educacion-y-uso-correcto.jpg"},{"id":"los-hechos-de-los-apostoles","t":"Los Hechos de los Apóstoles","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica","Ministerio y evangelismo"],"formato":"Tapa dura, 155 x 235 mm","venta":16.9,"coste":null,"iva":4,"img":"img/los-hechos-de-los-apostoles.jpg"},{"id":"palabras-de-vida-del-gran-maestro","t":"Palabras de Vida del Gran Maestro","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":9,"coste":null,"iva":4,"img":"img/palabras-de-vida-del-gran-maestro.jpg"},{"id":"primeros-escritos","t":"Primeros Escritos","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":9.18,"coste":null,"iva":4,"img":"img/primeros-escritos.jpg"},{"id":"testimonios-para-la-iglesia-tomo-2","t":"Testimonios para la Iglesia, Tomo 2","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.2,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-3","t":"Testimonios para la Iglesia, Tomo 3","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.3,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-4","t":"Testimonios para la Iglesia, Tomo 4","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.11,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-6","t":"Testimonios para la Iglesia, Tomo 6","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.33,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-7","t":"Testimonios para la Iglesia, Tomo 7","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":8.98,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-8","t":"Testimonios para la Iglesia, Tomo 8","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":9.3,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-9","t":"Testimonios para la Iglesia, Tomo 9","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":8.69,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"eventos-de-los-ultimos-dias","t":"Eventos de los Últimos Días","autor":"Elena G. White","cat":"Elena G. de White","subs":["Profecía y últimos tiempos"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/eventos-de-los-ultimos-dias.jpg"},{"id":"testimonios-selectos-tomo-i","t":"Testimonios Selectos, Tomo I","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-selectos.jpg"},{"id":"testimonios-selectos-tomo-ii","t":"Testimonios Selectos, Tomo II","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-selectos.jpg"},{"id":"testimonios-selectos-tomo-iii","t":"Testimonios Selectos, Tomo III","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-selectos.jpg"},{"id":"testimonios-selectos-tomo-iv","t":"Testimonios Selectos, Tomo IV","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-selectos.jpg"},{"id":"testimonios-selectos-tomo-v","t":"Testimonios Selectos, Tomo V","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-selectos.jpg"},{"id":"testimonios-para-la-iglesia-tomo-1","t":"Testimonios para la Iglesia, Tomo 1","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.6,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-5","t":"Testimonios para la Iglesia, Tomo 5","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.58,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-los-ministros","t":"Testimonios para los Ministros","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-para-los-ministros.jpg"},{"id":"testimonios-conducta-sexual-adulterio-divorcio","t":"Testimonios acerca de Conducta Sexual, Adulterio y Divorcio","autor":"Elena G. White","cat":"Elena G. de White","subs":["Familia y hogar","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-conducta-sexual-adulterio-divorcio.jpg"},{"id":"sermones-escogidos-1","t":"Sermones Escogidos 1","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/sermones-escogidos.jpg"},{"id":"sermones-escogidos-2","t":"Sermones Escogidos 2","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/sermones-escogidos.jpg"},{"id":"servicio-cristiano","t":"Servicio Cristiano","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/servicio-cristiano.jpg"},{"id":"ser-semejante-a-jesus","t":"Ser Semejante a Jesús","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/ser-semejante-a-jesus.jpg"},{"id":"un-llamado-a-ser-diferente","t":"Un Llamado a Ser Diferente","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/un-llamado-a-ser-diferente.jpg"},{"id":"liderazgo-cristiano","t":"Liderazgo Cristiano","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/liderazgo-cristiano.jpg"},{"id":"maranatha-el-senor-viene","t":"Maranatha, el Señor Viene","autor":"Elena G. White","cat":"Elena G. de White","subs":["Profecía y últimos tiempos","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/maranatha-el-senor-viene.jpg"},{"id":"mensajes-selectos-tomo-i","t":"Mensajes Selectos, Tomo I","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mensajes-selectos.jpg"},{"id":"mensajes-selectos-tomo-ii","t":"Mensajes Selectos, Tomo II","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mensajes-selectos.jpg"},{"id":"mensajes-selectos-tomo-iii","t":"Mensajes Selectos, Tomo III","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mensajes-selectos.jpg"},{"id":"discurso-maestro-de-jesucristo","t":"El Discurso Maestro de Jesucristo","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":7.34,"coste":null,"iva":4,"img":"img/discurso-maestro-de-jesucristo.jpg"},{"id":"el-camino-a-cristo","t":"El Camino a Cristo","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana","Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":6.15,"coste":null,"iva":4,"img":"img/el-camino-a-cristo.jpg"},{"id":"desde-el-corazon","t":"Desde el Corazón","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/desde-el-corazon.jpg"},{"id":"leyes-de-la-salud","t":"Leyes de la Salud","autor":"Elena G. White","cat":"Elena G. de White","subs":["Salud"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/leyes-de-la-salud.jpg"},{"id":"leyes-sobre-el-regimen-alimenticio","t":"Leyes sobre el Régimen Alimenticio","autor":"Elena G. White","cat":"Elena G. de White","subs":["Salud"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/leyes-sobre-el-regimen-alimenticio.jpg"},{"id":"conflicto-y-valor","t":"Conflicto y Valor","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/conflicto-y-valor-tipografica.jpg"},{"id":"conduccion-del-nino","t":"Conducción del Niño","autor":"Elena G. White","cat":"Elena G. de White","subs":["Familia y hogar","Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/conduccion-del-nino.jpg"},{"id":"coleccion-kress","t":"Colección Kress","autor":"Elena G. White","cat":"Elena G. de White","subs":["Salud","Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/coleccion-kress.jpg"},{"id":"cartas-a-jovenes-enamorados","t":"Cartas a Jóvenes Enamorados","autor":"Elena G. White","cat":"Elena G. de White","subs":["Familia y hogar","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/cartas-a-jovenes-enamorados.jpg"},{"id":"hijas-de-dios","t":"Hijas de Dios","autor":"Elena G. White","cat":"Elena G. de White","subs":["Familia y hogar","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/hijas-de-dios.jpg"},{"id":"en-el-desierto-de-la-tentacion","t":"En el Desierto de la Tentación","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/en-el-desierto-de-la-tentacion-tipografica.jpg"},{"id":"el-ministerio-de-curacion","t":"El Ministerio de Curación","autor":"Elena G. White","cat":"Elena G. de White","subs":["Salud","Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":8.46,"coste":null,"iva":4,"img":"img/el-ministerio-de-curacion.jpg"},{"id":"el-cristo-triunfante","t":"El Cristo Triunfante","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-cristo-triunfante.jpg"},{"id":"la-oracion","t":"La Oración","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-oracion-tipografica.jpg"},{"id":"la-educacion-cristiana","t":"La Educación Cristiana","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":9.18,"coste":null,"iva":4,"img":"img/la-educacion-cristiana.jpg"},{"id":"joyas-de-los-testimonios-1","t":"Joyas de los Testimonios 1","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/joyas-de-los-testimonios.jpg"},{"id":"joyas-de-los-testimonios-2","t":"Joyas de los Testimonios 2","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/joyas-de-los-testimonios.jpg"},{"id":"joyas-de-los-testimonios-3","t":"Joyas de los Testimonios 3","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe","Profecía y últimos tiempos"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/joyas-de-los-testimonios.jpg"},{"id":"biblia-bilingue-rvr-nkjv-marron","t":"Biblia Bilingüe RVR/NKJV, Marrón","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura entelada, dos tonos","venta":42.49,"coste":null,"iva":4,"img":"img/biblia-bilingue-rvr-nkjv-marron.jpg"},{"id":"biblia-compacta-fucsia-floral-cierre","t":"Biblia Compacta Letra Grande, Fucsia Floral con Cremallera","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa blanda, cierre de cremallera","venta":31.49,"coste":null,"iva":4,"img":"img/biblia-compacta-fucsia-floral-cierre.jpg"},{"id":"biblia-apuntes-rosa-floreada","t":"Biblia de Apuntes Tapa Dura Entelada, Rosa Floreada","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura entelada, con banda elástica","venta":42.49,"coste":null,"iva":4,"img":"img/biblia-apuntes-rosa-floreada.jpg"},{"id":"biblia-apuntes-negro","t":"Biblia de Apuntes Tapa Dura, Negro","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con banda elástica","venta":41.54,"coste":null,"iva":4,"img":"img/biblia-apuntes-negro.jpg"},{"id":"biblia-apuntes-negro-oro","t":"Biblia de Apuntes Tapa Dura, Negro/Oro","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura","venta":38.7,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-apuntes-blanco-negro-floral","t":"Biblia de Apuntes Tapa Dura, Blanco/Negro Floral","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura","venta":37.74,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-apuntes-azul-oscuro-floral","t":"Biblia de Apuntes Tapa Dura, Azul Oscuro Floral","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura","venta":37.7,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-apuntes-azul-celeste-floral","t":"Biblia de Apuntes Tapa Dura, Azul Celeste Floral","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura","venta":37.7,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-apuntes-rosa-floral","t":"Biblia de Apuntes Tapa Dura, Rosa Floral","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura","venta":37.7,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-apuntes-vino-tinto","t":"Biblia de Apuntes Tapa Dura, Vino Tinto","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura","venta":37.7,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-rvr60-cafe","t":"Biblia RVR60 Letra Grande, Café","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, imitación piel","venta":18.74,"coste":null,"iva":4,"img":"img/biblia-rvr60-cafe.jpg"},{"id":"biblia-rvr60-verde-mariposas","t":"Biblia RVR60 Letra Grande, Verde Mariposas","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, imitación piel","venta":18.74,"coste":null,"iva":4,"img":"img/biblia-rvr60-verde-mariposas.jpg"},{"id":"biblia-rvr60-negro","t":"Biblia RVR60 Letra Grande, Negro","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, imitación piel","venta":19.7,"coste":null,"iva":4,"img":"img/biblia-rvr60-negro.jpg"},{"id":"biblia-rvr60-marron","t":"Biblia RVR60 Letra Grande, Marrón","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, imitación piel","venta":19.7,"coste":null,"iva":4,"img":"img/biblia-rvr60-marron.jpg"},{"id":"biblia-rvr60-beige","t":"Biblia RVR60 Letra Grande, Beige","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, imitación piel","venta":18.74,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-rvr60-amarillo-abejas-cierre","t":"Biblia RVR60 Letra Grande, Amarillo Abejas, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-amarillo-abejas-cierre.jpg"},{"id":"biblia-rvr60-verde-olivo-cierre","t":"Biblia RVR60 Letra Grande, Verde Olivo, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-verde-olivo-cierre.jpg"},{"id":"biblia-rvr60-marron-elegante-cierre","t":"Biblia RVR60 Letra Grande, Marrón Elegante, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-marron-elegante-cierre.jpg"},{"id":"biblia-rvr60-cafe-cierre","t":"Biblia RVR60 Letra Grande, Café, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-cafe-cierre.jpg"},{"id":"biblia-rvr60-beige-floral-cierre","t":"Biblia RVR60 Letra Grande, Beige Floral, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-beige-floral-cierre.jpg"},{"id":"biblia-rvr60-morado-flor-dorada-cierre","t":"Biblia RVR60 Letra Grande, Morado con Flor Dorada, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-morado-flor-dorada-cierre.jpg"},{"id":"biblia-rvr60-rosa-floral-cierre","t":"Biblia RVR60 Letra Grande, Rosa Floral, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-rvr60-negro-cierre","t":"Biblia RVR60 Letra Grande, Negro, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-negro-cierre.jpg"},{"id":"biblia-rvr60-aguila-cierre","t":"Biblia RVR60 Letra Grande, Águila, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-aguila-cierre.jpg"},{"id":"mensajes-para-los-jovenes","t":"Mensajes para los Jóvenes","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana","Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mensajes-para-los-jovenes.jpg"},{"id":"mente-caracter-y-personalidad-1","t":"Mente, Carácter y Personalidad 1","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana","Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mente-caracter-y-personalidad.jpg"},{"id":"mente-caracter-y-personalidad-2","t":"Mente, Carácter y Personalidad 2","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana","Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mente-caracter-y-personalidad.jpg"},{"id":"mi-vida-hoy","t":"Mi Vida Hoy","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mi-vida-hoy.jpg"},{"id":"notas-biograficas-de-elena-g-de-white","t":"Notas biográficas de Elena G. de White","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":8.85,"coste":null,"iva":4,"img":"img/notas-biograficas-de-elena-g-de-white.jpg"},{"id":"nuestra-elevada-vocacion","t":"Nuestra Elevada Vocación","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/nuestra-elevada-vocacion.jpg"},{"id":"obreros-evangelicos","t":"Obreros Evangélicos","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":9.27,"coste":null,"iva":4,"img":"img/obreros-evangelicos.jpg"},{"id":"oscuridad-antes-del-amanecer","t":"Oscuridad antes del Amanecer","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/oscuridad-antes-del-amanecer.jpg"},{"id":"reavivamientos-modernos","t":"Reavivamientos Modernos","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/reavivamientos-modernos.jpg"},{"id":"recibireis-poder","t":"Recibiréis Poder","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/recibireis-poder.jpg"},{"id":"reflejemos-a-jesus","t":"Reflejemos a Jesús","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/reflejemos-a-jesus.jpg"},{"id":"en-steps-to-christ","t":"Steps to Christ","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.14,"coste":null,"iva":4,"img":"img/en-steps-to-christ.jpg"},{"id":"en-the-desire-of-ages","t":"The Desire of Ages","autor":"Ellen G. White","cat":"En inglés","subs":["Vida de Cristo","Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":16.91,"coste":null,"iva":4,"img":"img/en-the-desire-of-ages.jpg"},{"id":"en-patriarchs-and-prophets","t":"Patriarchs and Prophets","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":16.31,"coste":null,"iva":4,"img":"img/en-patriarchs-and-prophets.jpg"},{"id":"en-prophets-and-kings","t":"Prophets and Kings","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":16.05,"coste":null,"iva":4,"img":"img/en-prophets-and-kings.jpg"},{"id":"en-the-acts-of-the-apostles","t":"The Acts of the Apostles","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica","Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":15.2,"coste":null,"iva":4,"img":"img/en-the-acts-of-the-apostles.jpg"},{"id":"en-christs-object-lessons","t":"Christ's Object Lessons","autor":"Ellen G. White","cat":"En inglés","subs":["Vida de Cristo","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.41,"coste":null,"iva":4,"img":"img/en-christs-object-lessons.jpg"},{"id":"en-thoughts-from-the-mount-of-blessing","t":"Thoughts from the Mount of Blessing","autor":"Ellen G. White","cat":"En inglés","subs":["Vida de Cristo","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.14,"coste":null,"iva":4,"img":"img/en-thoughts-from-the-mount-of-blessing.jpg"},{"id":"en-the-story-of-jesus","t":"The Story of Jesus","autor":"Ellen G. White","cat":"En inglés","subs":["Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.42,"coste":null,"iva":4,"img":"img/en-the-story-of-jesus.jpg"},{"id":"en-early-writings","t":"Early Writings","autor":"Ellen G. White","cat":"En inglés","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.42,"coste":null,"iva":4,"img":"img/en-early-writings.jpg"},{"id":"en-life-sketches-of-ellen-g-white","t":"Life Sketches of Ellen G. White","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.91,"coste":null,"iva":4,"img":"img/en-life-sketches-of-ellen-g-white.jpg"},{"id":"en-christian-experience-and-teachings-of-ellen-g-white","t":"Christian Experience and Teachings of Ellen G. White","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.05,"coste":null,"iva":4,"img":"img/en-christian-experience-and-teachings-of-ellen-g-white.jpg"},{"id":"en-a-sketch-of-the-christian-experience-and-views","t":"A Sketch of the Christian Experience and Views of Ellen G. White","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.39,"coste":null,"iva":4,"img":"img/en-a-sketch-of-the-christian-experience-and-views.jpg"},{"id":"en-spiritual-gifts-vol-2","t":"Spiritual Gifts, Vol. 2","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.42,"coste":null,"iva":4,"img":"img/en-spiritual-gifts-vol-2.jpg"},{"id":"en-an-appeal-to-mothers","t":"An Appeal to Mothers","autor":"Ellen G. White","cat":"En inglés","subs":["Familia y hogar","Salud"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.38,"coste":null,"iva":4,"img":"img/en-an-appeal-to-mothers.jpg"},{"id":"en-an-appeal-to-the-youth","t":"An Appeal to the Youth","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.53,"coste":null,"iva":4,"img":"img/en-an-appeal-to-the-youth.jpg"},{"id":"en-christian-temperance-and-bible-hygiene","t":"Christian Temperance and Bible Hygiene","autor":"Ellen G. White","cat":"En inglés","subs":["Salud"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.22,"coste":null,"iva":4,"img":"img/en-christian-temperance-and-bible-hygiene.jpg"},{"id":"en-christian-education","t":"Christian Education","autor":"Ellen G. White","cat":"En inglés","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.95,"coste":null,"iva":4,"img":"img/en-christian-education.jpg"},{"id":"en-education","t":"Education","autor":"Ellen G. White","cat":"En inglés","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.46,"coste":null,"iva":4,"img":"img/en-education.jpg"},{"id":"en-counsels-to-parents-teachers-and-students","t":"Counsels to Parents, Teachers, and Students","autor":"Ellen G. White","cat":"En inglés","subs":["Educación","Familia y hogar"],"formato":"Tapa blanda, 148 x 210 mm","venta":14.55,"coste":null,"iva":4,"img":"img/en-counsels-to-parents-teachers-and-students.jpg"},{"id":"en-messages-to-young-people","t":"Messages to Young People","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.79,"coste":null,"iva":4,"img":"img/en-messages-to-young-people.jpg"},{"id":"en-manual-for-canvassers","t":"Manual for Canvassers","autor":"Ellen G. White","cat":"En inglés","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.51,"coste":null,"iva":4,"img":"img/en-manual-for-canvassers.jpg"},{"id":"en-the-colporteur-evangelist","t":"The Colporteur Evangelist","autor":"Ellen G. White","cat":"En inglés","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.72,"coste":null,"iva":4,"img":"img/en-the-colporteur-evangelist.jpg"},{"id":"en-historical-sketches-of-the-foreign-missions","t":"Historical Sketches of the Foreign Missions of the Seventh-day Adventists","autor":"Ellen G. White","cat":"En inglés","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.34,"coste":null,"iva":4,"img":"img/en-historical-sketches-of-the-foreign-missions.jpg"},{"id":"en-the-sanctified-life","t":"The Sanctified Life","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.66,"coste":null,"iva":4,"img":"img/en-the-sanctified-life.jpg"},{"id":"en-sketches-from-the-life-of-paul","t":"Sketches from the Life of Paul","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.68,"coste":null,"iva":4,"img":"img/en-sketches-from-the-life-of-paul.jpg"},{"id":"en-the-spirit-of-prophecy-vol-1","t":"The Spirit of Prophecy, Vol. 1","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.35,"coste":null,"iva":4,"img":"img/en-the-spirit-of-prophecy-vol-1.jpg"},{"id":"en-the-spirit-of-prophecy-vol-2","t":"The Spirit of Prophecy, Vol. 2","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica","Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.22,"coste":null,"iva":4,"img":"img/en-the-spirit-of-prophecy-vol-2.jpg"},{"id":"en-the-spirit-of-prophecy-vol-3","t":"The Spirit of Prophecy, Vol. 3","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica","Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.17,"coste":null,"iva":4,"img":"img/en-the-spirit-of-prophecy-vol-3.jpg"},{"id":"en-the-spirit-of-prophecy-vol-4","t":"The Spirit of Prophecy, Vol. 4","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica","Profecía y últimos tiempos"],"formato":"Tapa blanda, 148 x 210 mm","venta":14.13,"coste":null,"iva":4,"img":"img/en-the-spirit-of-prophecy-vol-4.jpg"},{"id":"extra-envoltorio","t":"Envoltorio de regalo","autor":"","cat":"Extras de regalo","subs":[],"formato":"","venta":3.5,"coste":null,"iva":21,"img":""},{"id":"extra-dedicatoria","t":"Tarjeta con dedicatoria","autor":"","cat":"Extras de regalo","subs":[],"formato":"","venta":0,"coste":null,"iva":21,"img":""},{"id":"extra-exlibris","t":"Exlibris personalizado","autor":"","cat":"Extras de regalo","subs":[],"formato":"","venta":2.9,"coste":null,"iva":21,"img":""},{"id":"extra-funda","t":"Funda de tela para el libro","autor":"","cat":"Extras de regalo","subs":[],"formato":"","venta":9.9,"coste":null,"iva":21,"img":""}];
-const KEY='lmt-organizador';let st={p:{},extra:[],com:'1.5,0.25',iva:true,copia:null,cambios:0},mem=true;
-try{const g=localStorage.getItem(KEY);if(g)Object.assign(st,JSON.parse(g))}catch(e){mem=false}
-const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const eur=n=>n==null?'—':n.toFixed(2).replace('.',',')+' €',num=v=>v===''||v==null||isNaN(+v)?null:+v;
-const todos=()=>BASE.concat(st.extra),d=id=>st.p[id]||{};
-function guardarLocal(){st.cambios++;try{localStorage.setItem(KEY,JSON.stringify(st));mem=true}catch(e){mem=false}aviso()}
-function aviso(){$('aviso').textContent=!mem?'Este navegador no está guardando. Descarga una copia antes de cerrar.':'Se guarda solo en este navegador. '+(st.copia?'Última copia: '+st.copia+'. ':'Aún no has guardado ninguna copia. ')+(st.cambios?'Cambios desde entonces: '+st.cambios+'.':'')}
-function calc(x){const e=d(x.id),v=num(e.venta)??x.venta,c=num(e.coste)??x.coste,o=num(e.otros)||0,[pc,fj]=st.com.split(',').map(Number);
-const com=v>0&&pc+fj>0?v*pc/100+fj:0,iva=st.iva&&v?v-v/(1+x.iva/100):0,bruto=c==null||v==null?null:v-c-o;
-return{v,c,o,com,iva,bruto,neto:bruto==null?null:bruto-com-iva}}
-const pr=e=>e.pr||!!e.url;
-const netoHTML=k=>'<span class="s">Te queda</span><b class="'+(k.neto<0?'neg':'')+'">'+eur(k.neto)+'</b><span class="s">Venta '+eur(k.v)+'</span>';
-const cuentaHTML=k=>'Venta '+eur(k.v)+' − coste '+eur(k.c)+(k.o?' − otros '+eur(k.o):'')+' = <b>ganarías '+eur(k.bruto)+'</b><br>Comisión de cobro −'+eur(k.com)+(st.iva?' · IVA −'+eur(k.iva):'')+' → <b>te queda '+eur(k.neto)+'</b>';
-function fila(x){const e=d(x.id),k=calc(x);
-const ch=(c,t,on)=>'<label><input type="checkbox" data-k="'+c+'" '+(on?'checked':'')+'> '+t+'</label>';
-const inp=(c,t,v,tipo='text',g='')=>'<label class="'+g+'">'+t+'<input data-k="'+c+'" type="'+tipo+'" '+(tipo==='number'?'step="0.01" min="0" ':'')+'value="'+esc(v)+'"></label>';
-return '<article class="p" data-id="'+esc(x.id)+'"><div class="top">'+(x.img?'<img loading="lazy" alt="" src="../'+esc(x.img)+'" onerror="this.style.visibility=\'hidden\'">':'<img alt="">')+'<div><div class="t">'+esc(x.t)+'</div><div class="s">'+esc([x.autor,x.formato].filter(Boolean).join(', '))+'</div><div class="chk">'+ch('po','Portada generada',e.po)+ch('pd','PDF listo y corregido',e.pd)+ch('pr','Proveedor apuntado',pr(e))+'</div></div><div class="net">'+netoHTML(k)+'</div></div><details><summary>Precios, proveedor y notas'+(e.nota?' (tiene nota)':'')+'</summary><div class="f">'
-+inp('venta','Precio de venta (€)',e.venta??x.venta??'','number')+inp('coste','Lo que pago (€)',e.coste??x.coste??'','number')+inp('otros','Otros gastos (€)',e.otros??'','number')+inp('prov','Nombre del proveedor',e.prov??'')
-+inp('url','Página exacta del proveedor',e.url??'','url','g')+(/^https?:\/\//i.test(e.url||'')?'<a class="g" target="_blank" rel="noopener" href="'+esc(e.url)+'">Abrir página del proveedor</a>':'')
-+'<label class="g">Mi nota<textarea data-k="nota" rows="2">'+esc(e.nota)+'</textarea></label><div class="cuenta">'+cuentaHTML(k)+'</div></div></details></article>'}
-function filtrados(){const q=$('q').value.toLowerCase(),c=$('cat').value,s=$('sub').value,f=$('est').value,o=$('ord').value;
-return todos().filter(x=>{const e=d(x.id),k=calc(x);return(!q||(x.t+' '+x.autor).toLowerCase().includes(q))&&(!c||x.cat===c)&&(!s||x.subs.includes(s))&&(!f||(f==='!po'?!e.po:f==='!pd'?!e.pd:f==='!pr'?!pr(e):f==='ok'?e.po&&e.pd&&pr(e):f==='nota'?!!e.nota:f==='!co'?k.c==null:k.neto<0))})
-.sort((a,b)=>o==='t'?a.t.localeCompare(b.t,'es',{numeric:true}):(o==='g'?-1:1)*((calc(a).neto??(o==='g'?-1e9:1e9))-(calc(b).neto??(o==='g'?-1e9:1e9))))}
-function resumen(){const a=todos(),c=f=>a.filter(x=>f(d(x.id))).length;$('resumen').innerHTML=[['Portadas',c(e=>e.po)],['PDF listos',c(e=>e.pd)],['Con proveedor',c(pr)],['Todo listo',c(e=>e.po&&e.pd&&pr(e))]].map(([t,n])=>'<div><b>'+n+' de '+a.length+'</b>'+t+'</div>').join('')}
-function pintar(){const l=filtrados(),g={};l.forEach(x=>(g[x.cat]=g[x.cat]||[]).push(x));$('n').textContent=l.length+' productos';
-$('lista').innerHTML=Object.keys(g).sort().map(c=>'<h2>'+esc(c)+' ('+g[c].length+')</h2>'+g[c].map(fila).join('')).join('')||'<p>No hay productos con estos filtros. Cambia o quita alguno.</p>';resumen()}
-function opciones(){const op=(t,a,v)=>{const s=$(t==='cat'?'cat':'sub');s.innerHTML='<option value="">'+v+'</option>'+[...new Set(a)].filter(Boolean).sort().map(x=>'<option>'+esc(x)+'</option>').join('')};op('cat',todos().map(x=>x.cat),'Todas las categorías');op('sub',todos().flatMap(x=>x.subs),'Todos los temas')}
-$('lista').addEventListener('input',ev=>{const k=ev.target.dataset.k;if(!k)return;const art=ev.target.closest('.p'),id=art.dataset.id,x=todos().find(x=>x.id===id),e=st.p[id]=st.p[id]||{};
-e[k]=ev.target.type==='checkbox'?ev.target.checked:ev.target.value;if(k==='pr'&&!e.pr)e.url='';
-if(k==='pr'&&!e.pr)art.querySelector('[data-k=url]').value='';if(k==='url')art.querySelector('[data-k=pr]').checked=pr(e);
-guardarLocal();const c=calc(x);art.querySelector('.net').innerHTML=netoHTML(c);art.querySelector('.cuenta').innerHTML=cuentaHTML(c);resumen()});
-['q','cat','sub','est','ord'].forEach(i=>$(i).addEventListener('input',pintar));
-$('com').value=st.com;$('iva').checked=st.iva;$('com').onchange=e=>{st.com=e.target.value;guardarLocal();pintar()};$('iva').onchange=e=>{st.iva=e.target.checked;guardarLocal();pintar()};
-function bajar(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-const hoy=()=>new Date().toLocaleDateString('sv');
-$('guardar').onclick=()=>{st.copia=hoy();st.cambios=-1;guardarLocal();bajar('copia-organizador-'+hoy()+'.json',JSON.stringify(st),'application/json')};
-$('cargar').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.p||!Array.isArray(j.extra))throw 0;if(!confirm('Se sustituirán los datos actuales por los de la copia. ¿Continuar?'))return;Object.assign(st,j);st.cambios=-1;guardarLocal();location.reload()}catch(x){alert('Ese archivo no es una copia del organizador.')}e.target.value=''};
-$('csv').onclick=()=>{const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v)&&isNaN(v.replace(',','.')))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},n=v=>v==null?'':v.toFixed(2).replace('.',',');
-bajar('productos-'+hoy()+'.csv','\ufeff'+[['Producto','Categoría','Portada','PDF','Proveedor','Página','Venta','Coste','Otros','Ganarías','Comisión','IVA','Te queda','Nota']].concat(todos().map(x=>{const e=d(x.id),k=calc(x),si=v=>v?'Sí':'No';return[x.t,x.cat,si(e.po),si(e.pd),e.prov,e.url,n(k.v),n(k.c),n(k.o),n(k.bruto),n(k.com),n(k.iva),n(k.neto),e.nota]})).map(r=>r.map(q).join(';')).join('\r\n'),'text/csv')};
-$('nuevo').onclick=()=>{const t=prompt('Nombre del producto');if(!t||!t.trim())return;const iva=confirm('¿Es un libro (IVA 4 %)? Cancelar = otro producto (21 %).')?4:21;st.extra.push({id:'mio-'+Date.now(),t:t.trim(),autor:'',cat:'Añadidos por mí',subs:[],formato:'',venta:null,coste:null,iva,img:''});guardarLocal();opciones();pintar()};
-opciones();aviso();pintar();
-</script></body></html>
-````
-
-## File: site.webmanifest
-````
-{
-  "name": "Librería tu mayor tesoro",
-  "short_name": "Tu mayor tesoro",
-  "description": "Biblias, obras completas de Elena G. White y literatura cristiana afín.",
-  "start_url": "/",
-  "id": "/",
-  "display": "standalone",
-  "background_color": "#20304f",
-  "theme_color": "#20304f",
-  "lang": "es",
-  "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ]
-}
 ````
 
 ## File: functions/seo.js
@@ -1098,836 +1022,6 @@ var MARGEN_EUR = 2;
     });
   });
 })();
-````
-
-## File: js/core/cart.js
-````javascript
-// ==========================================================================
-// Carrito de compra — estado compartido (localStorage) entre
-// Home, Catálogo, Ficha de producto y Carrito.
-// ==========================================================================
-window.Cart = (function () {
-  var STORAGE_KEY = 'fundamento_cart';
-  var PROMO_STORAGE_KEY = 'fundamento_promo';
-
-  function getItems() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-    } catch (e) {
-      return [];
-    }
-  }
-
-  function saveItems(items) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    updateBadge();
-    document.dispatchEvent(new CustomEvent('cart:change'));
-  }
-
-  // ---- Código promocional aplicado ----------------------------------------
-  // Solo guarda el código + su tipo/valor, tal como los devolvió
-  // "validarPromo" — nunca un importe de descuento ya calculado, para que
-  // el resumen se recalcule siempre a partir del subtotal actual. El
-  // descuento DE VERDAD (el que se cobra) siempre lo decide el servidor
-  // en "crearPedido", esto es solo para mostrarlo en el carrito.
-  // ---- País de envío --------------------------------------------------------
-  // Se guarda en el navegador (localStorage) para que el resumen del carrito y
-  // el formulario de envío siempre hablen del mismo país. Por defecto, España.
-  // Cambiarlo NO modifica el carrito: solo recalcula el envío.
-  var PAIS_KEY = 'fundamento_pais';
-  function getPais() {
-    try {
-      var p = localStorage.getItem(PAIS_KEY);
-      if (p && window.ShippingRates && window.ShippingRates.paisValido(p)) return p;
-    } catch (e) { /* sin almacenamiento: se usa España */ }
-    return 'ES';
-  }
-  function setPais(pais) {
-    if (!window.ShippingRates || !window.ShippingRates.paisValido(pais)) return;
-    try { localStorage.setItem(PAIS_KEY, pais); } catch (e) { /* ignorar */ }
-    document.dispatchEvent(new CustomEvent('pais:change'));
-  }
-
-  function getPromo() {
-    try {
-      return JSON.parse(sessionStorage.getItem(PROMO_STORAGE_KEY)) || null;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function setPromo(promo) {
-    sessionStorage.setItem(PROMO_STORAGE_KEY, JSON.stringify(promo));
-    document.dispatchEvent(new CustomEvent('cart:change'));
-  }
-
-  function clearPromo() {
-    sessionStorage.removeItem(PROMO_STORAGE_KEY);
-    document.dispatchEvent(new CustomEvent('cart:change'));
-  }
-
-  // Dos líneas del mismo libro se consideran la MISMA solo si coinciden el
-  // id, el formato (que ya incluye la portada elegida) y los extras de
-  // regalo. Así se puede pedir un ejemplar envuelto y otro sin envolver.
-  function lineKeyOf(item) {
-    return item.giftKey || (window.giftKey ? window.giftKey(item.regalo) : '');
-  }
-  function sameLine(i, id, format, giftKey) {
-    return i.id === id && i.format === format && lineKeyOf(i) === (giftKey || '');
-  }
-
-  // Enlace a la ficha del libro de una línea del carrito. Si la línea tiene una
-  // portada elegida, se pasa en la URL para que la ficha se abra con ESA portada
-  // seleccionada (ver "portada" en js/pages/product.js).
-  function productUrl(item) {
-    if (!item || !item.id || String(item.id).indexOf('extra-') === 0) return '';
-    return 'producto.html?id=' + encodeURIComponent(item.id) +
-      (item.coverStyle ? '&portada=' + encodeURIComponent(item.coverStyle) : '');
-  }
-  window.cartProductUrl = productUrl;
-
-  function addItem(item) {
-    var items = getItems();
-    item.giftKey = lineKeyOf(item);
-    var existing = items.filter(function (i) { return sameLine(i, item.id, item.format, item.giftKey); })[0];
-    if (existing) {
-      existing.qty += item.qty || 1;
-    } else {
-      item.qty = item.qty || 1;
-      items.push(item);
-    }
-    saveItems(items);
-  }
-
-  function removeItem(id, format, giftKey) {
-    saveItems(getItems().filter(function (i) { return !sameLine(i, id, format, giftKey); }));
-  }
-
-  function setQty(id, format, qty, giftKey) {
-    var items = getItems();
-    var item = items.filter(function (i) { return sameLine(i, id, format, giftKey); })[0];
-    if (item) {
-      item.qty = Math.min(600, Math.max(1, qty));
-      saveItems(items);
-    }
-  }
-
-  function totalCount() {
-    return getItems().reduce(function (sum, i) { return sum + i.qty; }, 0);
-  }
-
-  function totalPrice() {
-    return getItems().reduce(function (sum, i) { return sum + i.qty * i.price; }, 0);
-  }
-
-  // Importe de los extras de regalo (envoltorio, exlibris, funda…). Se
-  // calcula siempre desde js/core/gift-options.js, nunca se guarda un total.
-  function extrasTotal() {
-    return window.giftExtrasTotal ? Math.round(window.giftExtrasTotal(getItems()) * 100) / 100 : 0;
-  }
-
-  function clearItems() {
-    saveItems([]);
-  }
-
-  function updateBadge() {
-    var badge = document.querySelector('[data-cart-count]');
-    if (!badge) return;
-    var count = totalCount();
-    badge.textContent = count;
-    badge.hidden = count === 0;
-  }
-
-  return {
-    getItems: getItems,
-    addItem: addItem,
-    removeItem: removeItem,
-    setQty: setQty,
-    clear: clearItems,
-    totalCount: totalCount,
-    totalPrice: totalPrice,
-    extrasTotal: extrasTotal,
-    updateBadge: updateBadge,
-    getPais: getPais,
-    setPais: setPais,
-    getPromo: getPromo,
-    setPromo: setPromo,
-    clearPromo: clearPromo
-  };
-})();
-
-// ==========================================================================
-// Sincronización del "carrito abandonado" — solo con sesión iniciada
-// --------------------------------------------------------------------------
-// Cada vez que cambia el carrito (con sesión iniciada), guarda una copia
-// mínima en Firestore (colección "carritosAbandonados/{uid}"): solo el id,
-// el título y la cantidad de cada libro — NUNCA el precio, que siempre lo
-// vuelve a calcular el servidor contra el catálogo real antes de mandar
-// cualquier correo. Sin sesión no se guarda nada (no tendríamos a qué
-// email escribir). Al vaciar el carrito, se borra el documento.
-//
-// La Cloud Function "recordatorioCarritoAbandonado" (functions/index.js)
-// revisa esta colección una vez por hora y, si el carrito lleva varias
-// horas sin cambios, manda un correo recordándolo — no hace falta tocar
-// nada más aquí para que funcione.
-// ==========================================================================
-(function () {
-  var SYNC_DEBOUNCE_MS = 4000;
-  var syncTimer = null;
-  var usuarioActual = null;
-
-  function sincronizarCarritoAbandonado() {
-    if (!window.fbDb || !usuarioActual || typeof firebase === 'undefined') return;
-    var ref = window.fbDb.collection('carritosAbandonados').doc(usuarioActual.uid);
-    var items = Cart.getItems();
-
-    if (items.length === 0) {
-      ref.delete().catch(function () {});
-      return;
-    }
-
-    var itemsParaGuardar = items.slice(0, 30).map(function (item) {
-      return {
-        id: item.id || '',
-        titulo: (item.title || '').slice(0, 200),
-        cantidad: Math.max(1, Math.min(600, item.qty || 1))
-      };
-    });
-
-    ref.set({
-      uid: usuarioActual.uid,
-      email: usuarioActual.email || '',
-      nombre: usuarioActual.displayName || '',
-      items: itemsParaGuardar,
-      actualizadoEn: firebase.firestore.FieldValue.serverTimestamp(),
-      recordatorioEnviado: false
-    }).catch(function (err) {
-      console.error('No se pudo guardar el carrito para el recordatorio', err);
-    });
-  }
-
-  function programarSync() {
-    if (!usuarioActual) return;
-    clearTimeout(syncTimer);
-    syncTimer = setTimeout(sincronizarCarritoAbandonado, SYNC_DEBOUNCE_MS);
-  }
-
-  document.addEventListener('cart:change', programarSync);
-
-  if (window.fbAuth) {
-    window.fbAuth.onAuthStateChanged(function (user) {
-      usuarioActual = user || null;
-      // Al iniciar sesión con libros ya en el carrito (añadidos como
-      // invitado), los sincroniza también; sin sesión, no hay nada que
-      // sincronizar (y "sincronizarCarritoAbandonado" no hace nada, por
-      // el "if (!usuarioActual)" de arriba).
-      if (usuarioActual) programarSync();
-    });
-  }
-})();
-
-// ---- Utilidades -----------------------------------------------------------
-// Escapa HTML antes de insertar cualquier texto con innerHTML. Se usa en
-// todo el sitio (carrito, opiniones, panel de admin) para que un nombre,
-// dirección o comentario con < > " ' nunca se interprete como código.
-// Pulsar en cualquier parte de una línea del carrito (salvo en los botones, el
-// selector de cantidad o un enlace) abre la ficha del libro.
-function makeRowClickable(row) {
-  var href = row.getAttribute('data-href');
-  if (!href) return;
-  row.classList.add('is-clickable');
-  row.addEventListener('click', function (e) {
-    if (e.target.closest('a, button, input, .qty-stepper')) return;
-    window.location.href = href;
-  });
-}
-
-function escapeHTML(str) {
-  return String(str == null ? '' : str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
-
-function fmtEUR(value) {
-  return value.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00A0€';
-}
-
-function slugify(text) {
-  return text.toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
-}
-
-function flashAdded(btn) {
-  var original = btn.textContent;
-  btn.textContent = 'Añadido ✓';
-  btn.classList.add('is-added');
-  setTimeout(function () {
-    btn.textContent = original;
-    btn.classList.remove('is-added');
-  }, 1300);
-}
-
-// Función auxiliar para asociar la imagen según el título del libro.
-// Primero mira en el catálogo centralizado (js/data/books-data.js); si un libro
-// no está ahí (o esa página no lo carga), usa este mapa de respaldo.
-function getBookImage(title) {
-  if (window.BOOKS) {
-    var match = window.BOOKS.filter(function (b) { return b.title === title; })[0];
-    if (match) return match.cover;
-  }
-  const imageMap = {
-    "El Conflicto de los Siglos": "img/el-conflicto-de-los-siglos.jpg",
-    "El Deseado de Todas las Gentes": "img/el-deseado-de-todas-las-gentes.jpg",
-    "Historia de los Patriarcas y Profetas": "img/historia-de-los-patriarcas-y-profetas.jpg",
-    "Profetas y Reyes": "img/profetas-y-reyes.jpg"
-  };
-  
-  return imageMap[title] || DEFAULT_BOOK_COVER;
-}
-
-// Portada genérica (SVG en línea) para libros sin foto propia — así nunca
-// se rompe la imagen en el carrito aunque el título no esté en imageMap.
-var DEFAULT_BOOK_COVER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160">' +
-  '<rect width="120" height="160" fill="#1f2b45"/>' +
-  '<rect x="10" y="10" width="100" height="140" fill="none" stroke="#c9a15a" stroke-width="2"/>' +
-  '<line x1="24" y1="60" x2="96" y2="60" stroke="#c9a15a" stroke-width="1.5"/>' +
-  '<line x1="24" y1="72" x2="96" y2="72" stroke="#c9a15a" stroke-width="1.5"/>' +
-  '</svg>'
-);
-document.addEventListener('DOMContentLoaded', function () {
-  Cart.updateBadge();
-  setupCartDrawer();
-
-  // ---- Botones "Añadir" en tarjetas de libro (Home / Catálogo / relacionados) ----
-  // Delegado en el documento (no un listener por tarjeta): así también
-  // funcionan las tarjetas que se pintan después de cargar la página, como la
-  // lista de deseos de Mi cuenta, que antes no podía añadir al carrito.
-  document.addEventListener('click', function (e) {
-    var btn = e.target.closest('.book-card .book-footer .btn');
-    if (!btn) return;
-    var card = btn.closest('.book-card');
-    (function () {
-      e.preventDefault();
-      var titleEl = card.querySelector('.book-title');
-      var authorEl = card.querySelector('.book-author');
-      var priceEl = card.querySelector('.book-price');
-      var title = titleEl ? titleEl.textContent.trim() : 'Libro';
-      var author = authorEl ? authorEl.textContent.trim() : '';
-      var priceText = priceEl ? priceEl.childNodes[0].textContent : '0';
-      var price = parseFloat(priceText.replace(/[^\d,]/g, '').replace(',', '.')) || 0;
-      var id = card.dataset.productId || slugify(title);
-
-      // Si el libro está en el catálogo, se usan su formato real y la
-      // portada que la tarjeta está mostrando en ese momento (las tarjetas
-      // con dos diseños van alternando: ver js/pages/cover-carousel.js). Así el
-      // cliente mete en el carrito exactamente la versión que ve.
-      var libro = window.BooksCatalog ? window.BooksCatalog.getById(id) : null;
-      var coverFile = card.dataset.coverFile || (libro ? libro.cover : getBookImage(title));
-      var coverStyle = card.dataset.coverStyle || '';
-      var coverLabel = card.dataset.coverLabel || '';
-      var varias = libro && window.hasMultipleCovers ? window.hasMultipleCovers(libro) : false;
-      var formato = libro ? libro.format : 'Estándar';
-      if (varias && coverLabel) formato += ' · ' + coverLabel;
-
-      Cart.addItem({
-        id: id,
-        title: title,
-        author: author,
-        price: price,
-        format: formato,
-        coverStyle: coverStyle,
-        cover: coverFile,
-        qty: 1
-      });
-      flashAdded(btn);
-      openCartDrawer();
-    })();
-  });
-
-  // ---- Botón "Añadir al carrito" dedicado (Ficha de producto) ----
-  var mainAddBtn = document.querySelector('[data-add-to-cart]');
-  if (mainAddBtn) {
-    var block = mainAddBtn.closest('[data-product-block]');
-    mainAddBtn.addEventListener('click', function (e) {
-      e.preventDefault();
-      var qtyInput = block ? block.querySelector('[data-qty-input]') : null;
-      var qty = qtyInput ? (parseInt(qtyInput.value, 10) || 1) : 1;
-      var activePill = block ? block.querySelector('.option-pill.is-active') : null;
-
-      var regalo = null;
-      try {
-        regalo = mainAddBtn.dataset.gift ? JSON.parse(mainAddBtn.dataset.gift) : null;
-      } catch (err) { regalo = null; }
-      if (regalo && !Object.keys(regalo).length) regalo = null;
-
-      // Libros con configurador de impresión (colección Elena G. White):
-      // la combinación elegida (tapa, tamaño, acabado, papel) viaja con la
-      // línea del carrito para que, al pedir de verdad, el servidor pueda
-      // volver a calcular el precio exacto contra su propia tabla — nunca
-      // se cobra el precio que calcula el navegador tal cual.
-      var imp = null;
-      try {
-        imp = mainAddBtn.dataset.imp ? JSON.parse(mainAddBtn.dataset.imp) : null;
-      } catch (err) { imp = null; }
-
-      Cart.addItem({
-        id: mainAddBtn.dataset.id,
-        title: mainAddBtn.dataset.title,
-        author: mainAddBtn.dataset.author,
-        regalo: regalo,
-        imp: imp,
-        price: activePill ? parseFloat(activePill.dataset.price) : parseFloat(mainAddBtn.dataset.price),
-        format: activePill ? activePill.dataset.format : (mainAddBtn.dataset.format || 'Estándar'),
-        coverStyle: mainAddBtn.dataset.coverStyle || '',
-        cover: mainAddBtn.dataset.cover || getBookImage(mainAddBtn.dataset.title),
-        qty: qty
-      });
-      flashAdded(mainAddBtn);
-      openCartDrawer();
-    });
-  }
-
-  // ---- Página de carrito ----
-  var cartItemsEl = document.getElementById('cartItems');
-  if (cartItemsEl) {
-    renderCartPage();
-    document.addEventListener('cart:change', renderCartPage);
-  }
-
-  function renderCartPage() {
-    var items = Cart.getItems();
-    var layout = document.getElementById('cartLayout');
-    var emptyState = document.getElementById('cartEmpty');
-
-    if (items.length === 0) {
-      if (layout) layout.hidden = true;
-      if (emptyState) emptyState.hidden = false;
-      return;
-    }
-    if (layout) layout.hidden = false;
-    if (emptyState) emptyState.hidden = true;
-
-    cartItemsEl.innerHTML = items.map(function (item) {
-      // Usamos item.cover si ya viene guardado, o comprobamos con getBookImage si falta
-      var imagePath = item.cover && item.cover.startsWith('img/') ? item.cover : getBookImage(item.title);
-
-      var extras = window.giftExtrasFor ? window.giftExtrasFor(item) : [];
-      var extrasHTML = extras.length
-        ? '<ul class="cart-item-gifts">' + extras.map(function (e) {
-            return '<li><span>' + escapeHTML(e.label) + (e.texto ? ': «' + escapeHTML(e.texto) + '»' : '') + '</span>' +
-              '<span>' + (e.total > 0 ? fmtEUR(e.total) : 'Incluido') + '</span></li>';
-          }).join('') + '</ul>'
-        : '';
-
-      return (
-        '<article class="cart-item" data-id="' + escapeHTML(item.id) + '" data-format="' + escapeHTML(item.format) +
-        '" data-gift-key="' + escapeHTML(item.giftKey || '') + '"' +
-        (window.cartProductUrl(item) ? ' data-href="' + escapeHTML(window.cartProductUrl(item)) + '"' : '') + '>' +
-          (window.cartProductUrl(item)
-            ? '<a href="' + escapeHTML(window.cartProductUrl(item)) + '" class="cart-item-img-link" aria-label="Ver «' + escapeHTML(item.title) + '»">' +
-                '<img src="' + imagePath + '" alt="' + escapeHTML(item.title) + '" class="cart-item-img"></a>'
-            : '<img src="' + imagePath + '" alt="' + escapeHTML(item.title) + '" class="cart-item-img">') +
-          '<div class="cart-item-info">' +
-            '<h3>' + (window.cartProductUrl(item)
-              ? '<a href="' + escapeHTML(window.cartProductUrl(item)) + '">' + escapeHTML(item.title) + '</a>'
-              : escapeHTML(item.title)) + '</h3>' +
-            '<p class="cart-item-format">' + escapeHTML(item.author) + (item.format && item.format !== 'Estándar' ? ' · ' + escapeHTML(item.format) : '') + '</p>' +
-            extrasHTML +
-            '<div class="cart-item-links">' +
-              (window.cartProductUrl(item)
-                ? '<a href="' + escapeHTML(window.cartProductUrl(item)) + '" class="cart-item-details">Ver detalles del libro</a>'
-                : '') +
-              '<button class="cart-item-remove" type="button" data-remove>Eliminar</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="qty-stepper">' +
-            '<button type="button" class="qty-btn" data-decrease aria-label="Restar cantidad">−</button>' +
-            '<input type="number" class="qty-input" data-qty value="' + item.qty + '" min="1" max="600" aria-label="Cantidad">' +
-            '<button type="button" class="qty-btn" data-increase aria-label="Sumar cantidad">+</button>' +
-          '</div>' +
-          '<div class="cart-item-price">' + fmtEUR(item.price * item.qty) + '</div>' +
-        '</article>'
-      );
-    }).join('');
-
-    cartItemsEl.querySelectorAll('.cart-item').forEach(function (row) {
-      makeRowClickable(row);
-      var id = row.dataset.id;
-      var format = row.dataset.format;
-      var giftKey = row.dataset.giftKey || '';
-      var qtyInput = row.querySelector('[data-qty]');
-
-      row.querySelector('[data-remove]').addEventListener('click', function () {
-        Cart.removeItem(id, format, giftKey);
-      });
-      row.querySelector('[data-decrease]').addEventListener('click', function () {
-        Cart.setQty(id, format, parseInt(qtyInput.value, 10) - 1, giftKey);
-      });
-      row.querySelector('[data-increase]').addEventListener('click', function () {
-        Cart.setQty(id, format, parseInt(qtyInput.value, 10) + 1, giftKey);
-      });
-      qtyInput.addEventListener('change', function () {
-        Cart.setQty(id, format, parseInt(qtyInput.value, 10) || 1, giftKey);
-      });
-    });
-
-    updateSummary();
-  }
-
-  // ---- Selectores de país (resumen del carrito y formulario de envío) --------
-  // Se rellenan desde js/data/shipping-rates.js y se mantienen sincronizados: da
-  // igual en cuál lo cambies, el otro se actualiza y el envío se recalcula.
-  function rellenarSelectorPais(select) {
-    if (!select || select.options.length || !window.ShippingRates) return;
-    window.ShippingRates.ORDEN.forEach(function (codigo) {
-      var op = document.createElement('option');
-      op.value = codigo;
-      op.textContent = window.ShippingRates.PAISES[codigo].nombre;
-      select.appendChild(op);
-    });
-    select.addEventListener('change', function () { Cart.setPais(select.value); });
-  }
-  function sincronizarSelectoresPais() {
-    ['summaryCountry', 'shippingCountry'].forEach(function (id) {
-      var sel = document.getElementById(id);
-      if (!sel) return;
-      rellenarSelectorPais(sel);
-      if (sel.value !== Cart.getPais()) sel.value = Cart.getPais();
-    });
-  }
-  document.addEventListener('pais:change', function () {
-    if (document.getElementById('summaryShipping')) updateSummary();
-    else sincronizarSelectoresPais();
-  });
-
-  function updateSummary() {
-    var subtotal = Cart.totalPrice();
-    // Envío gratis solo si TODOS los libros del carrito lo tienen marcado
-    // en el catálogo (book.freeShipping); si hay alguno sin esa marca, o si
-    // el catálogo aún no ha cargado, se cobran los 6€ de siempre.
-    var items = Cart.getItems();
-    var todosEnvioGratis = items.length > 0 && window.BooksCatalog && items.every(function (item) {
-      var libro = window.BooksCatalog.getById(item.id);
-      return !!(libro && libro.freeShipping);
-    });
-    // Envío por PAÍS y nº total de ejemplares (cada colección cuenta como los libros que lleva: Tesoros de Vida 5, Las Bellas Historias 10).
-    // Las tarifas están en js/data/shipping-rates.js (idéntico a functions/shipping-rates.js): coste del transportista + 1,10 €.
-    // Libros que contiene cada colección (cuentan como tantos libros en el envío).
-    var LIBROS_POR_COLECCION = { 'coleccion-tesoros-de-vida': 5, 'coleccion-las-bellas-historias-de-la-biblia': 10 };
-    var numLibros = items.reduce(function (n, i) { return n + i.qty * (LIBROS_POR_COLECCION[i.id] || 1); }, 0);
-    var SR = window.ShippingRates;
-    var pais = Cart.getPais();
-    // Envío gratis (libros con «envío incluido»): solo a España; a otros países se cobra la tarifa.
-    var envioGratis = todosEnvioGratis && pais === 'ES';
-    var SHIPPING = envioGratis || !SR ? 0 : SR.costeEnvio(pais, numLibros);
-
-    // Descuento por cantidad del MISMO libro y edición (mismo criterio que el servidor).
-    var grupos = {};
-    items.forEach(function (i) {
-      var libro = window.BooksCatalog ? window.BooksCatalog.getById(i.id) : null;
-      var elegible = !LIBROS_POR_COLECCION[i.id] && String(i.id).indexOf('extra-') !== 0 && !(libro && libro.freeShipping);
-      var k = i.id + '|' + (i.format || '');
-      if (!grupos[k]) grupos[k] = { q: 0, elegible: elegible };
-      grupos[k].q += i.qty;
-    });
-    var descCantidad = 0;
-    Object.keys(grupos).forEach(function (k) {
-      var g = grupos[k];
-      if (g.elegible) descCantidad += (g.q >= 10 ? 0.5 : g.q >= 3 ? 0.25 : 0) * g.q;
-    });
-    descCantidad = Math.round(descCantidad * 100) / 100;
-    var hintEl = document.getElementById('summaryShipHint');
-    if (hintEl && SR) {
-      if (numLibros > 1000) {
-        hintEl.textContent = 'Un pedido admite como máximo 1000 libros. Divide el pedido o escríbenos.';
-      } else if (envioGratis) {
-        hintEl.textContent = 'Envío incluido en tus libros.';
-      } else {
-        var tramo = SR.TRAMOS[SR.indiceTramo(numLibros)];
-        hintEl.innerHTML = 'Envío a ' + SR.PAISES[pais].nombre + ' · ' + tramo.etiqueta.replace(/ /g, '') +
-          ' ejemplares. Cuantos más ejemplares, menos pagas de envío por libro. ' +
-          '<a href="envios.html">Ver todas las tarifas</a>';
-      }
-    }
-    sincronizarSelectoresPais();
-
-    // El descuento se recalcula aquí a partir del subtotal actual (nunca se
-    // guarda un importe fijo), así que si cambias cantidades en el carrito
-    // se actualiza solo. Es solo una vista previa: el importe que de verdad
-    // se cobra lo vuelve a calcular el servidor al crear el pedido.
-    var promo = Cart.getPromo();
-    var descuento = 0;
-    if (promo && items.length) {
-      var bruto = promo.tipo === 'porcentaje' ? (subtotal - descCantidad) * (promo.valor / 100) : promo.valor;
-      descuento = Math.max(0, Math.min(subtotal - descCantidad, Math.round(bruto * 100) / 100));
-    }
-
-    // Extras de regalo: se muestran en su propia fila para que el cliente
-    // vea con claridad qué está pagando por el libro y qué por el detalle.
-    var extras = Cart.extrasTotal();
-    var extrasRow = document.getElementById('summaryExtrasRow');
-    var extrasEl = document.getElementById('summaryExtras');
-    if (extrasRow) extrasRow.hidden = extras <= 0;
-    if (extrasEl) extrasEl.textContent = fmtEUR(extras);
-
-    var subtotalEl = document.getElementById('summarySubtotal');
-    var shippingEl = document.getElementById('summaryShipping');
-    var totalEl = document.getElementById('summaryTotal');
-    var discountRow = document.getElementById('summaryDiscountRow');
-    var discountEl = document.getElementById('summaryDiscount');
-
-    if (subtotalEl) subtotalEl.textContent = fmtEUR(subtotal);
-    if (shippingEl) shippingEl.textContent = SHIPPING === 0 ? 'Gratis' : fmtEUR(SHIPPING);
-    var qtyRow = document.getElementById('summaryQtyDiscountRow');
-    var qtyEl = document.getElementById('summaryQtyDiscount');
-    if (qtyRow) qtyRow.hidden = descCantidad <= 0;
-    if (qtyEl) qtyEl.textContent = '−' + fmtEUR(descCantidad);
-    if (discountRow) discountRow.hidden = descuento <= 0;
-    if (discountEl) discountEl.textContent = '−' + fmtEUR(descuento);
-    var total = Math.max(0, subtotal + extras + SHIPPING - descCantidad - descuento);
-    if (totalEl) totalEl.textContent = fmtEUR(total);
-  }
-
-  // ---- Formulario de código promocional -----------------------------------
-  var promoForm = document.getElementById('promoForm');
-  if (promoForm) {
-    var promoInput = promoForm.querySelector('input');
-    var promoBtn = promoForm.querySelector('button');
-    var promoMsg = document.getElementById('promoMessage');
-
-    function pintarEstadoPromo() {
-      var promo = Cart.getPromo();
-      if (promo) {
-        promoInput.value = promo.codigo;
-        promoInput.disabled = true;
-        promoBtn.textContent = 'Quitar';
-      } else {
-        promoInput.disabled = false;
-        promoBtn.textContent = 'Aplicar';
-      }
-    }
-    pintarEstadoPromo();
-    document.addEventListener('cart:change', pintarEstadoPromo);
-
-    promoForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-
-      // Si ya hay un código aplicado, este mismo botón sirve para quitarlo.
-      if (Cart.getPromo()) {
-        Cart.clearPromo();
-        promoInput.value = '';
-        if (promoMsg) promoMsg.hidden = true;
-        return;
-      }
-
-      var codigo = promoInput.value.trim();
-      if (!codigo) return;
-      if (!window.firebase || !firebase.functions) return;
-
-      promoBtn.disabled = true;
-      promoBtn.textContent = 'Comprobando…';
-      if (promoMsg) promoMsg.hidden = true;
-
-      var itemsParaValidar = Cart.getItems().map(function (i) { return { id: i.id, qty: i.qty }; });
-      var validarPromoFn = firebase.functions().httpsCallable('validarPromo');
-
-      validarPromoFn({ codigo: codigo, items: itemsParaValidar }).then(function (res) {
-        Cart.setPromo({ codigo: res.data.codigo, tipo: res.data.tipo, valor: res.data.valor });
-        if (promoMsg) {
-          promoMsg.textContent = 'Código "' + res.data.codigo + '" aplicado: −' + fmtEUR(res.data.descuento) + '.';
-          promoMsg.classList.remove('is-error');
-          promoMsg.hidden = false;
-        }
-      }).catch(function (err) {
-        Cart.clearPromo();
-        if (promoMsg) {
-          promoMsg.textContent = (err && err.message) || 'Ese código no es válido.';
-          promoMsg.classList.add('is-error');
-          promoMsg.hidden = false;
-        }
-      }).finally(function () {
-        promoBtn.disabled = false;
-        pintarEstadoPromo();
-      });
-    });
-  }
-});
-
-// ==========================================================================
-// Mini-carrito lateral (drawer) — se crea una sola vez y se reutiliza en
-// todas las páginas. Se abre al pulsar el icono del carrito del header o
-// justo después de añadir un libro, sin salir de la página en la que
-// estés. En carrito.html, el icono sigue llevando a la página completa.
-// ==========================================================================
-var cartDrawerOverlay = null;
-var cartDrawerEl = null;
-
-function setupCartDrawer() {
-  // No hace falta el drawer si ya estamos en la página del carrito.
-  if (document.getElementById('cartItems')) return;
-
-  var cartLink = document.querySelector('a.icon-btn[href="carrito.html"]');
-  if (!cartLink) return;
-
-  buildCartDrawer();
-
-  cartLink.addEventListener('click', function (e) {
-    e.preventDefault();
-    openCartDrawer();
-  });
-
-  document.addEventListener('cart:change', function () {
-    if (cartDrawerOverlay && cartDrawerOverlay.classList.contains('is-open')) {
-      renderCartDrawer();
-    }
-  });
-}
-
-function buildCartDrawer() {
-  // El fondo oscuro (overlay) y el panel (aside) se crean como HERMANOS,
-  // los dos añadidos directamente a <body>, no uno dentro del otro: si el
-  // panel fuera hijo del overlay, su z-index quedaría "encerrado" dentro del
-  // contexto de apilamiento del overlay y jamás podría superar a
-  // .site-header aunque tenga un z-index mayor — eso hacía que la zona del
-  // carrito que coincide con la cabecera (el propio botón de cerrar) no se
-  // pudiera pulsar, tanto en móvil como en escritorio.
-  cartDrawerOverlay = document.createElement('div');
-  cartDrawerOverlay.className = 'cart-drawer-overlay';
-
-  cartDrawerEl = document.createElement('aside');
-  cartDrawerEl.className = 'cart-drawer';
-  cartDrawerEl.setAttribute('role', 'dialog');
-  cartDrawerEl.setAttribute('aria-modal', 'true');
-  cartDrawerEl.setAttribute('aria-label', 'Tu carrito');
-  cartDrawerEl.innerHTML =
-      '<div class="cart-drawer-header">' +
-        '<h2>Tu carrito</h2>' +
-        '<button type="button" class="cart-drawer-close" aria-label="Cerrar carrito">' +
-          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
-        '</button>' +
-      '</div>' +
-      '<div class="cart-drawer-body" id="cartDrawerBody"></div>' +
-      '<div class="cart-drawer-footer" id="cartDrawerFooter"></div>';
-
-  document.body.appendChild(cartDrawerOverlay);
-  document.body.appendChild(cartDrawerEl);
-
-  cartDrawerOverlay.addEventListener('click', function (e) {
-    if (e.target === cartDrawerOverlay) closeCartDrawer();
-  });
-  cartDrawerEl.querySelector('.cart-drawer-close').addEventListener('click', closeCartDrawer);
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && cartDrawerOverlay && cartDrawerOverlay.classList.contains('is-open')) {
-      closeCartDrawer();
-    }
-  });
-}
-
-function renderCartDrawer() {
-  var items = Cart.getItems();
-  var body = document.getElementById('cartDrawerBody');
-  var footer = document.getElementById('cartDrawerFooter');
-  if (!body || !footer) return;
-
-  if (items.length === 0) {
-    body.innerHTML =
-      '<div class="cart-drawer-empty">' +
-        '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>' +
-        '<p>Tu carrito está vacío.</p>' +
-      '</div>';
-    footer.innerHTML = '<a href="categoria.html" class="btn btn--primary">Ver el catálogo</a>';
-    return;
-  }
-
-  body.innerHTML = items.map(function (item) {
-    var imagePath = item.cover && item.cover.startsWith('img/') ? item.cover : getBookImage(item.title);
-    var extras = window.giftExtrasFor ? window.giftExtrasFor(item) : [];
-    var extrasHTML = extras.length
-      ? '<ul class="cart-item-gifts">' + extras.map(function (e) {
-          return '<li><span>' + escapeHTML(e.label) + (e.texto ? ': «' + escapeHTML(e.texto) + '»' : '') + '</span>' +
-            '<span>' + (e.total > 0 ? fmtEUR(e.total) : 'Incluido') + '</span></li>';
-        }).join('') + '</ul>'
-      : '';
-    var extrasSumaItem = extras.reduce(function (s, e) { return s + e.total; }, 0);
-    return (
-      '<article class="cart-drawer-item" data-id="' + escapeHTML(item.id) + '" data-format="' + escapeHTML(item.format) + '"' +
-      (window.cartProductUrl(item) ? ' data-href="' + escapeHTML(window.cartProductUrl(item)) + '"' : '') + '>' +
-        (window.cartProductUrl(item)
-          ? '<a href="' + escapeHTML(window.cartProductUrl(item)) + '" class="cart-drawer-item-img" aria-label="Ver «' + escapeHTML(item.title) + '»">' +
-              '<img src="' + imagePath + '" alt="' + escapeHTML(item.title) + '"></a>'
-          : '<img src="' + imagePath + '" alt="' + escapeHTML(item.title) + '">') +
-        '<div class="cart-drawer-item-info">' +
-          '<h3>' + (window.cartProductUrl(item)
-            ? '<a href="' + escapeHTML(window.cartProductUrl(item)) + '">' + escapeHTML(item.title) + '</a>'
-            : escapeHTML(item.title)) + '</h3>' +
-          '<p>' + escapeHTML(item.format && item.format !== 'Estándar' ? item.format : '') + '</p>' +
-          extrasHTML +
-          (window.cartProductUrl(item)
-            ? '<a href="' + escapeHTML(window.cartProductUrl(item)) + '" class="cart-drawer-item-details">Ver detalles</a>'
-            : '') +
-          '<div class="cart-drawer-item-actions">' +
-            '<div class="qty-stepper">' +
-              '<button type="button" class="qty-btn" data-decrease aria-label="Restar cantidad">−</button>' +
-              '<input type="number" class="qty-input" data-qty value="' + item.qty + '" min="1" max="600" aria-label="Cantidad">' +
-              '<button type="button" class="qty-btn" data-increase aria-label="Sumar cantidad">+</button>' +
-            '</div>' +
-            '<button type="button" class="cart-drawer-item-remove" data-remove>Eliminar</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="cart-drawer-item-price">' + fmtEUR(item.price * item.qty + extrasSumaItem) + '</div>' +
-      '</article>'
-    );
-  }).join('');
-
-  body.querySelectorAll('.cart-drawer-item').forEach(function (row) {
-    makeRowClickable(row);
-    var id = row.dataset.id;
-    var format = row.dataset.format;
-    var qtyInput = row.querySelector('[data-qty]');
-
-    row.querySelector('[data-remove]').addEventListener('click', function () {
-      Cart.removeItem(id, format);
-    });
-    row.querySelector('[data-decrease]').addEventListener('click', function () {
-      Cart.setQty(id, format, parseInt(qtyInput.value, 10) - 1);
-    });
-    row.querySelector('[data-increase]').addEventListener('click', function () {
-      Cart.setQty(id, format, parseInt(qtyInput.value, 10) + 1);
-    });
-    qtyInput.addEventListener('change', function () {
-      Cart.setQty(id, format, parseInt(qtyInput.value, 10) || 1);
-    });
-  });
-
-  var subtotal = Cart.totalPrice();
-  var extrasDrawer = Cart.extrasTotal();
-  footer.innerHTML =
-    (extrasDrawer > 0 ? '<div class="cart-drawer-subtotal"><span>Extras de regalo</span><span>' + fmtEUR(extrasDrawer) + '</span></div>' : '') +
-    '<div class="cart-drawer-subtotal"><span>Subtotal</span><span>' + fmtEUR(subtotal + extrasDrawer) + '</span></div>' +
-    '<a href="carrito.html" class="btn btn--outline">Ver carrito</a>' +
-    '<a href="carrito.html" class="btn btn--primary">Finalizar compra</a>';
-}
-
-function openCartDrawer() {
-  if (!cartDrawerOverlay) return;
-  renderCartDrawer();
-  cartDrawerOverlay.classList.add('is-open');
-  if (cartDrawerEl) cartDrawerEl.classList.add('is-open');
-  document.body.classList.add('no-scroll');
-}
-
-function closeCartDrawer() {
-  if (!cartDrawerOverlay) return;
-  cartDrawerOverlay.classList.remove('is-open');
-  if (cartDrawerEl) cartDrawerEl.classList.remove('is-open');
-  document.body.classList.remove('no-scroll');
-}
 ````
 
 ## File: js/core/cookies.js
@@ -3722,6 +2816,85 @@ window.EW_BOOK_DEFAULTS['coleccion-tesoros-de-vida'] = {
       total: 'Consulta de asesoramiento',
       direccion_envio: '—',
       telefono: '—',
+      enlace_seguimiento: ''
+    }).then(function () {
+      if (doneEmail) doneEmail.textContent = email;
+      form.hidden = true;
+      if (doneBox) doneBox.hidden = false;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }).catch(function (err) {
+      console.error('No se pudo enviar la consulta', err);
+      fallar('No hemos podido enviar la consulta. Inténtalo de nuevo o escríbenos a libreriamayortesoro@gmail.com.');
+    });
+  });
+})();
+````
+
+## File: js/pages/consultar.js
+````javascript
+// Formulario «Consultar disponibilidad» (consultar.html). Envía por EmailJS.
+(function () {
+  var form = document.getElementById('consultaForm');
+  if (!form) return;
+
+  var PLANTILLA = (typeof emailjsConfig !== 'undefined' && emailjsConfig.ownerTemplateId) || '';
+
+  var errorEl = document.getElementById('consultaError');
+  var submitBtn = document.getElementById('consultaSubmit');
+  var doneBox = document.getElementById('consultaDone');
+  var doneEmail = document.getElementById('consultaDoneEmail');
+
+  // Rellena el título según el libro desde el que se ha llegado.
+  var id = new URLSearchParams(window.location.search).get('id');
+  var book = (window.BOOKS || []).filter(function (b) { return b.id === id; })[0];
+  if (book) form.elements.libro.value = book.title + ' — ' + book.author;
+
+  function fallar(mensaje) {
+    if (errorEl) { errorEl.textContent = mensaje; errorEl.hidden = false; }
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Enviar consulta'; }
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (errorEl) errorEl.hidden = true;
+
+    var datos = new FormData(form);
+    var nombre = (datos.get('nombre') || '').toString().trim();
+    var email = (datos.get('email') || '').toString().trim();
+    var mensaje = (datos.get('mensaje') || '').toString().trim();
+    var libro = (datos.get('libro') || '').toString().trim();
+    var telefono = (datos.get('telefono') || '').toString().trim();
+
+    if (!libro || !nombre || !email) return fallar('Completa el libro, tu nombre y tu correo.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fallar('Revisa tu dirección de correo.');
+    if (!datos.get('privacidad')) return fallar('Necesitamos tu consentimiento para poder responderte.');
+
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Enviando…'; }
+
+    var cuerpo =
+      'CONSULTA DE DISPONIBILIDAD\n\n' +
+      'Libro: ' + libro + '\n' +
+      'Ejemplares: ' + (datos.get('cantidad') || '1') + '\n\n' +
+      'Comentarios:\n' + (mensaje || '—');
+
+    var ahora = new Date().toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' });
+
+    if (typeof emailjs === 'undefined' || !PLANTILLA) {
+      return fallar('No hemos podido enviar la consulta. Escríbenos a libreriamayortesoro@gmail.com o por WhatsApp y te atendemos igual.');
+    }
+
+    emailjs.send(emailjsConfig.serviceId, PLANTILLA, {
+      to_email: emailjsConfig.ownerEmail,
+      name: nombre,
+      email: email,
+      cliente_nombre: nombre,
+      cliente_email: email,
+      time: ahora,
+      numero_pedido: 'CONSULTA',
+      lista_articulos: cuerpo,
+      total: 'Consulta de disponibilidad',
+      direccion_envio: '—',
+      telefono: telefono || '—',
       enlace_seguimiento: ''
     }).then(function () {
       if (doneEmail) doneEmail.textContent = email;
@@ -5620,100 +4793,6 @@ window.CoverCarousel = (function () {
       </ul>
 ````
 
-## File: scripts/plantillas/pie.html
-````html
-<footer class="site-footer">
-  <div class="container footer-top">
-    <div class="footer-brand">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-      </a>
-      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
-      <div class="footer-social">
-        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
-      <ul class="footer-links">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="personalizado.html">Pedidos personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
-      <ul class="footer-links">
-        <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
-        <li><a href="recursos.html">Recursos de lectura</a></li>
-        <li><a href="glosario.html">Glosario de términos</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
-      <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
-        <li><a href="envios.html">Envíos y entregas</a></li>
-        <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
-    </div>
-  </div>
-  <div class="container footer-bottom">
-    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
-      <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
-      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
-    </div>
-  </div>
-</footer>
-````
-
 ## File: scripts/anadir-libros.js
 ````javascript
 // ============================================================================
@@ -6050,7 +5129,7 @@ insert_final_newline = true
 }
 ````
 
-## File: categoria-app.html
+## File: consultar.html
 ````html
 <!DOCTYPE html>
 <html lang="es">
@@ -6058,18 +5137,18 @@ insert_final_newline = true
 <script src="js/core/cookies.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Catálogo — Librería tu mayor tesoro</title>
-<meta name="description" content="Explora el catálogo de Librería tu mayor tesoro: Biblias, obras de Elena G. White, salud y familia y profecía. Filtra por categoría, precio, formato y autor.">
-<link rel="canonical" href="https://libreriatumayortesoro.com/categoria.html">
+<title>Consultar disponibilidad — Librería tu mayor tesoro</title>
+<meta name="description" content="Pregunta por la disponibilidad de un libro y te respondemos personalmente.">
+<link rel="canonical" href="https://libreriatumayortesoro.com/consultar.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Librería tu mayor tesoro">
-<meta property="og:title" content="Catálogo — Librería tu mayor tesoro">
-<meta property="og:description" content="Explora el catálogo de Librería tu mayor tesoro: Biblias, obras de Elena G. White, salud y familia y profecía. Filtra por categoría, precio, formato y autor.">
-<meta property="og:url" content="https://libreriatumayortesoro.com/categoria.html">
+<meta property="og:title" content="Consultar disponibilidad — Librería tu mayor tesoro">
+<meta property="og:description" content="Pregunta por la disponibilidad de un libro y te respondemos personalmente.">
+<meta property="og:url" content="https://libreriatumayortesoro.com/consultar.html">
 <meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Catálogo — Librería tu mayor tesoro">
-<meta name="twitter:description" content="Explora el catálogo de Librería tu mayor tesoro: Biblias, obras de Elena G. White, salud y familia y profecía. Filtra por categoría, precio, formato y autor.">
+<meta name="twitter:title" content="Consultar disponibilidad — Librería tu mayor tesoro">
+<meta name="twitter:description" content="Pregunta por la disponibilidad de un libro y te respondemos personalmente.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -6079,16 +5158,6 @@ insert_final_newline = true
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    { "@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://libreriatumayortesoro.com/" },
-    { "@type": "ListItem", "position": 2, "name": "Catálogo", "item": "https://libreriatumayortesoro.com/categoria.html" }
-  ]
-}
-</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
@@ -6143,132 +5212,53 @@ insert_final_newline = true
 </header>
 
 <main id="main-content">
-  <div class="shop-page container">
-    <nav class="breadcrumb" aria-label="Ruta de navegación">
-      <a href="index.html">Inicio</a>
-      <span>/</span>
-      <span class="breadcrumb-current" data-breadcrumb-current>Catálogo</span>
-    </nav>
-
-    <div class="shop-head">
-      <div>
-        <span class="eyebrow">Catálogo</span>
-        <h1 class="section-title" data-shop-title>Todos los libros</h1>
-        <p class="shop-lede" data-shop-lede hidden></p>
-        <p class="shop-count" id="resultsCount">4 resultados</p>
-      </div>
-      <button class="btn btn--outline filter-toggle" id="filterToggle" type="button" aria-expanded="false" aria-controls="shopFilters">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="9" y2="18"/></svg>
-        Filtros
-      </button>
+  <section class="section pb-lg">
+    <div class="container">
+      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
+        <a href="index.html">Inicio</a>
+        <span class="breadcrumb-separator" aria-hidden="true">/</span>
+        <span data-breadcrumb-current>Consultar disponibilidad</span>
+      </nav>
+      <div class="section-head mb-0"><div>
+        <span class="eyebrow">Atención personal</span>
+        <h1 class="section-title">Consultar disponibilidad</h1>
+        <p class="section-lede">Dinos qué libro te interesa y te respondemos con la disponibilidad o dónde conseguirlo. Sin compromiso y sin pagar nada.</p>
+      </div></div>
     </div>
-
-    <div class="subcategory-bar" id="subcategoryBar" hidden></div>
-
-    <div class="shop-layout">
-      <aside class="shop-filters" id="shopFilters">
-        <div class="filters-head">
-          <h2>Filtros</h2>
-          <button class="filters-clear" id="filtersClear" type="button">Limpiar todo</button>
+  </section>
+  <section class="section pt-0">
+    <div class="container container--narrow">
+      <form class="advice-form" id="consultaForm" novalidate>
+        <label class="form-field"><span>Libro</span><input type="text" name="libro" maxlength="200" required></label>
+        <div class="form-row">
+          <label class="form-field"><span>Tu nombre</span><input type="text" name="nombre" maxlength="120" autocomplete="name" required></label>
+          <label class="form-field"><span>Tu email</span><input type="email" name="email" maxlength="200" autocomplete="email" required></label>
         </div>
-
-        <!-- Filtro "¿Qué busca tu alma hoy?": lo pinta js/pages/shop.js a partir
-             de window.NEEDS (js/data/books-data.js). -->
-        <div id="needFilterGroup"></div>
-
-        <div class="filter-group">
-          <h3>Categoría</h3>
-          <label class="filter-check"><input type="checkbox" name="category" value="biblias"><span>Biblias</span></label>
-          <label class="filter-check"><input type="checkbox" name="category" value="elena-white"><span>Elena G. White</span></label>
-          <label class="filter-check"><input type="checkbox" name="category" value="salud"><span>Salud y familia</span></label>
-          <label class="filter-check"><input type="checkbox" name="category" value="profecia"><span>Profecía</span></label>
-          <label class="filter-check"><input type="checkbox" name="category" value="devocionales"><span>Devocionales</span></label>
-          <label class="filter-check"><input type="checkbox" name="category" value="vida-cristiana"><span>Vida cristiana</span></label>
-          <label class="filter-check"><input type="checkbox" name="category" value="infantil"><span>Infantil y juvenil</span></label>
-          <label class="filter-check"><input type="checkbox" name="category" value="doctrina"><span>Doctrina y creencias</span></label>
-          <label class="filter-check"><input type="checkbox" name="category" value="regalos"><span>Regalos y papelería</span></label>
-          <label class="filter-check"><input type="checkbox" name="category" value="otros-idiomas"><span>Otros idiomas</span></label>
+        <div class="form-row">
+          <label class="form-field"><span>Teléfono (opcional)</span><input type="tel" name="telefono" maxlength="40" autocomplete="tel"></label>
+          <label class="form-field"><span>Ejemplares</span><input type="number" name="cantidad" min="1" max="600" value="1"></label>
         </div>
-
-        <div class="filter-group">
-          <h3>Precio</h3>
-          <label class="filter-check"><input type="checkbox" name="price" value="0-10"><span>Menos de 10&nbsp;€</span></label>
-          <label class="filter-check"><input type="checkbox" name="price" value="10-25"><span>10&nbsp;€ – 25&nbsp;€</span></label>
-          <label class="filter-check"><input type="checkbox" name="price" value="25-50"><span>25&nbsp;€ – 50&nbsp;€</span></label>
-          <label class="filter-check"><input type="checkbox" name="price" value="50-999"><span>Más de 50&nbsp;€</span></label>
-        </div>
-
-        <div class="filter-group">
-          <h3>Formato</h3>
-          <label class="filter-check"><input type="checkbox" name="format" value="tapa-dura"><span>Tapa dura</span></label>
-          <label class="filter-check"><input type="checkbox" name="format" value="bolsillo"><span>Bolsillo</span></label>
-          <label class="filter-check"><input type="checkbox" name="format" value="rustica"><span>Rústica</span></label>
-        </div>
-
-        <div class="filter-group">
-          <h3>Autor</h3>
-          <label class="filter-check"><input type="checkbox" name="author" value="elena-g-white"><span>Elena G. White</span></label>
-          <label class="filter-check"><input type="checkbox" name="author" value="sociedades-biblicas-unidas"><span>Sociedades Bíblicas Unidas</span></label>
-          <label class="filter-check"><input type="checkbox" name="author" value="andrews-university"><span>Andrews University</span></label>
-          <label class="filter-check"><input type="checkbox" name="author" value="arthur-s-maxwell"><span>Arthur S. Maxwell</span></label>
-          <label class="filter-check"><input type="checkbox" name="author" value="varios-autores"><span>Varios autores</span></label>
-          <label class="filter-check"><input type="checkbox" name="author" value="iglesia-adventista-del-septimo-dia"><span>Iglesia Adventista del Séptimo Día</span></label>
-        </div>
-
-        <!-- Filtro «Idioma»: lo pinta js/pages/shop.js (solo si hay libros en más de un idioma). -->
-        <div id="languageFilterGroup"></div>
-
-        <div id="dynamicFilterGroups"></div>
-
-        <button class="btn btn--primary btn--block filters-apply-mobile" id="filtersApplyMobile" type="button">Ver resultados</button>
-      </aside>
-
-      <div class="shop-results">
-        <div class="shop-toolbar">
-          <div class="active-filters" id="activeFilters" hidden></div>
-          <div class="shop-sort">
-            <label for="perPageSelect">Ver</label>
-            <select id="perPageSelect">
-              <option value="10">10 por página</option>
-              <option value="20" selected>20 por página</option>
-              <option value="40">40 por página</option>
-              <option value="60">60 por página</option>
-              <option value="80">80 por página</option>
-              <option value="100">100 por página</option>
-            </select>
-          </div>
-          <div class="shop-sort">
-            <label for="sortSelect">Ordenar por</label>
-            <select id="sortSelect">
-              <option value="relevance">Relevancia</option>
-              <option value="price-asc">Precio: menor a mayor</option>
-              <option value="price-desc">Precio: mayor a menor</option>
-              <option value="title-asc">Título: A–Z</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="empty-results" id="emptyResults" hidden>
-          <p>Ahora mismo no tenemos ningún libro que coincida con esos filtros. Seguimos ampliando el catálogo poco a poco.</p>
-          <p class="empty-results-actions">
-            <button type="button" class="btn btn--outline btn--sm" id="emptyResultsClear">Quitar filtros</button>
-            <a href="mailto:libreriamayortesoro@gmail.com" class="btn btn--gold btn--sm">¿Buscas algo en concreto? Escríbenos</a>
-          </p>
-        </div>
-
-        <div class="book-grid" id="bookGrid">
-        <!-- shop.js rellena este grid con el catálogo de js/data/books-data.js -->
-        </div>  
-
-        <nav class="pagination" id="pagination" aria-label="Paginación">
-          <!-- shop.js genera aquí los enlaces de página según el nº de resultados y el "por página" elegido -->
-        </nav>
+        <label class="form-field"><span>Comentarios (opcional)</span><textarea name="mensaje" rows="4" maxlength="1200" placeholder="Idioma, tipo de tapa, para cuándo lo necesitas…"></textarea></label>
+        <label class="form-check"><input type="checkbox" name="privacidad" required><span>He leído y acepto la <a href="privacidad.html">política de privacidad</a>. Usaremos tus datos solo para responderte.</span></label>
+        <p class="form-error" id="consultaError" role="alert" hidden></p>
+        <button type="submit" class="btn btn--primary" id="consultaSubmit">Enviar consulta</button>
+        <p class="form-note">También puedes escribirnos por <a href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer">WhatsApp</a>.</p>
+      </form>
+      <div class="advice-done" id="consultaDone" role="status" hidden>
+        <h2>Consulta enviada</h2>
+        <p>Gracias. Te escribiremos a <strong id="consultaDoneEmail"></strong> lo antes posible.</p>
+        <p><a href="categoria.html" class="btn btn--outline btn--sm">Volver al catálogo</a></p>
       </div>
     </div>
-  </div>
+  </section>
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -6283,77 +5273,48 @@ insert_final_newline = true
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -6366,14 +5327,10 @@ insert_final_newline = true
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
 <script src="js/core/config.js"></script>
 <script src="js/core/auth.js"></script>
+<script src="js/data/books-data.js"></script>
 <script src="js/core/cart.js"></script>
 <script src="js/core/gift-options.js"></script>
-<script src="js/data/books-data.js"></script>
-<script src="js/data/ew-pricing.js"></script>
-<script src="js/core/wishlist.js"></script>
-<script src="js/pages/shop.js"></script>
-<script src="js/pages/cover-carousel.js"></script>
-<script src="js/core/search.js"></script>
+<script src="js/pages/consultar.js"></script>
 <script src="js/core/main.js"></script>
 </body>
 </html>
@@ -6402,6 +5359,84 @@ insert_final_newline = true
   ],
   "fieldOverrides": []
 }
+````
+
+## File: organizador.html
+````html
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Mi organizador de productos</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:oklch(.31 .05 258);--gold:oklch(.64 .1 78);--soft:oklch(.86 .05 82);--parch:oklch(.97 .015 85);--ink:oklch(.29 .03 70);--mut:oklch(.5 .03 78);--line:oklch(.9 .01 84)}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 'Source Sans 3','Segoe UI',sans-serif;color:var(--ink);background:#fff}
+h1,h2{font-family:'Playfair Display',Georgia,serif;color:var(--navy);margin:0}
+header{background:var(--navy);color:var(--parch);border-bottom:3px solid var(--gold);padding:16px}header h1{color:var(--parch);font-size:1.6rem}
+.w{max-width:1100px;margin:auto}.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+button,select,input,textarea,.file{font:inherit;border:1px solid var(--line);border-radius:.4rem;padding:6px 10px;background:#fff;color:var(--ink)}button,.file{cursor:pointer;font-weight:600}
+#aviso{font-size:.9rem;color:var(--soft)}
+.filtros{position:sticky;top:0;z-index:2;background:var(--parch);border-bottom:1px solid var(--line);padding:8px 16px}.filtros .bar{margin:0}
+#resumen,#ajustes{padding:10px 16px}#resumen{display:flex;flex-wrap:wrap;gap:20px}#resumen b{display:block;font-size:1.35rem;color:var(--navy)}
+main{padding:0 16px 40px}h2{font-size:1.25rem;margin:26px 0 4px;border-bottom:2px solid var(--gold);padding-bottom:4px}
+.p{border-bottom:1px solid var(--line);padding:10px 0}
+.top{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center}.top img{width:44px;height:62px;object-fit:cover;background:var(--parch)}
+.t{font-weight:700}.s{font-size:.87rem;color:var(--mut)}
+.chk{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.chk label{border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:.87rem;cursor:pointer}.chk label:has(:checked){background:var(--navy);color:var(--parch);border-color:var(--navy)}
+.net{text-align:right;white-space:nowrap}.net b{display:block;font-size:1.15rem}.neg{color:#a32020}
+details summary{cursor:pointer;font-size:.9rem;color:var(--navy);margin:6px 0 0 56px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:8px 0 0 56px}.f label{font-size:.85rem;color:var(--mut)}.f input,.f textarea{width:100%;display:block}.f .g{grid-column:1/-1}
+.cuenta{grid-column:1/-1;background:var(--parch);border-radius:.4rem;padding:8px 12px}
+@media(max-width:560px){.top{grid-template-columns:44px 1fr}.net{grid-column:2;text-align:left}.f,details summary{margin-left:0}.filtros{position:static}}
+</style></head><body>
+<header><div class="w"><h1>Mi organizador de productos</h1>
+<div class="bar"><button id="guardar">Guardar copia</button><label class="file">Cargar copia<input id="cargar" type="file" accept=".json" hidden></label><button id="csv">Exportar a Excel (CSV)</button><button id="nuevo">Añadir producto</button></div>
+<p id="aviso"></p></div></header>
+<div class="w" id="resumen"></div>
+<div class="w" id="ajustes"><div class="bar"><label>Comisión de cobro <select id="com"><option value="1.5,0.25">Tarjeta europea: 1,5 % + 0,25 €</option><option value="2.5,0.25">Tarjeta de Reino Unido: 2,5 % + 0,25 €</option><option value="3.25,0.25">Tarjeta internacional: 3,25 % + 0,25 €</option><option value="0,0">Bizum manual: sin comisión</option></select></label><label><input type="checkbox" id="iva"> Restar el IVA de la venta (desmárcalo si estás en recargo de equivalencia)</label></div></div>
+<div class="filtros"><div class="w bar"><input id="q" type="search" placeholder="Buscar título o autor"><select id="cat"></select><select id="sub"></select><select id="est"><option value="">Cualquier estado</option><option value="!po">Sin portada</option><option value="!pd">Sin PDF listo</option><option value="!pr">Sin página de proveedor</option><option value="ok">Todo listo</option><option value="nota">Con nota</option><option value="!co">Sin precio de coste</option><option value="neg">Con pérdidas</option></select><select id="ord"><option value="t">Orden por título</option><option value="g">Más ganancia primero</option><option value="m">Menos ganancia primero</option></select><span id="n" class="s"></span></div></div>
+<main class="w" id="lista"></main>
+<script>
+const BASE=[{"id":"coleccion-tesoros-de-vida","t":"Colección Tesoros de Vida","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica","Vida de Cristo"],"formato":"Colección de 5 libros, tapa blanda A5","venta":79.99,"coste":null,"iva":4,"img":"img/coleccion-tesoros-de-vida.jpg"},{"id":"coleccion-las-bellas-historias-de-la-biblia","t":"Colección Las Bellas Historias de la Biblia","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Colección de 10 tomos, tapa blanda A5","venta":null,"coste":null,"iva":4,"img":"img/coleccion-las-bellas-historias-de-la-biblia.jpg"},{"id":"las-bellas-historias-de-la-biblia-1","t":"Las Bellas Historias de la Biblia, Tomo 1","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-1.jpg"},{"id":"las-bellas-historias-de-la-biblia-2","t":"Las Bellas Historias de la Biblia, Tomo 2","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-2.jpg"},{"id":"las-bellas-historias-de-la-biblia-3","t":"Las Bellas Historias de la Biblia, Tomo 3","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-3.jpg"},{"id":"las-bellas-historias-de-la-biblia-4","t":"Las Bellas Historias de la Biblia, Tomo 4","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-4.jpg"},{"id":"las-bellas-historias-de-la-biblia-5","t":"Las Bellas Historias de la Biblia, Tomo 5","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-5.jpg"},{"id":"las-bellas-historias-de-la-biblia-6","t":"Las Bellas Historias de la Biblia, Tomo 6","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-6.jpg"},{"id":"las-bellas-historias-de-la-biblia-7","t":"Las Bellas Historias de la Biblia, Tomo 7","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-7.jpg"},{"id":"las-bellas-historias-de-la-biblia-8","t":"Las Bellas Historias de la Biblia, Tomo 8","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-8.jpg"},{"id":"las-bellas-historias-de-la-biblia-9","t":"Las Bellas Historias de la Biblia, Tomo 9","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-9.jpg"},{"id":"las-bellas-historias-de-la-biblia-10","t":"Las Bellas Historias de la Biblia, Tomo 10","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-10.jpg"},{"id":"el-conflicto-de-los-siglos","t":"El Conflicto de los Siglos","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica","Profecía y últimos tiempos"],"formato":"Tapa dura","venta":20.04,"coste":null,"iva":4,"img":"img/el-conflicto-de-los-siglos.jpg"},{"id":"el-deseado-de-todas-las-gentes","t":"El Deseado de Todas las Gentes","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo","Historia bíblica"],"formato":"Tapa blanda, A5","venta":14.7,"coste":null,"iva":4,"img":"img/el-deseado-de-todas-las-gentes.jpg"},{"id":"historia-de-los-patriarcas-y-profetas","t":"Historia de los Patriarcas y Profetas","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica"],"formato":"Edición tapa dura","venta":26.7,"coste":null,"iva":4,"img":"img/historia-de-los-patriarcas-y-profetas.jpg"},{"id":"profetas-y-reyes","t":"Profetas y Reyes","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica"],"formato":"Edición tapa blanda","venta":12.33,"coste":null,"iva":4,"img":"img/profetas-y-reyes.jpg"},{"id":"la-fe-por-la-cual-vivo","t":"La Fe por la Cual Vivo","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-fe-por-la-cual-vivo.jpg"},{"id":"la-educacion","t":"La Educación","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":8.55,"coste":null,"iva":4,"img":"img/la-educacion.jpg"},{"id":"edificacion-del-caracter","t":"Edificación del Carácter","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/edificacion-del-caracter.jpg"},{"id":"hijos-e-hijas-de-dios","t":"Hijos e Hijas de Dios","autor":"Elena G. White","cat":"Elena G. de White","subs":["Familia y hogar"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/hijos-e-hijas-de-dios.jpg"},{"id":"exaltad-a-jesus","t":"Exaltad a Jesús","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/exaltad-a-jesus.jpg"},{"id":"en-los-lugares-celestiales","t":"En los Lugares Celestiales","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/en-los-lugares-celestiales.jpg"},{"id":"fe-y-obras","t":"Fe y Obras","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/fe-y-obras.jpg"},{"id":"el-otro-poder","t":"El Otro Poder","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-otro-poder.jpg"},{"id":"el-ministerio-pastoral","t":"El Ministerio Pastoral","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-ministerio-pastoral.jpg"},{"id":"el-ministerio-de-publicaciones","t":"El Ministerio de Publicaciones","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-ministerio-de-publicaciones.jpg"},{"id":"el-ministerio-de-la-bondad","t":"El Ministerio de la Bondad","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-ministerio-de-la-bondad-tipografica.jpg"},{"id":"el-ministerio-medico","t":"El Ministerio Médico","autor":"Elena G. White","cat":"Elena G. de White","subs":["Salud"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-ministerio-medico.jpg"},{"id":"el-hogar-cristiano","t":"El Hogar Cristiano","autor":"Elena G. White","cat":"Elena G. de White","subs":["Familia y hogar"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-hogar-cristiano.jpg"},{"id":"el-evangelismo","t":"El Evangelismo","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-evangelismo.jpg"},{"id":"el-conflicto-inminente","t":"El Conflicto Inminente","autor":"Elena G. White","cat":"Elena G. de White","subs":["Profecía y últimos tiempos"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-conflicto-inminente.jpg"},{"id":"el-colportor-evangelico","t":"El Colportor Evangélico","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-colportor-evangelico.jpg"},{"id":"dios-nos-cuida","t":"Dios Nos Cuida","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/dios-nos-cuida.jpg"},{"id":"de-la-ciudad-al-campo","t":"De la Ciudad al Campo","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/de-la-ciudad-al-campo.jpg"},{"id":"la-pasion-del-amor","t":"La Pasión del Amor","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":8.51,"coste":null,"iva":4,"img":"img/la-pasion-del-amor.jpg"},{"id":"cristo-nuestro-salvador","t":"Cristo Nuestro Salvador","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":7.43,"coste":null,"iva":4,"img":"img/cristo-nuestro-salvador.jpg"},{"id":"cristo-en-su-santuario","t":"Cristo en Su Santuario","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo","Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/cristo-en-su-santuario.jpg"},{"id":"consejos-sobre-la-mayordomia-cristiana","t":"Consejos sobre la Mayordomía Cristiana","autor":"Elena G. White","cat":"Elena G. de White","subs":["Mayordomía cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/consejos-sobre-la-mayordomia-cristiana.jpg"},{"id":"consejos-sobre-la-obra-de-escuela-sabatica","t":"Consejos sobre la Obra de Escuela Sabática","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/consejos-sobre-la-obra-de-escuela-sabatica.jpg"},{"id":"consejos-para-los-maestros","t":"Consejos para los Maestros","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.15,"coste":null,"iva":4,"img":"img/consejos-para-los-maestros.jpg"},{"id":"alza-tus-ojos","t":"Alza Tus Ojos","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/alza-tus-ojos.jpg"},{"id":"consejos-sobre-la-obra-de-la-escuela-sabatica","t":"Consejos sobre la Obra de la Escuela Sabática","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/consejos-sobre-la-obra-de-la-escuela-sabatica-clasica.jpg"},{"id":"consejos-sobre-mayordomia-cristiana","t":"Consejos sobre Mayordomía Cristiana","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/consejos-sobre-mayordomia-cristiana-clasica.jpg"},{"id":"consejos-para-la-iglesia","t":"Consejos para la Iglesia","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/consejos-para-la-iglesia.jpg"},{"id":"cada-dia-con-dios","t":"Cada Día con Dios","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/cada-dia-con-dios.jpg"},{"id":"creencias-de-los-adventistas-del-septimo-dia","t":"Creencias de los Adventistas del Séptimo Día","autor":"Iglesia Adventista del Séptimo Día","cat":"Doctrina","subs":[],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/creencias-de-los-adventistas-del-septimo-dia.jpg"},{"id":"cristo-justicia-nuestra","t":"Cristo, justicia nuestra","autor":"Arthur G. Daniells","cat":"Doctrina","subs":["Doctrina y fe","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.15,"coste":null,"iva":4,"img":"img/cristo-justicia-nuestra.jpg"},{"id":"cristo-y-su-justicia","t":"Cristo y Su justicia","autor":"E. J. Waggoner","cat":"Doctrina","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.36,"coste":null,"iva":4,"img":"img/cristo-y-su-justicia.jpg"},{"id":"el-progreso-del-peregrino","t":"El progreso del peregrino","autor":"Juan Bunyan","cat":"Doctrina","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.37,"coste":null,"iva":4,"img":"img/el-progreso-del-peregrino.jpg"},{"id":"el-tesoro-de-david","t":"El tesoro de David: Devocional sobre los Salmos","autor":"Charles Spurgeon","cat":"Doctrina","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":16.18,"coste":null,"iva":4,"img":"img/el-tesoro-de-david.jpg"},{"id":"el-libro-de-los-martires","t":"El libro de los mártires","autor":"Juan Fox","cat":"Doctrina","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.2,"coste":null,"iva":4,"img":"img/el-libro-de-los-martires.jpg"},{"id":"daniel-y-el-apocalipsis","t":"Daniel y el Apocalipsis","autor":"Urías Smith","cat":"Doctrina","subs":["Profecía y últimos tiempos","Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.82,"coste":null,"iva":4,"img":"img/daniel-y-el-apocalipsis.jpg"},{"id":"el-santuario-y-su-servicio","t":"El Santuario y su servicio","autor":"M. L. Andreasen","cat":"Doctrina","subs":["Doctrina y fe","Profecía y últimos tiempos"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-santuario-y-su-servicio.jpg"},{"id":"imitacion-de-cristo","t":"Imitación de Cristo","autor":"Tomás de Kempis","cat":"Doctrina","subs":["Vida cristiana","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.81,"coste":null,"iva":4,"img":"img/imitacion-de-cristo.jpg"},{"id":"en-morning-and-evening-readings","t":"Morning and Evening Readings","autor":"Charles Haddon Spurgeon","cat":"En inglés","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":14.4,"coste":null,"iva":4,"img":"img/en-morning-and-evening-readings.jpg"},{"id":"un-viaje-a-lo-sobrenatural","t":"Un Viaje a lo Sobrenatural","autor":"Roger J. Morneau","cat":"Doctrina","subs":["Doctrina y fe","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/un-viaje-a-lo-sobrenatural.jpg"},{"id":"el-buey-adventista","t":"El Buey Adventista","autor":"Bradley Booth","cat":"Doctrina","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-buey-adventista.jpg"},{"id":"un-soldado-sin-descanso","t":"Un Soldado sin Descanso","autor":"Walter C. Utt y Helen Godfrey Pyke","cat":"Doctrina","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/un-soldado-sin-descanso.jpg"},{"id":"a-fin-de-conocerle","t":"A Fin de Conocerle","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/a-fin-de-conocerle.jpg"},{"id":"review-and-herald","t":"Review and Herald","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa dura, 155 x 235 mm","venta":null,"coste":null,"iva":4,"img":"img/review-and-herald.jpg"},{"id":"la-verdad-acerca-de-los-angeles","t":"La Verdad Acerca de los Ángeles","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-verdad-acerca-de-los-angeles.jpg"},{"id":"la-historia-de-la-redencion","t":"La Historia de la Redención","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-historia-de-la-redencion-tipografica.jpg"},{"id":"la-iglesia-remanente","t":"La Iglesia Remanente","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-iglesia-remanente.jpg"},{"id":"la-maravillosa-gracia-de-dios","t":"La Maravillosa Gracia de Dios","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-maravillosa-gracia-de-dios.jpg"},{"id":"la-musica","t":"La Música","autor":"Elena G. White","cat":"Elena G. de White","subs":["Música"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-musica.jpg"},{"id":"la-segunda-venida-y-el-cielo","t":"La Segunda Venida y el Cielo","autor":"Elena G. White","cat":"Elena G. de White","subs":["Profecía y últimos tiempos"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-segunda-venida-y-el-cielo-tipografica.jpg"},{"id":"la-temperancia","t":"La Temperancia","autor":"Elena G. White","cat":"Elena G. de White","subs":["Salud"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-temperancia.jpg"},{"id":"la-unica-esperanza","t":"La Única Esperanza","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-unica-esperanza-tipografica.jpg"},{"id":"la-voz-su-educacion-y-uso-correcto","t":"La Voz, su Educación y Uso Correcto","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-voz-su-educacion-y-uso-correcto.jpg"},{"id":"los-hechos-de-los-apostoles","t":"Los Hechos de los Apóstoles","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica","Ministerio y evangelismo"],"formato":"Tapa dura, 155 x 235 mm","venta":16.9,"coste":null,"iva":4,"img":"img/los-hechos-de-los-apostoles.jpg"},{"id":"palabras-de-vida-del-gran-maestro","t":"Palabras de Vida del Gran Maestro","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":9,"coste":null,"iva":4,"img":"img/palabras-de-vida-del-gran-maestro.jpg"},{"id":"primeros-escritos","t":"Primeros Escritos","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":9.18,"coste":null,"iva":4,"img":"img/primeros-escritos.jpg"},{"id":"testimonios-para-la-iglesia-tomo-2","t":"Testimonios para la Iglesia, Tomo 2","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.2,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-3","t":"Testimonios para la Iglesia, Tomo 3","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.3,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-4","t":"Testimonios para la Iglesia, Tomo 4","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.11,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-6","t":"Testimonios para la Iglesia, Tomo 6","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.33,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-7","t":"Testimonios para la Iglesia, Tomo 7","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":8.98,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-8","t":"Testimonios para la Iglesia, Tomo 8","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":9.3,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-9","t":"Testimonios para la Iglesia, Tomo 9","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":8.69,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"eventos-de-los-ultimos-dias","t":"Eventos de los Últimos Días","autor":"Elena G. White","cat":"Elena G. de White","subs":["Profecía y últimos tiempos"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/eventos-de-los-ultimos-dias.jpg"},{"id":"testimonios-selectos-tomo-i","t":"Testimonios Selectos, Tomo I","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-selectos.jpg"},{"id":"testimonios-selectos-tomo-ii","t":"Testimonios Selectos, Tomo II","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-selectos.jpg"},{"id":"testimonios-selectos-tomo-iii","t":"Testimonios Selectos, Tomo III","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-selectos.jpg"},{"id":"testimonios-selectos-tomo-iv","t":"Testimonios Selectos, Tomo IV","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-selectos.jpg"},{"id":"testimonios-selectos-tomo-v","t":"Testimonios Selectos, Tomo V","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-selectos.jpg"},{"id":"testimonios-para-la-iglesia-tomo-1","t":"Testimonios para la Iglesia, Tomo 1","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.6,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-5","t":"Testimonios para la Iglesia, Tomo 5","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.58,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-los-ministros","t":"Testimonios para los Ministros","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-para-los-ministros.jpg"},{"id":"testimonios-conducta-sexual-adulterio-divorcio","t":"Testimonios acerca de Conducta Sexual, Adulterio y Divorcio","autor":"Elena G. White","cat":"Elena G. de White","subs":["Familia y hogar","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-conducta-sexual-adulterio-divorcio.jpg"},{"id":"sermones-escogidos-1","t":"Sermones Escogidos 1","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/sermones-escogidos.jpg"},{"id":"sermones-escogidos-2","t":"Sermones Escogidos 2","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/sermones-escogidos.jpg"},{"id":"servicio-cristiano","t":"Servicio Cristiano","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/servicio-cristiano.jpg"},{"id":"ser-semejante-a-jesus","t":"Ser Semejante a Jesús","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/ser-semejante-a-jesus.jpg"},{"id":"un-llamado-a-ser-diferente","t":"Un Llamado a Ser Diferente","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/un-llamado-a-ser-diferente.jpg"},{"id":"liderazgo-cristiano","t":"Liderazgo Cristiano","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/liderazgo-cristiano.jpg"},{"id":"maranatha-el-senor-viene","t":"Maranatha, el Señor Viene","autor":"Elena G. White","cat":"Elena G. de White","subs":["Profecía y últimos tiempos","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/maranatha-el-senor-viene.jpg"},{"id":"mensajes-selectos-tomo-i","t":"Mensajes Selectos, Tomo I","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mensajes-selectos.jpg"},{"id":"mensajes-selectos-tomo-ii","t":"Mensajes Selectos, Tomo II","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mensajes-selectos.jpg"},{"id":"mensajes-selectos-tomo-iii","t":"Mensajes Selectos, Tomo III","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mensajes-selectos.jpg"},{"id":"discurso-maestro-de-jesucristo","t":"El Discurso Maestro de Jesucristo","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":7.34,"coste":null,"iva":4,"img":"img/discurso-maestro-de-jesucristo.jpg"},{"id":"el-camino-a-cristo","t":"El Camino a Cristo","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana","Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":6.15,"coste":null,"iva":4,"img":"img/el-camino-a-cristo.jpg"},{"id":"desde-el-corazon","t":"Desde el Corazón","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/desde-el-corazon.jpg"},{"id":"leyes-de-la-salud","t":"Leyes de la Salud","autor":"Elena G. White","cat":"Elena G. de White","subs":["Salud"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/leyes-de-la-salud.jpg"},{"id":"leyes-sobre-el-regimen-alimenticio","t":"Leyes sobre el Régimen Alimenticio","autor":"Elena G. White","cat":"Elena G. de White","subs":["Salud"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/leyes-sobre-el-regimen-alimenticio.jpg"},{"id":"conflicto-y-valor","t":"Conflicto y Valor","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/conflicto-y-valor-tipografica.jpg"},{"id":"conduccion-del-nino","t":"Conducción del Niño","autor":"Elena G. White","cat":"Elena G. de White","subs":["Familia y hogar","Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/conduccion-del-nino.jpg"},{"id":"coleccion-kress","t":"Colección Kress","autor":"Elena G. White","cat":"Elena G. de White","subs":["Salud","Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/coleccion-kress.jpg"},{"id":"cartas-a-jovenes-enamorados","t":"Cartas a Jóvenes Enamorados","autor":"Elena G. White","cat":"Elena G. de White","subs":["Familia y hogar","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/cartas-a-jovenes-enamorados.jpg"},{"id":"hijas-de-dios","t":"Hijas de Dios","autor":"Elena G. White","cat":"Elena G. de White","subs":["Familia y hogar","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/hijas-de-dios.jpg"},{"id":"en-el-desierto-de-la-tentacion","t":"En el Desierto de la Tentación","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/en-el-desierto-de-la-tentacion-tipografica.jpg"},{"id":"el-ministerio-de-curacion","t":"El Ministerio de Curación","autor":"Elena G. White","cat":"Elena G. de White","subs":["Salud","Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":8.46,"coste":null,"iva":4,"img":"img/el-ministerio-de-curacion.jpg"},{"id":"el-cristo-triunfante","t":"El Cristo Triunfante","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-cristo-triunfante.jpg"},{"id":"la-oracion","t":"La Oración","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-oracion-tipografica.jpg"},{"id":"la-educacion-cristiana","t":"La Educación Cristiana","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":9.18,"coste":null,"iva":4,"img":"img/la-educacion-cristiana.jpg"},{"id":"joyas-de-los-testimonios-1","t":"Joyas de los Testimonios 1","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/joyas-de-los-testimonios.jpg"},{"id":"joyas-de-los-testimonios-2","t":"Joyas de los Testimonios 2","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/joyas-de-los-testimonios.jpg"},{"id":"joyas-de-los-testimonios-3","t":"Joyas de los Testimonios 3","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe","Profecía y últimos tiempos"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/joyas-de-los-testimonios.jpg"},{"id":"biblia-bilingue-rvr-nkjv-marron","t":"Biblia Bilingüe RVR/NKJV, Marrón","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura entelada, dos tonos","venta":42.49,"coste":null,"iva":4,"img":"img/biblia-bilingue-rvr-nkjv-marron.jpg"},{"id":"biblia-compacta-fucsia-floral-cierre","t":"Biblia Compacta Letra Grande, Fucsia Floral con Cremallera","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa blanda, cierre de cremallera","venta":31.49,"coste":null,"iva":4,"img":"img/biblia-compacta-fucsia-floral-cierre.jpg"},{"id":"biblia-apuntes-rosa-floreada","t":"Biblia de Apuntes Tapa Dura Entelada, Rosa Floreada","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura entelada, con banda elástica","venta":42.49,"coste":null,"iva":4,"img":"img/biblia-apuntes-rosa-floreada.jpg"},{"id":"biblia-apuntes-negro","t":"Biblia de Apuntes Tapa Dura, Negro","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con banda elástica","venta":41.54,"coste":null,"iva":4,"img":"img/biblia-apuntes-negro.jpg"},{"id":"biblia-apuntes-negro-oro","t":"Biblia de Apuntes Tapa Dura, Negro/Oro","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura","venta":38.7,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-apuntes-blanco-negro-floral","t":"Biblia de Apuntes Tapa Dura, Blanco/Negro Floral","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura","venta":37.74,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-apuntes-azul-oscuro-floral","t":"Biblia de Apuntes Tapa Dura, Azul Oscuro Floral","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura","venta":37.7,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-apuntes-azul-celeste-floral","t":"Biblia de Apuntes Tapa Dura, Azul Celeste Floral","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura","venta":37.7,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-apuntes-rosa-floral","t":"Biblia de Apuntes Tapa Dura, Rosa Floral","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura","venta":37.7,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-apuntes-vino-tinto","t":"Biblia de Apuntes Tapa Dura, Vino Tinto","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura","venta":37.7,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-rvr60-cafe","t":"Biblia RVR60 Letra Grande, Café","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, imitación piel","venta":18.74,"coste":null,"iva":4,"img":"img/biblia-rvr60-cafe.jpg"},{"id":"biblia-rvr60-verde-mariposas","t":"Biblia RVR60 Letra Grande, Verde Mariposas","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, imitación piel","venta":18.74,"coste":null,"iva":4,"img":"img/biblia-rvr60-verde-mariposas.jpg"},{"id":"biblia-rvr60-negro","t":"Biblia RVR60 Letra Grande, Negro","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, imitación piel","venta":19.7,"coste":null,"iva":4,"img":"img/biblia-rvr60-negro.jpg"},{"id":"biblia-rvr60-marron","t":"Biblia RVR60 Letra Grande, Marrón","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, imitación piel","venta":19.7,"coste":null,"iva":4,"img":"img/biblia-rvr60-marron.jpg"},{"id":"biblia-rvr60-beige","t":"Biblia RVR60 Letra Grande, Beige","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, imitación piel","venta":18.74,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-rvr60-amarillo-abejas-cierre","t":"Biblia RVR60 Letra Grande, Amarillo Abejas, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-amarillo-abejas-cierre.jpg"},{"id":"biblia-rvr60-verde-olivo-cierre","t":"Biblia RVR60 Letra Grande, Verde Olivo, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-verde-olivo-cierre.jpg"},{"id":"biblia-rvr60-marron-elegante-cierre","t":"Biblia RVR60 Letra Grande, Marrón Elegante, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-marron-elegante-cierre.jpg"},{"id":"biblia-rvr60-cafe-cierre","t":"Biblia RVR60 Letra Grande, Café, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-cafe-cierre.jpg"},{"id":"biblia-rvr60-beige-floral-cierre","t":"Biblia RVR60 Letra Grande, Beige Floral, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-beige-floral-cierre.jpg"},{"id":"biblia-rvr60-morado-flor-dorada-cierre","t":"Biblia RVR60 Letra Grande, Morado con Flor Dorada, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-morado-flor-dorada-cierre.jpg"},{"id":"biblia-rvr60-rosa-floral-cierre","t":"Biblia RVR60 Letra Grande, Rosa Floral, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-rvr60-negro-cierre","t":"Biblia RVR60 Letra Grande, Negro, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-negro-cierre.jpg"},{"id":"biblia-rvr60-aguila-cierre","t":"Biblia RVR60 Letra Grande, Águila, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-aguila-cierre.jpg"},{"id":"mensajes-para-los-jovenes","t":"Mensajes para los Jóvenes","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana","Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mensajes-para-los-jovenes.jpg"},{"id":"mente-caracter-y-personalidad-1","t":"Mente, Carácter y Personalidad 1","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana","Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mente-caracter-y-personalidad.jpg"},{"id":"mente-caracter-y-personalidad-2","t":"Mente, Carácter y Personalidad 2","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana","Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mente-caracter-y-personalidad.jpg"},{"id":"mi-vida-hoy","t":"Mi Vida Hoy","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mi-vida-hoy.jpg"},{"id":"notas-biograficas-de-elena-g-de-white","t":"Notas biográficas de Elena G. de White","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":8.85,"coste":null,"iva":4,"img":"img/notas-biograficas-de-elena-g-de-white.jpg"},{"id":"nuestra-elevada-vocacion","t":"Nuestra Elevada Vocación","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/nuestra-elevada-vocacion.jpg"},{"id":"obreros-evangelicos","t":"Obreros Evangélicos","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":9.27,"coste":null,"iva":4,"img":"img/obreros-evangelicos.jpg"},{"id":"oscuridad-antes-del-amanecer","t":"Oscuridad antes del Amanecer","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/oscuridad-antes-del-amanecer.jpg"},{"id":"reavivamientos-modernos","t":"Reavivamientos Modernos","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/reavivamientos-modernos.jpg"},{"id":"recibireis-poder","t":"Recibiréis Poder","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/recibireis-poder.jpg"},{"id":"reflejemos-a-jesus","t":"Reflejemos a Jesús","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/reflejemos-a-jesus.jpg"},{"id":"en-steps-to-christ","t":"Steps to Christ","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.14,"coste":null,"iva":4,"img":"img/en-steps-to-christ.jpg"},{"id":"en-the-desire-of-ages","t":"The Desire of Ages","autor":"Ellen G. White","cat":"En inglés","subs":["Vida de Cristo","Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":16.91,"coste":null,"iva":4,"img":"img/en-the-desire-of-ages.jpg"},{"id":"en-patriarchs-and-prophets","t":"Patriarchs and Prophets","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":16.31,"coste":null,"iva":4,"img":"img/en-patriarchs-and-prophets.jpg"},{"id":"en-prophets-and-kings","t":"Prophets and Kings","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":16.05,"coste":null,"iva":4,"img":"img/en-prophets-and-kings.jpg"},{"id":"en-the-acts-of-the-apostles","t":"The Acts of the Apostles","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica","Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":15.2,"coste":null,"iva":4,"img":"img/en-the-acts-of-the-apostles.jpg"},{"id":"en-christs-object-lessons","t":"Christ's Object Lessons","autor":"Ellen G. White","cat":"En inglés","subs":["Vida de Cristo","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.41,"coste":null,"iva":4,"img":"img/en-christs-object-lessons.jpg"},{"id":"en-thoughts-from-the-mount-of-blessing","t":"Thoughts from the Mount of Blessing","autor":"Ellen G. White","cat":"En inglés","subs":["Vida de Cristo","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.14,"coste":null,"iva":4,"img":"img/en-thoughts-from-the-mount-of-blessing.jpg"},{"id":"en-the-story-of-jesus","t":"The Story of Jesus","autor":"Ellen G. White","cat":"En inglés","subs":["Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.42,"coste":null,"iva":4,"img":"img/en-the-story-of-jesus.jpg"},{"id":"en-early-writings","t":"Early Writings","autor":"Ellen G. White","cat":"En inglés","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.42,"coste":null,"iva":4,"img":"img/en-early-writings.jpg"},{"id":"en-life-sketches-of-ellen-g-white","t":"Life Sketches of Ellen G. White","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.91,"coste":null,"iva":4,"img":"img/en-life-sketches-of-ellen-g-white.jpg"},{"id":"en-christian-experience-and-teachings-of-ellen-g-white","t":"Christian Experience and Teachings of Ellen G. White","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.05,"coste":null,"iva":4,"img":"img/en-christian-experience-and-teachings-of-ellen-g-white.jpg"},{"id":"en-a-sketch-of-the-christian-experience-and-views","t":"A Sketch of the Christian Experience and Views of Ellen G. White","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.39,"coste":null,"iva":4,"img":"img/en-a-sketch-of-the-christian-experience-and-views.jpg"},{"id":"en-spiritual-gifts-vol-2","t":"Spiritual Gifts, Vol. 2","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.42,"coste":null,"iva":4,"img":"img/en-spiritual-gifts-vol-2.jpg"},{"id":"en-an-appeal-to-mothers","t":"An Appeal to Mothers","autor":"Ellen G. White","cat":"En inglés","subs":["Familia y hogar","Salud"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.38,"coste":null,"iva":4,"img":"img/en-an-appeal-to-mothers.jpg"},{"id":"en-an-appeal-to-the-youth","t":"An Appeal to the Youth","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.53,"coste":null,"iva":4,"img":"img/en-an-appeal-to-the-youth.jpg"},{"id":"en-christian-temperance-and-bible-hygiene","t":"Christian Temperance and Bible Hygiene","autor":"Ellen G. White","cat":"En inglés","subs":["Salud"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.22,"coste":null,"iva":4,"img":"img/en-christian-temperance-and-bible-hygiene.jpg"},{"id":"en-christian-education","t":"Christian Education","autor":"Ellen G. White","cat":"En inglés","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.95,"coste":null,"iva":4,"img":"img/en-christian-education.jpg"},{"id":"en-education","t":"Education","autor":"Ellen G. White","cat":"En inglés","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.46,"coste":null,"iva":4,"img":"img/en-education.jpg"},{"id":"en-counsels-to-parents-teachers-and-students","t":"Counsels to Parents, Teachers, and Students","autor":"Ellen G. White","cat":"En inglés","subs":["Educación","Familia y hogar"],"formato":"Tapa blanda, 148 x 210 mm","venta":14.55,"coste":null,"iva":4,"img":"img/en-counsels-to-parents-teachers-and-students.jpg"},{"id":"en-messages-to-young-people","t":"Messages to Young People","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.79,"coste":null,"iva":4,"img":"img/en-messages-to-young-people.jpg"},{"id":"en-manual-for-canvassers","t":"Manual for Canvassers","autor":"Ellen G. White","cat":"En inglés","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.51,"coste":null,"iva":4,"img":"img/en-manual-for-canvassers.jpg"},{"id":"en-the-colporteur-evangelist","t":"The Colporteur Evangelist","autor":"Ellen G. White","cat":"En inglés","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.72,"coste":null,"iva":4,"img":"img/en-the-colporteur-evangelist.jpg"},{"id":"en-historical-sketches-of-the-foreign-missions","t":"Historical Sketches of the Foreign Missions of the Seventh-day Adventists","autor":"Ellen G. White","cat":"En inglés","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.34,"coste":null,"iva":4,"img":"img/en-historical-sketches-of-the-foreign-missions.jpg"},{"id":"en-the-sanctified-life","t":"The Sanctified Life","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.66,"coste":null,"iva":4,"img":"img/en-the-sanctified-life.jpg"},{"id":"en-sketches-from-the-life-of-paul","t":"Sketches from the Life of Paul","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.68,"coste":null,"iva":4,"img":"img/en-sketches-from-the-life-of-paul.jpg"},{"id":"en-the-spirit-of-prophecy-vol-1","t":"The Spirit of Prophecy, Vol. 1","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.35,"coste":null,"iva":4,"img":"img/en-the-spirit-of-prophecy-vol-1.jpg"},{"id":"en-the-spirit-of-prophecy-vol-2","t":"The Spirit of Prophecy, Vol. 2","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica","Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.22,"coste":null,"iva":4,"img":"img/en-the-spirit-of-prophecy-vol-2.jpg"},{"id":"en-the-spirit-of-prophecy-vol-3","t":"The Spirit of Prophecy, Vol. 3","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica","Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.17,"coste":null,"iva":4,"img":"img/en-the-spirit-of-prophecy-vol-3.jpg"},{"id":"en-the-spirit-of-prophecy-vol-4","t":"The Spirit of Prophecy, Vol. 4","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica","Profecía y últimos tiempos"],"formato":"Tapa blanda, 148 x 210 mm","venta":14.13,"coste":null,"iva":4,"img":"img/en-the-spirit-of-prophecy-vol-4.jpg"},{"id":"extra-envoltorio","t":"Envoltorio de regalo","autor":"","cat":"Extras de regalo","subs":[],"formato":"","venta":3.5,"coste":null,"iva":21,"img":""},{"id":"extra-dedicatoria","t":"Tarjeta con dedicatoria","autor":"","cat":"Extras de regalo","subs":[],"formato":"","venta":0,"coste":null,"iva":21,"img":""},{"id":"extra-exlibris","t":"Exlibris personalizado","autor":"","cat":"Extras de regalo","subs":[],"formato":"","venta":2.9,"coste":null,"iva":21,"img":""},{"id":"extra-funda","t":"Funda de tela para el libro","autor":"","cat":"Extras de regalo","subs":[],"formato":"","venta":9.9,"coste":null,"iva":21,"img":""}];
+const KEY='lmt-organizador';let st={p:{},extra:[],com:'1.5,0.25',iva:true,copia:null,cambios:0},mem=true;
+try{const g=localStorage.getItem(KEY);if(g)Object.assign(st,JSON.parse(g))}catch(e){mem=false}
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const eur=n=>n==null?'—':n.toFixed(2).replace('.',',')+' €',num=v=>v===''||v==null||isNaN(+v)?null:+v;
+const todos=()=>BASE.concat(st.extra),d=id=>st.p[id]||{};
+function guardarLocal(){st.cambios++;try{localStorage.setItem(KEY,JSON.stringify(st));mem=true}catch(e){mem=false}aviso()}
+function aviso(){$('aviso').textContent=!mem?'Este navegador no está guardando. Descarga una copia antes de cerrar.':'Se guarda solo en este navegador. '+(st.copia?'Última copia: '+st.copia+'. ':'Aún no has guardado ninguna copia. ')+(st.cambios?'Cambios desde entonces: '+st.cambios+'.':'')}
+function calc(x){const e=d(x.id),v=num(e.venta)??x.venta,c=num(e.coste)??x.coste,o=num(e.otros)||0,[pc,fj]=st.com.split(',').map(Number);
+const com=v>0&&pc+fj>0?v*pc/100+fj:0,iva=st.iva&&v?v-v/(1+x.iva/100):0,bruto=c==null||v==null?null:v-c-o;
+return{v,c,o,com,iva,bruto,neto:bruto==null?null:bruto-com-iva}}
+const pr=e=>e.pr||!!e.url;
+const netoHTML=k=>'<span class="s">Te queda</span><b class="'+(k.neto<0?'neg':'')+'">'+eur(k.neto)+'</b><span class="s">Venta '+eur(k.v)+'</span>';
+const cuentaHTML=k=>'Venta '+eur(k.v)+' − coste '+eur(k.c)+(k.o?' − otros '+eur(k.o):'')+' = <b>ganarías '+eur(k.bruto)+'</b><br>Comisión de cobro −'+eur(k.com)+(st.iva?' · IVA −'+eur(k.iva):'')+' → <b>te queda '+eur(k.neto)+'</b>';
+function fila(x){const e=d(x.id),k=calc(x);
+const ch=(c,t,on)=>'<label><input type="checkbox" data-k="'+c+'" '+(on?'checked':'')+'> '+t+'</label>';
+const inp=(c,t,v,tipo='text',g='')=>'<label class="'+g+'">'+t+'<input data-k="'+c+'" type="'+tipo+'" '+(tipo==='number'?'step="0.01" min="0" ':'')+'value="'+esc(v)+'"></label>';
+return '<article class="p" data-id="'+esc(x.id)+'"><div class="top">'+(x.img?'<img loading="lazy" alt="" src="../'+esc(x.img)+'" onerror="this.style.visibility=\'hidden\'">':'<img alt="">')+'<div><div class="t">'+esc(x.t)+'</div><div class="s">'+esc([x.autor,x.formato].filter(Boolean).join(', '))+'</div><div class="chk">'+ch('po','Portada generada',e.po)+ch('pd','PDF listo y corregido',e.pd)+ch('pr','Proveedor apuntado',pr(e))+'</div></div><div class="net">'+netoHTML(k)+'</div></div><details><summary>Precios, proveedor y notas'+(e.nota?' (tiene nota)':'')+'</summary><div class="f">'
++inp('venta','Precio de venta (€)',e.venta??x.venta??'','number')+inp('coste','Lo que pago (€)',e.coste??x.coste??'','number')+inp('otros','Otros gastos (€)',e.otros??'','number')+inp('prov','Nombre del proveedor',e.prov??'')
++inp('url','Página exacta del proveedor',e.url??'','url','g')+(/^https?:\/\//i.test(e.url||'')?'<a class="g" target="_blank" rel="noopener" href="'+esc(e.url)+'">Abrir página del proveedor</a>':'')
++'<label class="g">Mi nota<textarea data-k="nota" rows="2">'+esc(e.nota)+'</textarea></label><div class="cuenta">'+cuentaHTML(k)+'</div></div></details></article>'}
+function filtrados(){const q=$('q').value.toLowerCase(),c=$('cat').value,s=$('sub').value,f=$('est').value,o=$('ord').value;
+return todos().filter(x=>{const e=d(x.id),k=calc(x);return(!q||(x.t+' '+x.autor).toLowerCase().includes(q))&&(!c||x.cat===c)&&(!s||x.subs.includes(s))&&(!f||(f==='!po'?!e.po:f==='!pd'?!e.pd:f==='!pr'?!pr(e):f==='ok'?e.po&&e.pd&&pr(e):f==='nota'?!!e.nota:f==='!co'?k.c==null:k.neto<0))})
+.sort((a,b)=>o==='t'?a.t.localeCompare(b.t,'es',{numeric:true}):(o==='g'?-1:1)*((calc(a).neto??(o==='g'?-1e9:1e9))-(calc(b).neto??(o==='g'?-1e9:1e9))))}
+function resumen(){const a=todos(),c=f=>a.filter(x=>f(d(x.id))).length;$('resumen').innerHTML=[['Portadas',c(e=>e.po)],['PDF listos',c(e=>e.pd)],['Con proveedor',c(pr)],['Todo listo',c(e=>e.po&&e.pd&&pr(e))]].map(([t,n])=>'<div><b>'+n+' de '+a.length+'</b>'+t+'</div>').join('')}
+function pintar(){const l=filtrados(),g={};l.forEach(x=>(g[x.cat]=g[x.cat]||[]).push(x));$('n').textContent=l.length+' productos';
+$('lista').innerHTML=Object.keys(g).sort().map(c=>'<h2>'+esc(c)+' ('+g[c].length+')</h2>'+g[c].map(fila).join('')).join('')||'<p>No hay productos con estos filtros. Cambia o quita alguno.</p>';resumen()}
+function opciones(){const op=(t,a,v)=>{const s=$(t==='cat'?'cat':'sub');s.innerHTML='<option value="">'+v+'</option>'+[...new Set(a)].filter(Boolean).sort().map(x=>'<option>'+esc(x)+'</option>').join('')};op('cat',todos().map(x=>x.cat),'Todas las categorías');op('sub',todos().flatMap(x=>x.subs),'Todos los temas')}
+$('lista').addEventListener('input',ev=>{const k=ev.target.dataset.k;if(!k)return;const art=ev.target.closest('.p'),id=art.dataset.id,x=todos().find(x=>x.id===id),e=st.p[id]=st.p[id]||{};
+e[k]=ev.target.type==='checkbox'?ev.target.checked:ev.target.value;if(k==='pr'&&!e.pr)e.url='';
+if(k==='pr'&&!e.pr)art.querySelector('[data-k=url]').value='';if(k==='url')art.querySelector('[data-k=pr]').checked=pr(e);
+guardarLocal();const c=calc(x);art.querySelector('.net').innerHTML=netoHTML(c);art.querySelector('.cuenta').innerHTML=cuentaHTML(c);resumen()});
+['q','cat','sub','est','ord'].forEach(i=>$(i).addEventListener('input',pintar));
+$('com').value=st.com;$('iva').checked=st.iva;$('com').onchange=e=>{st.com=e.target.value;guardarLocal();pintar()};$('iva').onchange=e=>{st.iva=e.target.checked;guardarLocal();pintar()};
+function bajar(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+const hoy=()=>new Date().toLocaleDateString('sv');
+$('guardar').onclick=()=>{st.copia=hoy();st.cambios=-1;guardarLocal();bajar('copia-organizador-'+hoy()+'.json',JSON.stringify(st),'application/json')};
+$('cargar').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.p||!Array.isArray(j.extra))throw 0;if(!confirm('Se sustituirán los datos actuales por los de la copia. ¿Continuar?'))return;Object.assign(st,j);st.cambios=-1;guardarLocal();location.reload()}catch(x){alert('Ese archivo no es una copia del organizador.')}e.target.value=''};
+$('csv').onclick=()=>{const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v)&&isNaN(v.replace(',','.')))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},n=v=>v==null?'':v.toFixed(2).replace('.',',');
+bajar('productos-'+hoy()+'.csv','\ufeff'+[['Producto','Categoría','Portada','PDF','Proveedor','Página','Venta','Coste','Otros','Ganarías','Comisión','IVA','Te queda','Nota']].concat(todos().map(x=>{const e=d(x.id),k=calc(x),si=v=>v?'Sí':'No';return[x.t,x.cat,si(e.po),si(e.pd),e.prov,e.url,n(k.v),n(k.c),n(k.o),n(k.bruto),n(k.com),n(k.iva),n(k.neto),e.nota]})).map(r=>r.map(q).join(';')).join('\r\n'),'text/csv')};
+$('nuevo').onclick=()=>{const t=prompt('Nombre del producto');if(!t||!t.trim())return;const iva=confirm('¿Es un libro (IVA 4 %)? Cancelar = otro producto (21 %).')?4:21;st.extra.push({id:'mio-'+Date.now(),t:t.trim(),autor:'',cat:'Añadidos por mí',subs:[],formato:'',venta:null,coste:null,iva,img:''});guardarLocal();opciones();pintar()};
+opciones();aviso();pintar();
+</script></body></html>
 ````
 
 ## File: repomix.config.json
@@ -6747,6 +5782,855 @@ Canonical: https://libreriatumayortesoro.com/security.txt
     else observer.observe(dashboard, { attributes: true, attributeFilter: ['hidden'] });
   }
 })();
+````
+
+## File: js/core/cart.js
+````javascript
+// ==========================================================================
+// Carrito de compra — estado compartido (localStorage) entre
+// Home, Catálogo, Ficha de producto y Carrito.
+// ==========================================================================
+window.Cart = (function () {
+  var STORAGE_KEY = 'fundamento_cart';
+  var PROMO_STORAGE_KEY = 'fundamento_promo';
+
+  // Solo se puede comprar lo que tiene precio real y está a la venta. Protege
+  // también los carritos guardados de antes (líneas a 0 €).
+  function esVendible(item) {
+    if (!item || !(Number(item.price) > 0)) return false;
+    var libro = window.BooksCatalog ? window.BooksCatalog.getById(item.id) : null;
+    if (!libro) return true;
+    if (window.isComingSoon && window.isComingSoon(libro)) return false;
+    var stock = window.stockInfo ? window.stockInfo(libro) : null;
+    return !(stock && stock.estado === 'agotado');
+  }
+
+  function getItems() {
+    try {
+      return (JSON.parse(localStorage.getItem(STORAGE_KEY)) || []).filter(esVendible);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveItems(items) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    updateBadge();
+    document.dispatchEvent(new CustomEvent('cart:change'));
+  }
+
+  // ---- Código promocional aplicado ----------------------------------------
+  // Solo guarda el código + su tipo/valor, tal como los devolvió
+  // "validarPromo" — nunca un importe de descuento ya calculado, para que
+  // el resumen se recalcule siempre a partir del subtotal actual. El
+  // descuento DE VERDAD (el que se cobra) siempre lo decide el servidor
+  // en "crearPedido", esto es solo para mostrarlo en el carrito.
+  // ---- País de envío --------------------------------------------------------
+  // Se guarda en el navegador (localStorage) para que el resumen del carrito y
+  // el formulario de envío siempre hablen del mismo país. Por defecto, España.
+  // Cambiarlo NO modifica el carrito: solo recalcula el envío.
+  var PAIS_KEY = 'fundamento_pais';
+  function getPais() {
+    try {
+      var p = localStorage.getItem(PAIS_KEY);
+      if (p && window.ShippingRates && window.ShippingRates.paisValido(p)) return p;
+    } catch (e) { /* sin almacenamiento: se usa España */ }
+    return 'ES';
+  }
+  function setPais(pais) {
+    if (!window.ShippingRates || !window.ShippingRates.paisValido(pais)) return;
+    try { localStorage.setItem(PAIS_KEY, pais); } catch (e) { /* ignorar */ }
+    document.dispatchEvent(new CustomEvent('pais:change'));
+  }
+
+  function getPromo() {
+    try {
+      return JSON.parse(sessionStorage.getItem(PROMO_STORAGE_KEY)) || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function setPromo(promo) {
+    sessionStorage.setItem(PROMO_STORAGE_KEY, JSON.stringify(promo));
+    document.dispatchEvent(new CustomEvent('cart:change'));
+  }
+
+  function clearPromo() {
+    sessionStorage.removeItem(PROMO_STORAGE_KEY);
+    document.dispatchEvent(new CustomEvent('cart:change'));
+  }
+
+  // Dos líneas del mismo libro se consideran la MISMA solo si coinciden el
+  // id, el formato (que ya incluye la portada elegida) y los extras de
+  // regalo. Así se puede pedir un ejemplar envuelto y otro sin envolver.
+  function lineKeyOf(item) {
+    return item.giftKey || (window.giftKey ? window.giftKey(item.regalo) : '');
+  }
+  function sameLine(i, id, format, giftKey) {
+    return i.id === id && i.format === format && lineKeyOf(i) === (giftKey || '');
+  }
+
+  // Enlace a la ficha del libro de una línea del carrito. Si la línea tiene una
+  // portada elegida, se pasa en la URL para que la ficha se abra con ESA portada
+  // seleccionada (ver "portada" en js/pages/product.js).
+  function productUrl(item) {
+    if (!item || !item.id || String(item.id).indexOf('extra-') === 0) return '';
+    return 'producto.html?id=' + encodeURIComponent(item.id) +
+      (item.coverStyle ? '&portada=' + encodeURIComponent(item.coverStyle) : '');
+  }
+  window.cartProductUrl = productUrl;
+
+  function addItem(item) {
+    if (!esVendible(item)) {
+      window.location.href = 'consultar.html?id=' + encodeURIComponent((item && item.id) || '');
+      return false;
+    }
+    var items = getItems();
+    item.giftKey = lineKeyOf(item);
+    var existing = items.filter(function (i) { return sameLine(i, item.id, item.format, item.giftKey); })[0];
+    if (existing) {
+      existing.qty += item.qty || 1;
+    } else {
+      item.qty = item.qty || 1;
+      items.push(item);
+    }
+    saveItems(items);
+    return true;
+  }
+
+  function removeItem(id, format, giftKey) {
+    saveItems(getItems().filter(function (i) { return !sameLine(i, id, format, giftKey); }));
+  }
+
+  function setQty(id, format, qty, giftKey) {
+    var items = getItems();
+    var item = items.filter(function (i) { return sameLine(i, id, format, giftKey); })[0];
+    if (item) {
+      item.qty = Math.min(600, Math.max(1, qty));
+      saveItems(items);
+    }
+  }
+
+  function totalCount() {
+    return getItems().reduce(function (sum, i) { return sum + i.qty; }, 0);
+  }
+
+  function totalPrice() {
+    return getItems().reduce(function (sum, i) { return sum + i.qty * i.price; }, 0);
+  }
+
+  // Importe de los extras de regalo (envoltorio, exlibris, funda…). Se
+  // calcula siempre desde js/core/gift-options.js, nunca se guarda un total.
+  function extrasTotal() {
+    return window.giftExtrasTotal ? Math.round(window.giftExtrasTotal(getItems()) * 100) / 100 : 0;
+  }
+
+  function clearItems() {
+    saveItems([]);
+  }
+
+  function updateBadge() {
+    var badge = document.querySelector('[data-cart-count]');
+    if (!badge) return;
+    var count = totalCount();
+    badge.textContent = count;
+    badge.hidden = count === 0;
+  }
+
+  return {
+    getItems: getItems,
+    addItem: addItem,
+    removeItem: removeItem,
+    setQty: setQty,
+    clear: clearItems,
+    totalCount: totalCount,
+    totalPrice: totalPrice,
+    extrasTotal: extrasTotal,
+    updateBadge: updateBadge,
+    getPais: getPais,
+    setPais: setPais,
+    getPromo: getPromo,
+    setPromo: setPromo,
+    clearPromo: clearPromo
+  };
+})();
+
+// ==========================================================================
+// Sincronización del "carrito abandonado" — solo con sesión iniciada
+// --------------------------------------------------------------------------
+// Cada vez que cambia el carrito (con sesión iniciada), guarda una copia
+// mínima en Firestore (colección "carritosAbandonados/{uid}"): solo el id,
+// el título y la cantidad de cada libro — NUNCA el precio, que siempre lo
+// vuelve a calcular el servidor contra el catálogo real antes de mandar
+// cualquier correo. Sin sesión no se guarda nada (no tendríamos a qué
+// email escribir). Al vaciar el carrito, se borra el documento.
+//
+// La Cloud Function "recordatorioCarritoAbandonado" (functions/index.js)
+// revisa esta colección una vez por hora y, si el carrito lleva varias
+// horas sin cambios, manda un correo recordándolo — no hace falta tocar
+// nada más aquí para que funcione.
+// ==========================================================================
+(function () {
+  var SYNC_DEBOUNCE_MS = 4000;
+  var syncTimer = null;
+  var usuarioActual = null;
+
+  function sincronizarCarritoAbandonado() {
+    if (!window.fbDb || !usuarioActual || typeof firebase === 'undefined') return;
+    var ref = window.fbDb.collection('carritosAbandonados').doc(usuarioActual.uid);
+    var items = Cart.getItems();
+
+    if (items.length === 0) {
+      ref.delete().catch(function () {});
+      return;
+    }
+
+    var itemsParaGuardar = items.slice(0, 30).map(function (item) {
+      return {
+        id: item.id || '',
+        titulo: (item.title || '').slice(0, 200),
+        cantidad: Math.max(1, Math.min(600, item.qty || 1))
+      };
+    });
+
+    ref.set({
+      uid: usuarioActual.uid,
+      email: usuarioActual.email || '',
+      nombre: usuarioActual.displayName || '',
+      items: itemsParaGuardar,
+      actualizadoEn: firebase.firestore.FieldValue.serverTimestamp(),
+      recordatorioEnviado: false
+    }).catch(function (err) {
+      console.error('No se pudo guardar el carrito para el recordatorio', err);
+    });
+  }
+
+  function programarSync() {
+    if (!usuarioActual) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(sincronizarCarritoAbandonado, SYNC_DEBOUNCE_MS);
+  }
+
+  document.addEventListener('cart:change', programarSync);
+
+  if (window.fbAuth) {
+    window.fbAuth.onAuthStateChanged(function (user) {
+      usuarioActual = user || null;
+      // Al iniciar sesión con libros ya en el carrito (añadidos como
+      // invitado), los sincroniza también; sin sesión, no hay nada que
+      // sincronizar (y "sincronizarCarritoAbandonado" no hace nada, por
+      // el "if (!usuarioActual)" de arriba).
+      if (usuarioActual) programarSync();
+    });
+  }
+})();
+
+// ---- Utilidades -----------------------------------------------------------
+// Escapa HTML antes de insertar cualquier texto con innerHTML. Se usa en
+// todo el sitio (carrito, opiniones, panel de admin) para que un nombre,
+// dirección o comentario con < > " ' nunca se interprete como código.
+// Pulsar en cualquier parte de una línea del carrito (salvo en los botones, el
+// selector de cantidad o un enlace) abre la ficha del libro.
+function makeRowClickable(row) {
+  var href = row.getAttribute('data-href');
+  if (!href) return;
+  row.classList.add('is-clickable');
+  row.addEventListener('click', function (e) {
+    if (e.target.closest('a, button, input, .qty-stepper')) return;
+    window.location.href = href;
+  });
+}
+
+function escapeHTML(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function fmtEUR(value) {
+  return value.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00A0€';
+}
+
+function slugify(text) {
+  return text.toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}
+
+function flashAdded(btn) {
+  var original = btn.textContent;
+  btn.textContent = 'Añadido ✓';
+  btn.classList.add('is-added');
+  setTimeout(function () {
+    btn.textContent = original;
+    btn.classList.remove('is-added');
+  }, 1300);
+}
+
+// Función auxiliar para asociar la imagen según el título del libro.
+// Primero mira en el catálogo centralizado (js/data/books-data.js); si un libro
+// no está ahí (o esa página no lo carga), usa este mapa de respaldo.
+function getBookImage(title) {
+  if (window.BOOKS) {
+    var match = window.BOOKS.filter(function (b) { return b.title === title; })[0];
+    if (match) return match.cover;
+  }
+  const imageMap = {
+    "El Conflicto de los Siglos": "img/el-conflicto-de-los-siglos.jpg",
+    "El Deseado de Todas las Gentes": "img/el-deseado-de-todas-las-gentes.jpg",
+    "Historia de los Patriarcas y Profetas": "img/historia-de-los-patriarcas-y-profetas.jpg",
+    "Profetas y Reyes": "img/profetas-y-reyes.jpg"
+  };
+  
+  return imageMap[title] || DEFAULT_BOOK_COVER;
+}
+
+// Portada genérica (SVG en línea) para libros sin foto propia — así nunca
+// se rompe la imagen en el carrito aunque el título no esté en imageMap.
+var DEFAULT_BOOK_COVER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160">' +
+  '<rect width="120" height="160" fill="#1f2b45"/>' +
+  '<rect x="10" y="10" width="100" height="140" fill="none" stroke="#c9a15a" stroke-width="2"/>' +
+  '<line x1="24" y1="60" x2="96" y2="60" stroke="#c9a15a" stroke-width="1.5"/>' +
+  '<line x1="24" y1="72" x2="96" y2="72" stroke="#c9a15a" stroke-width="1.5"/>' +
+  '</svg>'
+);
+document.addEventListener('DOMContentLoaded', function () {
+  Cart.updateBadge();
+  setupCartDrawer();
+
+  // ---- Botones "Añadir" en tarjetas de libro (Home / Catálogo / relacionados) ----
+  // Delegado en el documento (no un listener por tarjeta): así también
+  // funcionan las tarjetas que se pintan después de cargar la página, como la
+  // lista de deseos de Mi cuenta, que antes no podía añadir al carrito.
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.book-card .book-footer .btn');
+    // Los enlaces (p. ej. «Consultar») navegan: nunca añaden al carrito.
+    if (!btn || btn.tagName === 'A') return;
+    var card = btn.closest('.book-card');
+    (function () {
+      e.preventDefault();
+      var titleEl = card.querySelector('.book-title');
+      var authorEl = card.querySelector('.book-author');
+      var priceEl = card.querySelector('.book-price');
+      var title = titleEl ? titleEl.textContent.trim() : 'Libro';
+      var author = authorEl ? authorEl.textContent.trim() : '';
+      var priceText = priceEl ? priceEl.childNodes[0].textContent : '0';
+      var price = parseFloat(priceText.replace(/[^\d,]/g, '').replace(',', '.')) || 0;
+      var id = card.dataset.productId || slugify(title);
+
+      // Si el libro está en el catálogo, se usan su formato real y la
+      // portada que la tarjeta está mostrando en ese momento (las tarjetas
+      // con dos diseños van alternando: ver js/pages/cover-carousel.js). Así el
+      // cliente mete en el carrito exactamente la versión que ve.
+      var libro = window.BooksCatalog ? window.BooksCatalog.getById(id) : null;
+      var coverFile = card.dataset.coverFile || (libro ? libro.cover : getBookImage(title));
+      var coverStyle = card.dataset.coverStyle || '';
+      var coverLabel = card.dataset.coverLabel || '';
+      var varias = libro && window.hasMultipleCovers ? window.hasMultipleCovers(libro) : false;
+      var formato = libro ? libro.format : 'Estándar';
+      if (varias && coverLabel) formato += ' · ' + coverLabel;
+
+      var added = Cart.addItem({
+        id: id,
+        title: title,
+        author: author,
+        price: price,
+        format: formato,
+        coverStyle: coverStyle,
+        cover: coverFile,
+        qty: 1
+      });
+      if (!added) return;
+      flashAdded(btn);
+      openCartDrawer();
+    })();
+  });
+
+  // ---- Botón "Añadir al carrito" dedicado (Ficha de producto) ----
+  var mainAddBtn = document.querySelector('[data-add-to-cart]');
+  if (mainAddBtn) {
+    var block = mainAddBtn.closest('[data-product-block]');
+    mainAddBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      var qtyInput = block ? block.querySelector('[data-qty-input]') : null;
+      var qty = qtyInput ? (parseInt(qtyInput.value, 10) || 1) : 1;
+      var activePill = block ? block.querySelector('.option-pill.is-active') : null;
+
+      var regalo = null;
+      try {
+        regalo = mainAddBtn.dataset.gift ? JSON.parse(mainAddBtn.dataset.gift) : null;
+      } catch (err) { regalo = null; }
+      if (regalo && !Object.keys(regalo).length) regalo = null;
+
+      // Libros con configurador de impresión (colección Elena G. White):
+      // la combinación elegida (tapa, tamaño, acabado, papel) viaja con la
+      // línea del carrito para que, al pedir de verdad, el servidor pueda
+      // volver a calcular el precio exacto contra su propia tabla — nunca
+      // se cobra el precio que calcula el navegador tal cual.
+      var imp = null;
+      try {
+        imp = mainAddBtn.dataset.imp ? JSON.parse(mainAddBtn.dataset.imp) : null;
+      } catch (err) { imp = null; }
+
+      var added = Cart.addItem({
+        id: mainAddBtn.dataset.id,
+        title: mainAddBtn.dataset.title,
+        author: mainAddBtn.dataset.author,
+        regalo: regalo,
+        imp: imp,
+        price: activePill ? parseFloat(activePill.dataset.price) : parseFloat(mainAddBtn.dataset.price),
+        format: activePill ? activePill.dataset.format : (mainAddBtn.dataset.format || 'Estándar'),
+        coverStyle: mainAddBtn.dataset.coverStyle || '',
+        cover: mainAddBtn.dataset.cover || getBookImage(mainAddBtn.dataset.title),
+        qty: qty
+      });
+      if (!added) return;
+      flashAdded(mainAddBtn);
+      openCartDrawer();
+    });
+  }
+
+  // ---- Página de carrito ----
+  var cartItemsEl = document.getElementById('cartItems');
+  if (cartItemsEl) {
+    renderCartPage();
+    document.addEventListener('cart:change', renderCartPage);
+  }
+
+  function renderCartPage() {
+    var items = Cart.getItems();
+    var layout = document.getElementById('cartLayout');
+    var emptyState = document.getElementById('cartEmpty');
+
+    if (items.length === 0) {
+      if (layout) layout.hidden = true;
+      if (emptyState) emptyState.hidden = false;
+      return;
+    }
+    if (layout) layout.hidden = false;
+    if (emptyState) emptyState.hidden = true;
+
+    cartItemsEl.innerHTML = items.map(function (item) {
+      // Usamos item.cover si ya viene guardado, o comprobamos con getBookImage si falta
+      var imagePath = item.cover && item.cover.startsWith('img/') ? item.cover : getBookImage(item.title);
+
+      var extras = window.giftExtrasFor ? window.giftExtrasFor(item) : [];
+      var extrasHTML = extras.length
+        ? '<ul class="cart-item-gifts">' + extras.map(function (e) {
+            return '<li><span>' + escapeHTML(e.label) + (e.texto ? ': «' + escapeHTML(e.texto) + '»' : '') + '</span>' +
+              '<span>' + (e.total > 0 ? fmtEUR(e.total) : 'Incluido') + '</span></li>';
+          }).join('') + '</ul>'
+        : '';
+
+      return (
+        '<article class="cart-item" data-id="' + escapeHTML(item.id) + '" data-format="' + escapeHTML(item.format) +
+        '" data-gift-key="' + escapeHTML(item.giftKey || '') + '"' +
+        (window.cartProductUrl(item) ? ' data-href="' + escapeHTML(window.cartProductUrl(item)) + '"' : '') + '>' +
+          (window.cartProductUrl(item)
+            ? '<a href="' + escapeHTML(window.cartProductUrl(item)) + '" class="cart-item-img-link" aria-label="Ver «' + escapeHTML(item.title) + '»">' +
+                '<img src="' + imagePath + '" alt="' + escapeHTML(item.title) + '" class="cart-item-img"></a>'
+            : '<img src="' + imagePath + '" alt="' + escapeHTML(item.title) + '" class="cart-item-img">') +
+          '<div class="cart-item-info">' +
+            '<h3>' + (window.cartProductUrl(item)
+              ? '<a href="' + escapeHTML(window.cartProductUrl(item)) + '">' + escapeHTML(item.title) + '</a>'
+              : escapeHTML(item.title)) + '</h3>' +
+            '<p class="cart-item-format">' + escapeHTML(item.author) + (item.format && item.format !== 'Estándar' ? ' · ' + escapeHTML(item.format) : '') + '</p>' +
+            extrasHTML +
+            '<div class="cart-item-links">' +
+              (window.cartProductUrl(item)
+                ? '<a href="' + escapeHTML(window.cartProductUrl(item)) + '" class="cart-item-details">Ver detalles del libro</a>'
+                : '') +
+              '<button class="cart-item-remove" type="button" data-remove>Eliminar</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="qty-stepper">' +
+            '<button type="button" class="qty-btn" data-decrease aria-label="Restar cantidad">−</button>' +
+            '<input type="number" class="qty-input" data-qty value="' + item.qty + '" min="1" max="600" aria-label="Cantidad">' +
+            '<button type="button" class="qty-btn" data-increase aria-label="Sumar cantidad">+</button>' +
+          '</div>' +
+          '<div class="cart-item-price">' + fmtEUR(item.price * item.qty) + '</div>' +
+        '</article>'
+      );
+    }).join('');
+
+    cartItemsEl.querySelectorAll('.cart-item').forEach(function (row) {
+      makeRowClickable(row);
+      var id = row.dataset.id;
+      var format = row.dataset.format;
+      var giftKey = row.dataset.giftKey || '';
+      var qtyInput = row.querySelector('[data-qty]');
+
+      row.querySelector('[data-remove]').addEventListener('click', function () {
+        Cart.removeItem(id, format, giftKey);
+      });
+      row.querySelector('[data-decrease]').addEventListener('click', function () {
+        Cart.setQty(id, format, parseInt(qtyInput.value, 10) - 1, giftKey);
+      });
+      row.querySelector('[data-increase]').addEventListener('click', function () {
+        Cart.setQty(id, format, parseInt(qtyInput.value, 10) + 1, giftKey);
+      });
+      qtyInput.addEventListener('change', function () {
+        Cart.setQty(id, format, parseInt(qtyInput.value, 10) || 1, giftKey);
+      });
+    });
+
+    updateSummary();
+  }
+
+  // ---- Selectores de país (resumen del carrito y formulario de envío) --------
+  // Se rellenan desde js/data/shipping-rates.js y se mantienen sincronizados: da
+  // igual en cuál lo cambies, el otro se actualiza y el envío se recalcula.
+  function rellenarSelectorPais(select) {
+    if (!select || select.options.length || !window.ShippingRates) return;
+    window.ShippingRates.ORDEN.forEach(function (codigo) {
+      var op = document.createElement('option');
+      op.value = codigo;
+      op.textContent = window.ShippingRates.PAISES[codigo].nombre;
+      select.appendChild(op);
+    });
+    select.addEventListener('change', function () { Cart.setPais(select.value); });
+  }
+  function sincronizarSelectoresPais() {
+    ['summaryCountry', 'shippingCountry'].forEach(function (id) {
+      var sel = document.getElementById(id);
+      if (!sel) return;
+      rellenarSelectorPais(sel);
+      if (sel.value !== Cart.getPais()) sel.value = Cart.getPais();
+    });
+  }
+  document.addEventListener('pais:change', function () {
+    if (document.getElementById('summaryShipping')) updateSummary();
+    else sincronizarSelectoresPais();
+  });
+
+  function updateSummary() {
+    var subtotal = Cart.totalPrice();
+    // Envío gratis solo si TODOS los libros del carrito lo tienen marcado
+    // en el catálogo (book.freeShipping); si hay alguno sin esa marca, o si
+    // el catálogo aún no ha cargado, se cobran los 6€ de siempre.
+    var items = Cart.getItems();
+    var todosEnvioGratis = items.length > 0 && window.BooksCatalog && items.every(function (item) {
+      var libro = window.BooksCatalog.getById(item.id);
+      return !!(libro && libro.freeShipping);
+    });
+    // Envío por PAÍS y nº total de ejemplares (cada colección cuenta como los libros que lleva: Tesoros de Vida 5, Las Bellas Historias 10).
+    // Las tarifas están en js/data/shipping-rates.js (idéntico a functions/shipping-rates.js): coste del transportista + 1,10 €.
+    // Libros que contiene cada colección (cuentan como tantos libros en el envío).
+    var LIBROS_POR_COLECCION = { 'coleccion-tesoros-de-vida': 5, 'coleccion-las-bellas-historias-de-la-biblia': 10 };
+    var numLibros = items.reduce(function (n, i) { return n + i.qty * (LIBROS_POR_COLECCION[i.id] || 1); }, 0);
+    var SR = window.ShippingRates;
+    var pais = Cart.getPais();
+    // Envío gratis (libros con «envío incluido»): solo a España; a otros países se cobra la tarifa.
+    var envioGratis = todosEnvioGratis && pais === 'ES';
+    var SHIPPING = envioGratis || !SR ? 0 : SR.costeEnvio(pais, numLibros);
+
+    // Descuento por cantidad del MISMO libro y edición (mismo criterio que el servidor).
+    var grupos = {};
+    items.forEach(function (i) {
+      var libro = window.BooksCatalog ? window.BooksCatalog.getById(i.id) : null;
+      var elegible = !LIBROS_POR_COLECCION[i.id] && String(i.id).indexOf('extra-') !== 0 && !(libro && libro.freeShipping);
+      var k = i.id + '|' + (i.format || '');
+      if (!grupos[k]) grupos[k] = { q: 0, elegible: elegible };
+      grupos[k].q += i.qty;
+    });
+    var descCantidad = 0;
+    Object.keys(grupos).forEach(function (k) {
+      var g = grupos[k];
+      if (g.elegible) descCantidad += (g.q >= 10 ? 0.5 : g.q >= 3 ? 0.25 : 0) * g.q;
+    });
+    descCantidad = Math.round(descCantidad * 100) / 100;
+    var hintEl = document.getElementById('summaryShipHint');
+    if (hintEl && SR) {
+      if (numLibros > 1000) {
+        hintEl.textContent = 'Un pedido admite como máximo 1000 libros. Divide el pedido o escríbenos.';
+      } else if (envioGratis) {
+        hintEl.textContent = 'Envío incluido en tus libros.';
+      } else {
+        var tramo = SR.TRAMOS[SR.indiceTramo(numLibros)];
+        hintEl.innerHTML = 'Envío a ' + SR.PAISES[pais].nombre + ' · ' + tramo.etiqueta.replace(/ /g, '') +
+          ' ejemplares. Cuantos más ejemplares, menos pagas de envío por libro. ' +
+          '<a href="envios.html">Ver todas las tarifas</a>';
+      }
+    }
+    sincronizarSelectoresPais();
+
+    // El descuento se recalcula aquí a partir del subtotal actual (nunca se
+    // guarda un importe fijo), así que si cambias cantidades en el carrito
+    // se actualiza solo. Es solo una vista previa: el importe que de verdad
+    // se cobra lo vuelve a calcular el servidor al crear el pedido.
+    var promo = Cart.getPromo();
+    var descuento = 0;
+    if (promo && items.length) {
+      var bruto = promo.tipo === 'porcentaje' ? (subtotal - descCantidad) * (promo.valor / 100) : promo.valor;
+      descuento = Math.max(0, Math.min(subtotal - descCantidad, Math.round(bruto * 100) / 100));
+    }
+
+    // Extras de regalo: se muestran en su propia fila para que el cliente
+    // vea con claridad qué está pagando por el libro y qué por el detalle.
+    var extras = Cart.extrasTotal();
+    var extrasRow = document.getElementById('summaryExtrasRow');
+    var extrasEl = document.getElementById('summaryExtras');
+    if (extrasRow) extrasRow.hidden = extras <= 0;
+    if (extrasEl) extrasEl.textContent = fmtEUR(extras);
+
+    var subtotalEl = document.getElementById('summarySubtotal');
+    var shippingEl = document.getElementById('summaryShipping');
+    var totalEl = document.getElementById('summaryTotal');
+    var discountRow = document.getElementById('summaryDiscountRow');
+    var discountEl = document.getElementById('summaryDiscount');
+
+    if (subtotalEl) subtotalEl.textContent = fmtEUR(subtotal);
+    if (shippingEl) shippingEl.textContent = SHIPPING === 0 ? 'Gratis' : fmtEUR(SHIPPING);
+    var qtyRow = document.getElementById('summaryQtyDiscountRow');
+    var qtyEl = document.getElementById('summaryQtyDiscount');
+    if (qtyRow) qtyRow.hidden = descCantidad <= 0;
+    if (qtyEl) qtyEl.textContent = '−' + fmtEUR(descCantidad);
+    if (discountRow) discountRow.hidden = descuento <= 0;
+    if (discountEl) discountEl.textContent = '−' + fmtEUR(descuento);
+    var total = Math.max(0, subtotal + extras + SHIPPING - descCantidad - descuento);
+    if (totalEl) totalEl.textContent = fmtEUR(total);
+  }
+
+  // ---- Formulario de código promocional -----------------------------------
+  var promoForm = document.getElementById('promoForm');
+  if (promoForm) {
+    var promoInput = promoForm.querySelector('input');
+    var promoBtn = promoForm.querySelector('button');
+    var promoMsg = document.getElementById('promoMessage');
+
+    function pintarEstadoPromo() {
+      var promo = Cart.getPromo();
+      if (promo) {
+        promoInput.value = promo.codigo;
+        promoInput.disabled = true;
+        promoBtn.textContent = 'Quitar';
+      } else {
+        promoInput.disabled = false;
+        promoBtn.textContent = 'Aplicar';
+      }
+    }
+    pintarEstadoPromo();
+    document.addEventListener('cart:change', pintarEstadoPromo);
+
+    promoForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      // Si ya hay un código aplicado, este mismo botón sirve para quitarlo.
+      if (Cart.getPromo()) {
+        Cart.clearPromo();
+        promoInput.value = '';
+        if (promoMsg) promoMsg.hidden = true;
+        return;
+      }
+
+      var codigo = promoInput.value.trim();
+      if (!codigo) return;
+      if (!window.firebase || !firebase.functions) return;
+
+      promoBtn.disabled = true;
+      promoBtn.textContent = 'Comprobando…';
+      if (promoMsg) promoMsg.hidden = true;
+
+      var itemsParaValidar = Cart.getItems().map(function (i) { return { id: i.id, qty: i.qty }; });
+      var validarPromoFn = firebase.functions().httpsCallable('validarPromo');
+
+      validarPromoFn({ codigo: codigo, items: itemsParaValidar }).then(function (res) {
+        Cart.setPromo({ codigo: res.data.codigo, tipo: res.data.tipo, valor: res.data.valor });
+        if (promoMsg) {
+          promoMsg.textContent = 'Código "' + res.data.codigo + '" aplicado: −' + fmtEUR(res.data.descuento) + '.';
+          promoMsg.classList.remove('is-error');
+          promoMsg.hidden = false;
+        }
+      }).catch(function (err) {
+        Cart.clearPromo();
+        if (promoMsg) {
+          promoMsg.textContent = (err && err.message) || 'Ese código no es válido.';
+          promoMsg.classList.add('is-error');
+          promoMsg.hidden = false;
+        }
+      }).finally(function () {
+        promoBtn.disabled = false;
+        pintarEstadoPromo();
+      });
+    });
+  }
+});
+
+// ==========================================================================
+// Mini-carrito lateral (drawer) — se crea una sola vez y se reutiliza en
+// todas las páginas. Se abre al pulsar el icono del carrito del header o
+// justo después de añadir un libro, sin salir de la página en la que
+// estés. En carrito.html, el icono sigue llevando a la página completa.
+// ==========================================================================
+var cartDrawerOverlay = null;
+var cartDrawerEl = null;
+
+function setupCartDrawer() {
+  // No hace falta el drawer si ya estamos en la página del carrito.
+  if (document.getElementById('cartItems')) return;
+
+  var cartLink = document.querySelector('a.icon-btn[href="carrito.html"]');
+  if (!cartLink) return;
+
+  buildCartDrawer();
+
+  cartLink.addEventListener('click', function (e) {
+    e.preventDefault();
+    openCartDrawer();
+  });
+
+  document.addEventListener('cart:change', function () {
+    if (cartDrawerOverlay && cartDrawerOverlay.classList.contains('is-open')) {
+      renderCartDrawer();
+    }
+  });
+}
+
+function buildCartDrawer() {
+  // El fondo oscuro (overlay) y el panel (aside) se crean como HERMANOS,
+  // los dos añadidos directamente a <body>, no uno dentro del otro: si el
+  // panel fuera hijo del overlay, su z-index quedaría "encerrado" dentro del
+  // contexto de apilamiento del overlay y jamás podría superar a
+  // .site-header aunque tenga un z-index mayor — eso hacía que la zona del
+  // carrito que coincide con la cabecera (el propio botón de cerrar) no se
+  // pudiera pulsar, tanto en móvil como en escritorio.
+  cartDrawerOverlay = document.createElement('div');
+  cartDrawerOverlay.className = 'cart-drawer-overlay';
+
+  cartDrawerEl = document.createElement('aside');
+  cartDrawerEl.className = 'cart-drawer';
+  cartDrawerEl.setAttribute('role', 'dialog');
+  cartDrawerEl.setAttribute('aria-modal', 'true');
+  cartDrawerEl.setAttribute('aria-label', 'Tu carrito');
+  cartDrawerEl.innerHTML =
+      '<div class="cart-drawer-header">' +
+        '<h2>Tu carrito</h2>' +
+        '<button type="button" class="cart-drawer-close" aria-label="Cerrar carrito">' +
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+        '</button>' +
+      '</div>' +
+      '<div class="cart-drawer-body" id="cartDrawerBody"></div>' +
+      '<div class="cart-drawer-footer" id="cartDrawerFooter"></div>';
+
+  document.body.appendChild(cartDrawerOverlay);
+  document.body.appendChild(cartDrawerEl);
+
+  cartDrawerOverlay.addEventListener('click', function (e) {
+    if (e.target === cartDrawerOverlay) closeCartDrawer();
+  });
+  cartDrawerEl.querySelector('.cart-drawer-close').addEventListener('click', closeCartDrawer);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && cartDrawerOverlay && cartDrawerOverlay.classList.contains('is-open')) {
+      closeCartDrawer();
+    }
+  });
+}
+
+function renderCartDrawer() {
+  var items = Cart.getItems();
+  var body = document.getElementById('cartDrawerBody');
+  var footer = document.getElementById('cartDrawerFooter');
+  if (!body || !footer) return;
+
+  if (items.length === 0) {
+    body.innerHTML =
+      '<div class="cart-drawer-empty">' +
+        '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>' +
+        '<p>Tu carrito está vacío.</p>' +
+      '</div>';
+    footer.innerHTML = '<a href="categoria.html" class="btn btn--primary">Ver el catálogo</a>';
+    return;
+  }
+
+  body.innerHTML = items.map(function (item) {
+    var imagePath = item.cover && item.cover.startsWith('img/') ? item.cover : getBookImage(item.title);
+    var extras = window.giftExtrasFor ? window.giftExtrasFor(item) : [];
+    var extrasHTML = extras.length
+      ? '<ul class="cart-item-gifts">' + extras.map(function (e) {
+          return '<li><span>' + escapeHTML(e.label) + (e.texto ? ': «' + escapeHTML(e.texto) + '»' : '') + '</span>' +
+            '<span>' + (e.total > 0 ? fmtEUR(e.total) : 'Incluido') + '</span></li>';
+        }).join('') + '</ul>'
+      : '';
+    var extrasSumaItem = extras.reduce(function (s, e) { return s + e.total; }, 0);
+    return (
+      '<article class="cart-drawer-item" data-id="' + escapeHTML(item.id) + '" data-format="' + escapeHTML(item.format) + '"' +
+      (window.cartProductUrl(item) ? ' data-href="' + escapeHTML(window.cartProductUrl(item)) + '"' : '') + '>' +
+        (window.cartProductUrl(item)
+          ? '<a href="' + escapeHTML(window.cartProductUrl(item)) + '" class="cart-drawer-item-img" aria-label="Ver «' + escapeHTML(item.title) + '»">' +
+              '<img src="' + imagePath + '" alt="' + escapeHTML(item.title) + '"></a>'
+          : '<img src="' + imagePath + '" alt="' + escapeHTML(item.title) + '">') +
+        '<div class="cart-drawer-item-info">' +
+          '<h3>' + (window.cartProductUrl(item)
+            ? '<a href="' + escapeHTML(window.cartProductUrl(item)) + '">' + escapeHTML(item.title) + '</a>'
+            : escapeHTML(item.title)) + '</h3>' +
+          '<p>' + escapeHTML(item.format && item.format !== 'Estándar' ? item.format : '') + '</p>' +
+          extrasHTML +
+          (window.cartProductUrl(item)
+            ? '<a href="' + escapeHTML(window.cartProductUrl(item)) + '" class="cart-drawer-item-details">Ver detalles</a>'
+            : '') +
+          '<div class="cart-drawer-item-actions">' +
+            '<div class="qty-stepper">' +
+              '<button type="button" class="qty-btn" data-decrease aria-label="Restar cantidad">−</button>' +
+              '<input type="number" class="qty-input" data-qty value="' + item.qty + '" min="1" max="600" aria-label="Cantidad">' +
+              '<button type="button" class="qty-btn" data-increase aria-label="Sumar cantidad">+</button>' +
+            '</div>' +
+            '<button type="button" class="cart-drawer-item-remove" data-remove>Eliminar</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="cart-drawer-item-price">' + fmtEUR(item.price * item.qty + extrasSumaItem) + '</div>' +
+      '</article>'
+    );
+  }).join('');
+
+  body.querySelectorAll('.cart-drawer-item').forEach(function (row) {
+    makeRowClickable(row);
+    var id = row.dataset.id;
+    var format = row.dataset.format;
+    var qtyInput = row.querySelector('[data-qty]');
+
+    row.querySelector('[data-remove]').addEventListener('click', function () {
+      Cart.removeItem(id, format);
+    });
+    row.querySelector('[data-decrease]').addEventListener('click', function () {
+      Cart.setQty(id, format, parseInt(qtyInput.value, 10) - 1);
+    });
+    row.querySelector('[data-increase]').addEventListener('click', function () {
+      Cart.setQty(id, format, parseInt(qtyInput.value, 10) + 1);
+    });
+    qtyInput.addEventListener('change', function () {
+      Cart.setQty(id, format, parseInt(qtyInput.value, 10) || 1);
+    });
+  });
+
+  var subtotal = Cart.totalPrice();
+  var extrasDrawer = Cart.extrasTotal();
+  footer.innerHTML =
+    (extrasDrawer > 0 ? '<div class="cart-drawer-subtotal"><span>Extras de regalo</span><span>' + fmtEUR(extrasDrawer) + '</span></div>' : '') +
+    '<div class="cart-drawer-subtotal"><span>Subtotal</span><span>' + fmtEUR(subtotal + extrasDrawer) + '</span></div>' +
+    '<a href="carrito.html" class="btn btn--outline">Ver carrito</a>' +
+    '<a href="carrito.html" class="btn btn--primary">Finalizar compra</a>';
+}
+
+function openCartDrawer() {
+  if (!cartDrawerOverlay) return;
+  renderCartDrawer();
+  cartDrawerOverlay.classList.add('is-open');
+  if (cartDrawerEl) cartDrawerEl.classList.add('is-open');
+  document.body.classList.add('no-scroll');
+}
+
+function closeCartDrawer() {
+  if (!cartDrawerOverlay) return;
+  cartDrawerOverlay.classList.remove('is-open');
+  if (cartDrawerEl) cartDrawerEl.classList.remove('is-open');
+  document.body.classList.remove('no-scroll');
+}
 ````
 
 ## File: js/core/config.js
@@ -11845,619 +11729,74 @@ window.portadaMiniaturaHTML = function (it, esc) {
 })();
 ````
 
-## File: js/pages/shop.js
-````javascript
-// ==========================================================================
-// Página de listado/categoría: pinta el catálogo desde window.BOOKS y
-// aplica filtros, orden, chips activos, buscador y PAGINACIÓN sobre TODO
-// el catálogo. Solo se ejecuta si existe el grid de resultados (#bookGrid).
-// ==========================================================================
-(function () {
-  var grid = document.getElementById('bookGrid');
-  if (!grid || !window.BOOKS) return;
+## File: scripts/plantillas/pie.html
+````html
+<footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
 
-  var CATEGORY_LABELS = {
-    biblias: 'Biblias',
-    'elena-white': 'Elena G. White',
-    salud: 'Salud y familia',
-    profecia: 'Profecía',
-    devocionales: 'Devocionales',
-    'vida-cristiana': 'Vida cristiana',
-    infantil: 'Infantil y juvenil',
-    doctrina: 'Doctrina y creencias',
-    regalos: 'Regalos y papelería',
-    'otros-idiomas': 'Otros idiomas'
-  };
-
-  var PER_PAGE_STORAGE_KEY = 'fundamento_per_page';
-  var DEFAULT_PAGE_SIZE = 20;
-
-  function fmtPrice(n) {
-    return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-
-  var BINDING_ICON = {
-    'tapa-dura': '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h13a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3V4z"/><path d="M4 4v13a3 3 0 0 0 3 3h13"/><line x1="8" y1="8" x2="15" y2="8"/></svg>',
-    rustica: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5S5 4 12 6c7-2 10-0.5 10-0.5v13S19 17 12 19c-7-2-10-0.5-10-0.5z"/><line x1="12" y1="6" x2="12" y2="19"/></svg>'
-  };
-  var BINDING_LABEL = { 'tapa-dura': 'Tapa dura', rustica: 'Tapa blanda' };
-
-  function bookCardHTML(book) {
-    var bindingIcon = BINDING_ICON[book.formatSlug];
-    // Libros anunciados pero todavía sin precio ("comingSoon" en el
-    // catálogo): se ven igual, con su portada, pero sin importe y sin
-    // botón de compra — solo el aviso de que llegan muy pronto.
-    var comingSoon = window.isComingSoon ? window.isComingSoon(book) : false;
-    var subcatAttr = Array.isArray(book.subcategory) ? book.subcategory.join(' ') : '';
-    var lang = window.idiomaToLang ? window.idiomaToLang(book.idioma) : 'es';
-    var langAttr = lang !== 'es' ? ' lang="' + lang + '"' : '';
-    // Sello de idioma (EN, PT...) sobre la portada de los libros que no están en español.
-    var langTagHTML = lang !== 'es'
-      ? '<span class="lang-tag" title="Edición en ' + escapeHTML((book.idioma || '').toLowerCase()) + '">' + lang.toUpperCase() + '</span>'
-      : '';
-    var stock = window.stockInfo ? window.stockInfo(book) : null;
-    var agotado = !!(stock && stock.estado === 'agotado');
-    var stockBadgeHTML = stock && stock.texto
-      ? '<span class="stock-badge stock-badge--' + stock.estado + '">' + escapeHTML(stock.texto) + '</span>'
-      : '';
-    var addBtnHTML = comingSoon
-      ? (book.avisame
-        ? '<a class="btn btn--outline btn--sm" href="mailto:libreriamayortesoro@gmail.com?subject=' + encodeURIComponent('Consulta sobre: ' + book.title) + '">Consultar</a>'
-        : '<button class="btn btn--outline btn--sm" disabled>Próximamente</button>')
-      : (agotado
-        ? '<button class="btn btn--outline btn--sm" disabled>Agotado</button>'
-        : '<button class="btn btn--primary btn--sm">Añadir</button>');
-    var priceHTML = comingSoon
-      ? (book.avisame
-        ? '<span class="book-price book-price--soon">Consultar<small>Te indicamos dónde conseguirlo</small></span>'
-        : '<span class="book-price book-price--soon">Próximamente<small>Precio por confirmar</small></span>')
-      : '<span class="book-price">' + fmtPrice(book.price) + '&nbsp;€<small>' + escapeHTML(book.priceNote) + '</small></span>';
-    // Colección Elena G. White con tabla de precios de impresión: antes de
-    // entrar a la ficha, dejamos claro que el libro existe en tapa blanda
-    // Y en tapa dura, con un botón para cada una justo debajo de la
-    // portada. Al pulsar, la ficha se abre ya con esa tapa seleccionada
-    // (el resto de opciones —tamaño, papel, acabado— se eligen dentro).
-    var printToggleHTML = '';
-    if (!comingSoon && window.hasEWPrintOptions && window.hasEWPrintOptions(book.id)) {
-      var ewDefault = window.EW_BOOK_DEFAULTS[book.id];
-      printToggleHTML =
-        '<div class="card-binding-toggle" role="group" aria-label="Disponible en tapa blanda y tapa dura">' +
-          '<a href="producto.html?id=' + book.id + '&tipo=blanda" class="cbt-btn' + (ewDefault.tipo === 'blanda' ? ' is-current' : '') + '">Tapa blanda</a>' +
-          '<a href="producto.html?id=' + book.id + '&tipo=dura" class="cbt-btn' + (ewDefault.tipo === 'dura' ? ' is-current' : '') + '">Tapa dura</a>' +
-        '</div>';
-    }
-    return (
-      '<article class="book-card' + (agotado ? ' is-out-of-stock' : '') + (comingSoon ? ' is-coming-soon' : '') +
-      '" data-category="' + book.category + '" data-needs="' + escapeHTML((book.needs || []).join(' ')) +
-      '" data-price="' + (comingSoon ? 0 : book.price) +
-      '" data-format="' + book.formatSlug + '" data-author="' + book.authorSlug + '" data-product-id="' + book.id +
-      '" data-subcategory="' + escapeHTML(subcatAttr) +
-      '" data-idioma="' + escapeHTML(book.idioma || 'Español') +
-      '" data-bible-version="' + escapeHTML(book.bibleVersion || '') +
-      '" data-bible-edition="' + escapeHTML(book.bibleEdition || '') +
-      '" data-bible-closure="' + escapeHTML(book.bibleClosure || '') +
-      '" data-bible-color="' + escapeHTML(book.bibleColor || '') +
-      '" data-bible-size="' + escapeHTML(book.bibleSize || '') + '">' +
-        '<a href="producto.html?id=' + book.id + '" class="book-cover book-cover--photo">' +
-          (book.badge ? '<span class="badge">' + escapeHTML(book.badge) + '</span>' : '') +
-          (bindingIcon ? '<span class="binding-tag binding-tag--' + book.formatSlug + '">' + bindingIcon + '<span>' + BINDING_LABEL[book.formatSlug] + '</span></span>' : '') +
-          stockBadgeHTML +
-          langTagHTML +
-          '<img src="' + toWebp(book.cover) + '" onerror="this.onerror=null;this.src=\'' + book.cover + '\'" alt="Portada de «' + escapeHTML(book.title) + '», de ' + escapeHTML(book.author) + '" width="400" height="600" loading="lazy" decoding="async">' +
-        '</a>' +
-        printToggleHTML +
-        '<button type="button" class="book-fav" data-fav-toggle data-id="' + book.id + '" aria-pressed="false" aria-label="Añadir a mi lista de deseos">' +
-          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>' +
-        '</button>' +
-        '<div class="book-info">' +
-          '<span class="book-category">' + escapeHTML(book.categoryLabel) + '</span>' +
-          '<h3 class="book-title"' + langAttr + '><a href="producto.html?id=' + book.id + '">' + escapeHTML(book.title) + '</a></h3>' +
-          '<p class="book-author">' + escapeHTML(book.author) + ' · ' + escapeHTML(book.format) + '</p>' +
-          '<div class="book-footer">' +
-            priceHTML +
-            addBtnHTML +
-          '</div>' +
-        '</div>' +
-      '</article>'
-    );
-  }
-
-  grid.innerHTML = window.BOOKS.map(bookCardHTML).join('');
-  if (window.Wishlist) window.Wishlist.refresh();
-  document.addEventListener('wishlist:change', function () { if (window.Wishlist) window.Wishlist.refresh(); });
-
-  // (Los datos estructurados de cada categoría/autor los escribe el servidor: functions/index.js → categoriaMeta.)
-
-  var cards = Array.prototype.slice.call(grid.querySelectorAll('.book-card'));
-
-  // Checkboxes "fijos" (categoría, precio, formato, autor) más los que
-  // shop.js va creando/destruyendo dinámicamente según la categoría activa
-  // (barra de subcategorías/edición + grupos extra de Biblias en el aside).
-  function allFilterInputs() {
-    return Array.prototype.slice.call(
-      document.querySelectorAll('#shopFilters input[type="checkbox"], #subcategoryBar input[type="checkbox"]')
-    );
-  }
-  // ---- Filtro "¿Qué busca tu alma hoy?" ----------------------------------
-  // Se pinta desde window.NEEDS (js/data/books-data.js) para no tener que
-  // mantener la misma lista en el HTML: si añades una necesidad allí,
-  // aparece aquí sola, con el número de libros que la cubren.
-  (function buildNeedFilter() {
-    var wrap = document.getElementById('needFilterGroup');
-    if (!wrap || !window.NEEDS) return;
-    var rows = window.NEEDS.map(function (need) {
-      var count = window.BOOKS.filter(function (b) {
-        return (b.needs || []).indexOf(need.slug) !== -1;
-      }).length;
-      if (!count) return '';
-      return '<label class="filter-check filter-check--need" title="' + escapeHTML(need.desc) + '">' +
-        '<input type="checkbox" name="need" value="' + need.slug + '">' +
-        '<span>' + escapeHTML(need.label) + ' <small class="filter-count">(' + count + ')</small></span>' +
-        '</label>';
-    }).join('');
-    if (!rows) return;
-    wrap.innerHTML = '<div class="filter-group filter-group--need">' +
-      '<h3>¿Qué busca tu alma hoy?</h3>' +
-      '<p class="filter-group-note">Elige el momento que estás viviendo y te mostramos los libros que acompañan en eso.</p>' +
-      rows + '</div>';
-  })();
-
-  // ---- Filtro «Idioma» -----------------------------------------------------
-  // Se pinta solo si el catálogo tiene libros en más de un idioma (hoy:
-  // español e inglés). Si añades uno en portugués, francés...: aparece solo.
-  function languagePairs(catSlug) {
-    var counts = {}, order = [];
-    window.BOOKS.forEach(function (b) {
-      if (catSlug && b.category !== catSlug) return;
-      var id = b.idioma || 'Español';
-      if (!counts[id]) { counts[id] = 0; order.push(id); }
-      counts[id]++;
-    });
-    var known = Object.keys(window.IDIOMA_LANG || {});
-    order.sort(function (a, b) {
-      var ia = known.indexOf(a), ib = known.indexOf(b);
-      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-    });
-    return order.map(function (id) { return [id, id, counts[id]]; });
-  }
-  var languageGroupEl = document.getElementById('languageFilterGroup');
-  (function buildLanguageFilter() {
-    if (!languageGroupEl) return;
-    var pairs = languagePairs(null);
-    if (pairs.length < 2) { languageGroupEl.innerHTML = ''; return; }
-    languageGroupEl.innerHTML = checkGroupHTML('Idioma', 'idioma', pairs);
-  })();
-
-  var checkboxes = allFilterInputs();
-  var subcategoryBarEl = document.getElementById('subcategoryBar');
-  var dynamicGroupsEl = document.getElementById('dynamicFilterGroups');
-  var sortSelect = document.getElementById('sortSelect');
-  var perPageSelect = document.getElementById('perPageSelect');
-  var resultsCount = document.getElementById('resultsCount');
-  var emptyResults = document.getElementById('emptyResults');
-  var activeFiltersWrap = document.getElementById('activeFilters');
-  var clearBtn = document.getElementById('filtersClear');
-  var filterToggle = document.getElementById('filterToggle');
-  var filters = document.getElementById('shopFilters');
-  var applyMobileBtn = document.getElementById('filtersApplyMobile');
-  var shopTitle = document.querySelector('[data-shop-title]');
-  var breadcrumbCurrent = document.querySelector('[data-breadcrumb-current]');
-  var searchInput = document.querySelector('.search-form input[name="q"]');
-  var paginationNav = document.getElementById('pagination');
-
-  var currentPage = 1;
-  var soloNovedades = false; // ?cat=novedades: solo los libros de window.NOVEDADES_IDS
-
-  function readStoredPageSize() {
-    try {
-      var stored = parseInt(localStorage.getItem(PER_PAGE_STORAGE_KEY), 10);
-      if ([10, 20, 40, 60, 80, 100].indexOf(stored) !== -1) return stored;
-    } catch (e) {}
-    return DEFAULT_PAGE_SIZE;
-  }
-
-  if (perPageSelect) {
-    perPageSelect.value = String(readStoredPageSize());
-  }
-
-  function pageSize() {
-    return perPageSelect ? parseInt(perPageSelect.value, 10) || DEFAULT_PAGE_SIZE : DEFAULT_PAGE_SIZE;
-  }
-
-  function groupedChecks() {
-    var groups = {};
-    allFilterInputs().forEach(function (cb) {
-      if (!cb.checked) return;
-      groups[cb.name] = groups[cb.name] || [];
-      groups[cb.name].push(cb.value);
-    });
-    return groups;
-  }
-
-  // ---- Filtros dinámicos según la categoría activa -----------------------
-  // "Tema" (subcategoría) para Elena G. White; "Edición" como botones
-  // rápidos + "Versión", "Cierre" y "Color" en el aside para Biblias.
-  function countInCategory(field, value, catSlug) {
-    return window.BOOKS.filter(function (b) {
-      if (b.category !== catSlug) return false;
-      return Array.isArray(b[field]) ? b[field].indexOf(value) !== -1 : b[field] === value;
-    }).length;
-  }
-
-  function presentPairs(labels, field, catSlug) {
-    return Object.keys(labels || {})
-      .map(function (key) { return [key, labels[key], countInCategory(field, key, catSlug)]; })
-      .filter(function (p) { return p[2] > 0; });
-  }
-
-  function pillsHTML(name, pairs) {
-    return pairs.map(function (p) {
-      return '<label class="subcategory-pill"><input type="checkbox" name="' + name + '" value="' + p[0] + '">' +
-        '<span>' + escapeHTML(p[1]) + ' <small>(' + p[2] + ')</small></span></label>';
-    }).join('');
-  }
-
-  function checkGroupHTML(title, name, pairs) {
-    if (!pairs.length) return '';
-    var html = '<div class="filter-group"><h3>' + escapeHTML(title) + '</h3>';
-    pairs.forEach(function (p) {
-      html += '<label class="filter-check"><input type="checkbox" name="' + name + '" value="' + p[0] + '">' +
-        '<span>' + escapeHTML(p[1]) + ' <small class="filter-count">(' + p[2] + ')</small></span></label>';
-    });
-    html += '</div>';
-    return html;
-  }
-
-  var lastDynamicCategory; // undefined al inicio para forzar la primera construcción
-
-  function ensureDynamicFilters(catSlug) {
-    if (catSlug === lastDynamicCategory) return;
-    lastDynamicCategory = catSlug;
-
-    var barHTML = '';
-    var groupsHTML = '';
-
-    if (catSlug === 'elena-white') {
-      var subPairs = presentPairs(window.SUBCATEGORY_LABELS, 'subcategory', catSlug);
-      barHTML = pillsHTML('subcategory', subPairs);
-    } else if (catSlug === 'otros-idiomas') {
-      // Primero el idioma (Inglés, Portugués...) y debajo el tema del libro.
-      var langPairs = languagePairs('otros-idiomas');
-      var topicPairs = presentPairs(window.SUBCATEGORY_LABELS, 'subcategory', catSlug);
-      barHTML = '<div class="subcategory-row" aria-label="Idioma">' + pillsHTML('idioma', langPairs) + '</div>' +
-        '<div class="subcategory-row" aria-label="Tema">' + pillsHTML('subcategory', topicPairs) + '</div>';
-    } else if (catSlug === 'biblias') {
-      var edPairs = presentPairs(window.BIBLE_EDITION_LABELS, 'bibleEdition', catSlug);
-      barHTML = pillsHTML('bibleEdition', edPairs);
-
-      var verPairs = presentPairs(window.BIBLE_VERSION_LABELS, 'bibleVersion', catSlug);
-      var closPairs = presentPairs(window.BIBLE_CLOSURE_LABELS, 'bibleClosure', catSlug);
-      var colorPairs = presentPairs(window.BIBLE_COLOR_LABELS, 'bibleColor', catSlug);
-      if (verPairs.length > 1) groupsHTML += checkGroupHTML('Versión', 'bibleVersion', verPairs);
-      if (closPairs.length > 1) groupsHTML += checkGroupHTML('Cierre', 'bibleClosure', closPairs);
-      groupsHTML += checkGroupHTML('Color de cubierta', 'bibleColor', colorPairs);
-    }
-
-    if (subcategoryBarEl) {
-      subcategoryBarEl.innerHTML = barHTML;
-      subcategoryBarEl.hidden = !barHTML;
-    }
-    if (dynamicGroupsEl) dynamicGroupsEl.innerHTML = groupsHTML;
-    if (languageGroupEl) {
-      var hideAside = catSlug === 'otros-idiomas'; // la barra de arriba ya ofrece el idioma
-      languageGroupEl.hidden = hideAside;
-      if (hideAside) Array.prototype.slice.call(languageGroupEl.querySelectorAll('input')).forEach(function (cb) { cb.checked = false; });
-    }
-
-    // Los checkboxes recién creados necesitan su propio listener de cambio.
-    [subcategoryBarEl, dynamicGroupsEl].forEach(function (wrap) {
-      if (!wrap) return;
-      Array.prototype.slice.call(wrap.querySelectorAll('input[type="checkbox"]')).forEach(function (cb) {
-        cb.addEventListener('change', function () { currentPage = 1; render(); });
-      });
-    });
-  }
-
-  function priceInRange(price, range) {
-    var parts = range.split('-').map(Number);
-    return price >= parts[0] && price <= parts[1];
-  }
-
-  // Texto de título + autor + categoría de una tarjeta, en minúsculas, para buscar por coincidencia simple.
-  function cardText(card) {
-    var titleEl = card.querySelector('.book-title');
-    var authorEl = card.querySelector('.book-author');
-    var catEl = card.querySelector('.book-category');
-    return [
-      titleEl ? titleEl.textContent : '',
-      authorEl ? authorEl.textContent : '',
-      catEl ? catEl.textContent : ''
-    ].join(' ').toLowerCase();
-  }
-
-  function getMatches() {
-    var groups = groupedChecks();
-    var query = (searchInput && searchInput.value ? searchInput.value : '').trim().toLowerCase();
-
-    return cards.filter(function (card) {
-      var cat = card.dataset.category;
-      var price = parseFloat(card.dataset.price);
-      var format = card.dataset.format;
-      var author = card.dataset.author;
-      var subcats = (card.dataset.subcategory || '').split(' ');
-      var cardNeeds = (card.dataset.needs || '').split(' ');
-
-      var matchCategory = !groups.category || groups.category.indexOf(cat) !== -1;
-      var matchPrice = !groups.price || groups.price.some(function (r) { return priceInRange(price, r); });
-      var matchFormat = !groups.format || groups.format.indexOf(format) !== -1;
-      var matchAuthor = !groups.author || groups.author.indexOf(author) !== -1;
-      var matchSubcategory = !groups.subcategory || groups.subcategory.some(function (s) { return subcats.indexOf(s) !== -1; });
-      var matchIdioma = !groups.idioma || groups.idioma.indexOf(card.dataset.idioma) !== -1;
-      var matchNeed = !groups.need || groups.need.some(function (n) { return cardNeeds.indexOf(n) !== -1; });
-      var matchBibleVersion = !groups.bibleVersion || groups.bibleVersion.indexOf(card.dataset.bibleVersion) !== -1;
-      var matchBibleEdition = !groups.bibleEdition || groups.bibleEdition.indexOf(card.dataset.bibleEdition) !== -1;
-      var matchBibleClosure = !groups.bibleClosure || groups.bibleClosure.indexOf(card.dataset.bibleClosure) !== -1;
-      var matchBibleColor = !groups.bibleColor || groups.bibleColor.indexOf(card.dataset.bibleColor) !== -1;
-      var matchQuery = !query || cardText(card).indexOf(query) !== -1;
-      var matchNovedades = !soloNovedades || (window.NOVEDADES_IDS || []).indexOf(card.dataset.productId) !== -1;
-
-      return matchCategory && matchPrice && matchFormat && matchAuthor && matchSubcategory && matchIdioma && matchNeed &&
-        matchBibleVersion && matchBibleEdition && matchBibleClosure && matchBibleColor && matchQuery && matchNovedades;
-    });
-  }
-
-  function sortMatches(matches) {
-    var value = sortSelect ? sortSelect.value : 'relevance';
-    if (value === 'relevance') return matches;
-    return matches.slice().sort(function (a, b) {
-      if (value === 'price-asc') return parseFloat(a.dataset.price) - parseFloat(b.dataset.price);
-      if (value === 'price-desc') return parseFloat(b.dataset.price) - parseFloat(a.dataset.price);
-      if (value === 'title-asc') {
-        var ta = a.querySelector('.book-title').textContent.trim();
-        var tb = b.querySelector('.book-title').textContent.trim();
-        return ta.localeCompare(tb, 'es');
-      }
-      return 0;
-    });
-  }
-
-  function renderActiveChips() {
-    if (!activeFiltersWrap) return;
-    activeFiltersWrap.innerHTML = '';
-    var any = false;
-    allFilterInputs().forEach(function (cb) {
-      if (!cb.checked) return;
-      any = true;
-      var label = cb.nextElementSibling.textContent.replace(/\s*\(\d+\)\s*$/, '');
-      var chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'filter-chip';
-      chip.innerHTML = escapeHTML(label) + ' <span aria-hidden="true">×</span>';
-      chip.addEventListener('click', function () {
-        cb.checked = false;
-        currentPage = 1;
-        render();
-      });
-      activeFiltersWrap.appendChild(chip);
-    });
-    activeFiltersWrap.hidden = !any;
-  }
-
-  function updateTitle(activeCategories, query, activeNeeds) {
-    if (!shopTitle) return;
-    var ledeEl = document.querySelector('[data-shop-lede]');
-    if (ledeEl) { ledeEl.textContent = ''; ledeEl.hidden = true; }
-    // Si el cliente ha entrado por "¿Qué busca tu alma hoy?", el título
-    // habla de eso y no de la categoría: es lo que ha pedido de verdad.
-    if (!query && activeNeeds && activeNeeds.length === 1 && window.NEED_BY_SLUG) {
-      var need = window.NEED_BY_SLUG[activeNeeds[0]];
-      if (need) {
-        shopTitle.textContent = need.label;
-        if (breadcrumbCurrent) breadcrumbCurrent.textContent = need.label;
-        if (ledeEl) { ledeEl.textContent = need.desc; ledeEl.hidden = false; }
-        return;
-      }
-    }
-    if (query) {
-      shopTitle.textContent = 'Resultados para «' + query + '»';
-      if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Búsqueda';
-    } else if (soloNovedades && !(activeCategories && activeCategories.length)) {
-      shopTitle.textContent = 'Novedades';
-      if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Novedades';
-      if (ledeEl) { ledeEl.textContent = 'Lo último que hemos incorporado a la librería.'; ledeEl.hidden = false; }
-    } else if (activeCategories && activeCategories.length === 1) {
-      var label = CATEGORY_LABELS[activeCategories[0]] || 'Catálogo';
-      shopTitle.textContent = label;
-      if (breadcrumbCurrent) breadcrumbCurrent.textContent = label;
-      if (activeCategories[0] === 'otros-idiomas' && ledeEl) {
-        ledeEl.textContent = 'Nuestros libros en otros idiomas. Elige tu idioma y el tema que buscas.';
-        ledeEl.hidden = false;
-      }
-    } else if (autoresActivos().length === 1 && !(activeCategories && activeCategories.length)) {
-      // Página de autor (categoria.html?autor=elena-g-white): «Libros de Elena G. White»
-      var autorLabel = 'Libros de ' + autoresActivos()[0];
-      shopTitle.textContent = autorLabel;
-      if (breadcrumbCurrent) breadcrumbCurrent.textContent = autorLabel.replace('Libros de ', '');
-    } else {
-      shopTitle.textContent = 'Todos los libros';
-      if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Catálogo';
-    }
-  }
-
-  // Nombres (tal como se ven en el filtro) de los autores marcados.
-  function autoresActivos() {
-    return allFilterInputs()
-      .filter(function (cb) { return cb.name === 'author' && cb.checked; })
-      .map(function (cb) { var s = cb.parentNode.querySelector('span'); return s ? s.textContent.replace(/\s*\(\d+\)\s*$/, '').trim() : cb.value; });
-  }
-
-  // ---- Paginación --------------------------------------------------------
-  function renderPagination(totalItems, totalPages) {
-    if (!paginationNav) return;
-    paginationNav.innerHTML = '';
-    if (totalPages <= 1) return;
-
-    function makeLink(label, page, opts) {
-      opts = opts || {};
-      var a = document.createElement('a');
-      a.href = '#';
-      a.className = 'page-link' + (opts.active ? ' is-active' : '') + (opts.disabled ? ' is-disabled' : '');
-      if (opts.disabled) a.setAttribute('aria-disabled', 'true');
-      if (opts.active) a.setAttribute('aria-current', 'page');
-      a.textContent = label;
-      if (!opts.disabled) {
-        a.addEventListener('click', function (e) {
-          e.preventDefault();
-          currentPage = page;
-          render();
-          var shopResults = document.querySelector('.shop-results');
-          if (shopResults) shopResults.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-      }
-      return a;
-    }
-
-    paginationNav.appendChild(makeLink('‹ Anterior', currentPage - 1, { disabled: currentPage === 1 }));
-
-    // Números de página: si son muchas, se muestran los extremos + un
-    // rango alrededor de la página actual, con "…" para el resto.
-    var pagesToShow = [];
-    var windowSize = 2;
-    for (var p = 1; p <= totalPages; p++) {
-      if (p === 1 || p === totalPages || (p >= currentPage - windowSize && p <= currentPage + windowSize)) {
-        pagesToShow.push(p);
-      }
-    }
-
-    var lastShown = 0;
-    pagesToShow.forEach(function (p) {
-      if (lastShown && p - lastShown > 1) {
-        var ellipsis = document.createElement('span');
-        ellipsis.className = 'page-link is-disabled';
-        ellipsis.textContent = '…';
-        paginationNav.appendChild(ellipsis);
-      }
-      paginationNav.appendChild(makeLink(String(p), p, { active: p === currentPage }));
-      lastShown = p;
-    });
-
-    paginationNav.appendChild(makeLink('Siguiente ›', currentPage + 1, { disabled: currentPage === totalPages }));
-  }
-
-  // ---- Render principal: filtra, ordena, pagina y pinta ------------------
-  function render() {
-    var groups = groupedChecks();
-    var singleCategory = (groups.category && groups.category.length === 1) ? groups.category[0] : null;
-    ensureDynamicFilters(singleCategory);
-    // Vuelve a leer el estado: si la categoría cambió, los checkboxes
-    // dinámicos son otros (o han desaparecido) y hay que reflejarlo.
-    groups = groupedChecks();
-    var query = (searchInput && searchInput.value ? searchInput.value : '').trim().toLowerCase();
-
-    var matches = getMatches();
-    matches = sortMatches(matches);
-
-    var size = pageSize();
-    var totalItems = matches.length;
-    var totalPages = Math.max(1, Math.ceil(totalItems / size));
-    if (currentPage > totalPages) currentPage = totalPages;
-    if (currentPage < 1) currentPage = 1;
-
-    var start = (currentPage - 1) * size;
-    var pageItems = matches.slice(start, start + size);
-    var pageIdSet = {};
-    pageItems.forEach(function (card) { pageIdSet[card.dataset.productId] = true; });
-
-    // Oculta todo, muestra solo lo de esta página, y las reordena en el
-    // DOM según el orden ya calculado (relevancia u orden elegido).
-    cards.forEach(function (card) { card.hidden = !pageIdSet[card.dataset.productId]; });
-    pageItems.forEach(function (card) { grid.appendChild(card); });
-
-    if (resultsCount) {
-      if (totalItems === 0) {
-        resultsCount.textContent = '0 resultados';
-      } else {
-        var desde = start + 1;
-        var hasta = Math.min(start + size, totalItems);
-        resultsCount.textContent = totalItems === 1
-          ? '1 resultado'
-          : (desde + '–' + hasta + ' de ' + totalItems + ' resultados');
-      }
-    }
-    if (emptyResults) emptyResults.hidden = totalItems !== 0;
-
-    renderActiveChips();
-    updateTitle(groups.category, query, groups.need);
-    renderPagination(totalItems, totalPages);
-
-    // Avisa al carrusel de portadas (js/pages/cover-carousel.js) de que hay
-    // tarjetas nuevas en pantalla; las ya preparadas se ignoran.
-    document.dispatchEvent(new CustomEvent('catalog:rendered'));
-  }
-
-  function clearAllFilters() {
-    allFilterInputs().forEach(function (cb) { cb.checked = false; });
-    if (searchInput) searchInput.value = '';
-    soloNovedades = false;
-    currentPage = 1;
-    render();
-  }
-
-  checkboxes.forEach(function (cb) { cb.addEventListener('change', function () { currentPage = 1; render(); }); });
-  if (sortSelect) sortSelect.addEventListener('change', function () { currentPage = 1; render(); });
-  if (searchInput) searchInput.addEventListener('input', function () { currentPage = 1; render(); });
-  if (clearBtn) clearBtn.addEventListener('click', clearAllFilters);
-  if (perPageSelect) {
-    perPageSelect.addEventListener('change', function () {
-      currentPage = 1;
-      try { localStorage.setItem(PER_PAGE_STORAGE_KEY, perPageSelect.value); } catch (e) {}
-      render();
-    });
-  }
-  var emptyResultsClearBtn = document.getElementById('emptyResultsClear');
-  if (emptyResultsClearBtn) emptyResultsClearBtn.addEventListener('click', clearAllFilters);
-
-  if (filterToggle && filters) {
-    filterToggle.addEventListener('click', function () {
-      var isOpen = filters.classList.toggle('is-open');
-      filterToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-      document.body.classList.toggle('no-scroll', isOpen);
-    });
-  }
-  if (applyMobileBtn && filters) {
-    applyMobileBtn.addEventListener('click', function () {
-      filters.classList.remove('is-open');
-      if (filterToggle) filterToggle.setAttribute('aria-expanded', 'false');
-      document.body.classList.remove('no-scroll');
-    });
-  }
-
-  // ---- Preselección desde la URL (?cat=biblias, ?q=texto) al llegar desde la Home o el buscador ----
-  var params = new URLSearchParams(window.location.search);
-  var catParam = params.get('cat');
-  var qParam = params.get('q');
-  var autorParam = params.get('autor'); // categoria.html?autor=elena-g-white
-  if (catParam === 'novedades') soloNovedades = true;
-  if (catParam) {
-    var match = checkboxes.filter(function (c) { return c.name === 'category' && c.value === catParam; })[0];
-    if (match) match.checked = true;
-  }
-  if (autorParam) {
-    var autorBox = checkboxes.filter(function (c) { return c.name === 'author' && c.value === autorParam; })[0];
-    if (autorBox) autorBox.checked = true;
-  }
-  if (qParam && searchInput) {
-    searchInput.value = qParam;
-  }
-  // Enlaces de la home: categoria.html?need=paz-interior
-  var needParam = params.get('need');
-  if (needParam) {
-    var needBox = allFilterInputs().filter(function (c) { return c.name === 'need' && c.value === needParam; })[0];
-    if (needBox) needBox.checked = true;
-  }
-
-  render();
-})();
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
+      <ul class="footer-links">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="personalizado.html">Pedidos personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
+      <ul class="footer-links">
+        <li><a href="seguimiento.html">Seguimiento</a></li>
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links">
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos y condiciones</a>
+      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
+    </div>
+  </div>
+</footer>
 ````
 
 ## File: scripts/comprobar-web.js
@@ -12537,492 +11876,6 @@ function recorrer(dir) {
 avisos.forEach((a) => console.log('⚠️  ' + a));
 if (errores.length) { errores.forEach((e) => console.error('✖ ' + e)); console.error('\n' + errores.length + ' problema(s). Corrígelos antes de desplegar.'); process.exit(1); }
 console.log('✔ Web comprobada: ' + htmls.length + ' páginas, sin enlaces rotos ni errores de sintaxis.');
-````
-
-## File: scripts/sitemap-fechas.json
-````json
-{
- "https://libreriatumayortesoro.com/asistente.html": {
-  "hash": "7d08c428b53e",
-  "fecha": "2026-11-22"
- },
- "https://libreriatumayortesoro.com/blog.html": {
-  "hash": "1a32d57196e4",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/como-elegir-tu-primera-biblia.html": {
-  "hash": "9f27bb909ad5",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/confeccion-manual.html": {
-  "hash": "83ef2fe06419",
-  "fecha": "2026-09-23"
- },
- "https://libreriatumayortesoro.com/consejo.html": {
-  "hash": "4094e2386aa1",
-  "fecha": "2026-11-22"
- },
- "https://libreriatumayortesoro.com/devoluciones.html": {
-  "hash": "8500b7717419",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/envios.html": {
-  "hash": "2ccef3f57c92",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/glosario.html": {
-  "hash": "8b333f56d4f1",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/": {
-  "hash": "b4d0cb89598d",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/nuestra-mision.html": {
-  "hash": "0433cbed21ca",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/nuestro-compromiso.html": {
-  "hash": "711486a05329",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/personalizado.html": {
-  "hash": "18fbef4af6e3",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/por-donde-empezar-elena-g-white.html": {
-  "hash": "fd792fcf32dd",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/preguntas-frecuentes.html": {
-  "hash": "15da2688f2c1",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/privacidad.html": {
-  "hash": "61bece688d9b",
-  "fecha": "2026-12-21"
- },
- "https://libreriatumayortesoro.com/que-es-el-camino-a-cristo.html": {
-  "hash": "7ead4917ea87",
-  "fecha": "2026-09-30"
- },
- "https://libreriatumayortesoro.com/que-es-el-conflicto-de-los-siglos.html": {
-  "hash": "dff4bbf7d2eb",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/que-es-el-deseado-de-todas-las-gentes.html": {
-  "hash": "f4007ae76e0e",
-  "fecha": "2026-09-30"
- },
- "https://libreriatumayortesoro.com/que-regalar-en-un-bautismo-cristiano.html": {
-  "hash": "1c3bd364f1a9",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/quien-fue-elena-g-white.html": {
-  "hash": "714acbd4f0a4",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/quienes-somos.html": {
-  "hash": "fd3d01c0ecde",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/recursos.html": {
-  "hash": "74bef891d1af",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/terminos.html": {
-  "hash": "e257032ffbde",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/trabaja-con-nosotros.html": {
-  "hash": "867da1a225ce",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/categoria.html": {
-  "hash": "76cb91300461",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/categoria.html?cat=biblias": {
-  "hash": "8adda26e7b8d",
-  "fecha": "2026-11-22"
- },
- "https://libreriatumayortesoro.com/categoria.html?cat=elena-white": {
-  "hash": "8795250eaa41",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/categoria.html?cat=doctrina": {
-  "hash": "29d6fc0a7ddd",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/categoria.html?cat=otros-idiomas": {
-  "hash": "f07db9995b52",
-  "fecha": "2026-11-22"
- },
- "https://libreriatumayortesoro.com/categoria.html?cat=novedades": {
-  "hash": "31bfccc59bce",
-  "fecha": "2026-11-22"
- },
- "https://libreriatumayortesoro.com/categoria.html?autor=elena-g-white": {
-  "hash": "8626e1d6c3f8",
-  "fecha": "2026-11-22"
- },
- "https://libreriatumayortesoro.com/categoria.html?autor=sociedades-biblicas-unidas": {
-  "hash": "aae347be24cd",
-  "fecha": "2026-11-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=coleccion-tesoros-de-vida": {
-  "hash": "8314d775c720",
-  "fecha": "2026-11-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=el-conflicto-de-los-siglos": {
-  "hash": "cf5012eb3c39",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=el-deseado-de-todas-las-gentes": {
-  "hash": "9c7d9bb4b7dd",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=historia-de-los-patriarcas-y-profetas": {
-  "hash": "46e10daeba89",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=profetas-y-reyes": {
-  "hash": "4a55e4f89e30",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=la-educacion": {
-  "hash": "031b6ce31732",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=la-pasion-del-amor": {
-  "hash": "f1e536260a48",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=cristo-nuestro-salvador": {
-  "hash": "8b4a8b446033",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=consejos-para-los-maestros": {
-  "hash": "fa264a8ac663",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=cristo-justicia-nuestra": {
-  "hash": "99ad0a1810a3",
-  "fecha": "2026-11-19"
- },
- "https://libreriatumayortesoro.com/producto.html?id=cristo-y-su-justicia": {
-  "hash": "bb343f0fc5ec",
-  "fecha": "2026-11-19"
- },
- "https://libreriatumayortesoro.com/producto.html?id=el-progreso-del-peregrino": {
-  "hash": "031d8065a1d2",
-  "fecha": "2026-11-19"
- },
- "https://libreriatumayortesoro.com/producto.html?id=el-tesoro-de-david": {
-  "hash": "138962618243",
-  "fecha": "2026-11-19"
- },
- "https://libreriatumayortesoro.com/producto.html?id=el-libro-de-los-martires": {
-  "hash": "2eafeed6c5bc",
-  "fecha": "2026-11-19"
- },
- "https://libreriatumayortesoro.com/producto.html?id=daniel-y-el-apocalipsis": {
-  "hash": "d5d72f7e2b97",
-  "fecha": "2026-11-19"
- },
- "https://libreriatumayortesoro.com/producto.html?id=imitacion-de-cristo": {
-  "hash": "20966da4db17",
-  "fecha": "2026-11-19"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-morning-and-evening-readings": {
-  "hash": "c31a246e1c71",
-  "fecha": "2026-11-19"
- },
- "https://libreriatumayortesoro.com/producto.html?id=los-hechos-de-los-apostoles": {
-  "hash": "4696be2777e5",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=palabras-de-vida-del-gran-maestro": {
-  "hash": "5515dc6767dd",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=primeros-escritos": {
-  "hash": "57ffbe153977",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-2": {
-  "hash": "5d7929abfbfa",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-3": {
-  "hash": "3648758d3b12",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-4": {
-  "hash": "bb5f2535c3a5",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-6": {
-  "hash": "6cf2a2e1583b",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-7": {
-  "hash": "377f36a55259",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-8": {
-  "hash": "2ef4b223b911",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-9": {
-  "hash": "ab659052d2d6",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-1": {
-  "hash": "608369292696",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-5": {
-  "hash": "246837bc8163",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=discurso-maestro-de-jesucristo": {
-  "hash": "f433b320c11f",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=el-camino-a-cristo": {
-  "hash": "193d8c13a4b0",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=el-ministerio-de-curacion": {
-  "hash": "7ac1487d2ee4",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=la-educacion-cristiana": {
-  "hash": "52355fb597a9",
-  "fecha": "2026-09-20"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-bilingue-rvr-nkjv-marron": {
-  "hash": "edd4741837ce",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-compacta-fucsia-floral-cierre": {
-  "hash": "7b66e159aae9",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-rosa-floreada": {
-  "hash": "cc35b6c7fba9",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-negro": {
-  "hash": "e21c2e06018f",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-negro-oro": {
-  "hash": "3530f1b9c3db",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-blanco-negro-floral": {
-  "hash": "dbfbbc4d5ff3",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-azul-oscuro-floral": {
-  "hash": "4043dfb923c4",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-azul-celeste-floral": {
-  "hash": "5c6bce0ab17c",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-rosa-floral": {
-  "hash": "57c066efc5d4",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-vino-tinto": {
-  "hash": "7a2b42f9bbc2",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-cafe": {
-  "hash": "87ffe2a51baa",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-verde-mariposas": {
-  "hash": "86b345b18440",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-negro": {
-  "hash": "56e68624f96e",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-marron": {
-  "hash": "8c6c1af6b2bc",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-beige": {
-  "hash": "e017eaea3e7b",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-amarillo-abejas-cierre": {
-  "hash": "18b227a6d95f",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-verde-olivo-cierre": {
-  "hash": "c27fa9ef10bf",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-marron-elegante-cierre": {
-  "hash": "72e461e4d45e",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-cafe-cierre": {
-  "hash": "5dd899ce4233",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-beige-floral-cierre": {
-  "hash": "8d60e68f1247",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-morado-flor-dorada-cierre": {
-  "hash": "e7939c4622f5",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-rosa-floral-cierre": {
-  "hash": "1d59ca4be2f1",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-negro-cierre": {
-  "hash": "f9b6a71d7b70",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-aguila-cierre": {
-  "hash": "330596c8b6fe",
-  "fecha": "2026-12-22"
- },
- "https://libreriatumayortesoro.com/producto.html?id=notas-biograficas-de-elena-g-de-white": {
-  "hash": "308d27bd95ac",
-  "fecha": "2026-09-29"
- },
- "https://libreriatumayortesoro.com/producto.html?id=obreros-evangelicos": {
-  "hash": "8de374d25072",
-  "fecha": "2026-09-29"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-steps-to-christ": {
-  "hash": "81f82d23f623",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-the-desire-of-ages": {
-  "hash": "7d71f4f4ddc0",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-patriarchs-and-prophets": {
-  "hash": "982b87a32fd8",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-prophets-and-kings": {
-  "hash": "9b34aba44563",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-the-acts-of-the-apostles": {
-  "hash": "52ca134742e8",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-christs-object-lessons": {
-  "hash": "891d19f24833",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-thoughts-from-the-mount-of-blessing": {
-  "hash": "8efab8cebdd2",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-the-story-of-jesus": {
-  "hash": "177ab8b4964a",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-early-writings": {
-  "hash": "142120c71cb5",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-life-sketches-of-ellen-g-white": {
-  "hash": "a499ef1ede0b",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-christian-experience-and-teachings-of-ellen-g-white": {
-  "hash": "201668799cb3",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-a-sketch-of-the-christian-experience-and-views": {
-  "hash": "d67adb0c39d3",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-spiritual-gifts-vol-2": {
-  "hash": "c45d352c7be8",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-an-appeal-to-mothers": {
-  "hash": "c88c6b08a07a",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-an-appeal-to-the-youth": {
-  "hash": "ba3e8e1ea1ba",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-christian-temperance-and-bible-hygiene": {
-  "hash": "fbced4daa445",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-christian-education": {
-  "hash": "a8215da5a392",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-education": {
-  "hash": "13de2bc5d532",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-counsels-to-parents-teachers-and-students": {
-  "hash": "b369842223c8",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-messages-to-young-people": {
-  "hash": "07c7879d20b9",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-manual-for-canvassers": {
-  "hash": "e5dc6dfe54b7",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-the-colporteur-evangelist": {
-  "hash": "3275d5268c02",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-historical-sketches-of-the-foreign-missions": {
-  "hash": "000070214257",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-the-sanctified-life": {
-  "hash": "d447b0e249ae",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-sketches-from-the-life-of-paul": {
-  "hash": "1e711e549632",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-the-spirit-of-prophecy-vol-1": {
-  "hash": "36bea96b11f0",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-the-spirit-of-prophecy-vol-2": {
-  "hash": "f7986a589c81",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-the-spirit-of-prophecy-vol-3": {
-  "hash": "da42769521d1",
-  "fecha": "2026-11-14"
- },
- "https://libreriatumayortesoro.com/producto.html?id=en-the-spirit-of-prophecy-vol-4": {
-  "hash": "cda90ea38f67",
-  "fecha": "2026-11-14"
- }
-}
 ````
 
 ## File: scripts/verificar-catalogo.js
@@ -13273,6 +12126,311 @@ Thumbs.db
 # Material de entrada de los scripts (se copia a img/ al ejecutarlos)
 libros-nuevos/
 portadas-clasicas/
+````
+
+## File: categoria-app.html
+````html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="js/core/cookies.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Catálogo — Librería tu mayor tesoro</title>
+<meta name="description" content="Explora el catálogo de Librería tu mayor tesoro: Biblias, obras de Elena G. White, salud y familia y profecía. Filtra por categoría, precio, formato y autor.">
+<link rel="canonical" href="https://libreriatumayortesoro.com/categoria.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Librería tu mayor tesoro">
+<meta property="og:title" content="Catálogo — Librería tu mayor tesoro">
+<meta property="og:description" content="Explora el catálogo de Librería tu mayor tesoro: Biblias, obras de Elena G. White, salud y familia y profecía. Filtra por categoría, precio, formato y autor.">
+<meta property="og:url" content="https://libreriatumayortesoro.com/categoria.html">
+<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Catálogo — Librería tu mayor tesoro">
+<meta name="twitter:description" content="Explora el catálogo de Librería tu mayor tesoro: Biblias, obras de Elena G. White, salud y familia y profecía. Filtra por categoría, precio, formato y autor.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#20304f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://libreriatumayortesoro.com/" },
+    { "@type": "ListItem", "position": 2, "name": "Catálogo", "item": "https://libreriatumayortesoro.com/categoria.html" }
+  ]
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<header class="site-header">
+  <div class="container header-top">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">L</span>
+      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+    </a>
+
+    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div class="header-actions">
+      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
+    <div class="container">
+      <ul class="category-list">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
+        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="personalizado.html">Personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
+        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<main id="main-content">
+  <div class="shop-page container">
+    <nav class="breadcrumb" aria-label="Ruta de navegación">
+      <a href="index.html">Inicio</a>
+      <span>/</span>
+      <span class="breadcrumb-current" data-breadcrumb-current>Catálogo</span>
+    </nav>
+
+    <div class="shop-head">
+      <div>
+        <span class="eyebrow">Catálogo</span>
+        <h1 class="section-title" data-shop-title>Todos los libros</h1>
+        <p class="shop-lede" data-shop-lede hidden></p>
+        <p class="shop-count" id="resultsCount">4 resultados</p>
+      </div>
+      <button class="btn btn--outline filter-toggle" id="filterToggle" type="button" aria-expanded="false" aria-controls="shopFilters">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="9" y2="18"/></svg>
+        Filtros
+      </button>
+    </div>
+
+    <div class="subcategory-bar" id="subcategoryBar" hidden></div>
+
+    <div class="shop-layout">
+      <aside class="shop-filters" id="shopFilters">
+        <div class="filters-head">
+          <h2>Filtros</h2>
+          <button class="filters-clear" id="filtersClear" type="button">Limpiar todo</button>
+        </div>
+
+        <!-- Filtro "¿Qué busca tu alma hoy?": lo pinta js/pages/shop.js a partir
+             de window.NEEDS (js/data/books-data.js). -->
+        <div id="needFilterGroup"></div>
+
+        <div class="filter-group">
+          <h3>Categoría</h3>
+          <label class="filter-check"><input type="checkbox" name="category" value="biblias"><span>Biblias</span></label>
+          <label class="filter-check"><input type="checkbox" name="category" value="elena-white"><span>Elena G. White</span></label>
+          <label class="filter-check"><input type="checkbox" name="category" value="salud"><span>Salud y familia</span></label>
+          <label class="filter-check"><input type="checkbox" name="category" value="profecia"><span>Profecía</span></label>
+          <label class="filter-check"><input type="checkbox" name="category" value="devocionales"><span>Devocionales</span></label>
+          <label class="filter-check"><input type="checkbox" name="category" value="vida-cristiana"><span>Vida cristiana</span></label>
+          <label class="filter-check"><input type="checkbox" name="category" value="infantil"><span>Infantil y juvenil</span></label>
+          <label class="filter-check"><input type="checkbox" name="category" value="doctrina"><span>Doctrina y creencias</span></label>
+          <label class="filter-check"><input type="checkbox" name="category" value="regalos"><span>Regalos y papelería</span></label>
+          <label class="filter-check"><input type="checkbox" name="category" value="otros-idiomas"><span>Otros idiomas</span></label>
+        </div>
+
+        <div class="filter-group">
+          <h3>Precio</h3>
+          <label class="filter-check"><input type="checkbox" name="price" value="0-10"><span>Menos de 10&nbsp;€</span></label>
+          <label class="filter-check"><input type="checkbox" name="price" value="10-25"><span>10&nbsp;€ – 25&nbsp;€</span></label>
+          <label class="filter-check"><input type="checkbox" name="price" value="25-50"><span>25&nbsp;€ – 50&nbsp;€</span></label>
+          <label class="filter-check"><input type="checkbox" name="price" value="50-999"><span>Más de 50&nbsp;€</span></label>
+        </div>
+
+        <div class="filter-group">
+          <h3>Formato</h3>
+          <label class="filter-check"><input type="checkbox" name="format" value="tapa-dura"><span>Tapa dura</span></label>
+          <label class="filter-check"><input type="checkbox" name="format" value="bolsillo"><span>Bolsillo</span></label>
+          <label class="filter-check"><input type="checkbox" name="format" value="rustica"><span>Rústica</span></label>
+        </div>
+
+        <div class="filter-group">
+          <h3>Autor</h3>
+          <label class="filter-check"><input type="checkbox" name="author" value="elena-g-white"><span>Elena G. White</span></label>
+          <label class="filter-check"><input type="checkbox" name="author" value="sociedades-biblicas-unidas"><span>Sociedades Bíblicas Unidas</span></label>
+          <label class="filter-check"><input type="checkbox" name="author" value="andrews-university"><span>Andrews University</span></label>
+          <label class="filter-check"><input type="checkbox" name="author" value="arthur-s-maxwell"><span>Arthur S. Maxwell</span></label>
+          <label class="filter-check"><input type="checkbox" name="author" value="varios-autores"><span>Varios autores</span></label>
+          <label class="filter-check"><input type="checkbox" name="author" value="iglesia-adventista-del-septimo-dia"><span>Iglesia Adventista del Séptimo Día</span></label>
+        </div>
+
+        <!-- Filtro «Idioma»: lo pinta js/pages/shop.js (solo si hay libros en más de un idioma). -->
+        <div id="languageFilterGroup"></div>
+
+        <div id="dynamicFilterGroups"></div>
+
+        <button class="btn btn--primary btn--block filters-apply-mobile" id="filtersApplyMobile" type="button">Ver resultados</button>
+      </aside>
+
+      <div class="shop-results">
+        <div class="shop-toolbar">
+          <div class="active-filters" id="activeFilters" hidden></div>
+          <div class="shop-sort">
+            <label for="perPageSelect">Ver</label>
+            <select id="perPageSelect">
+              <option value="10">10 por página</option>
+              <option value="20" selected>20 por página</option>
+              <option value="40">40 por página</option>
+              <option value="60">60 por página</option>
+              <option value="80">80 por página</option>
+              <option value="100">100 por página</option>
+            </select>
+          </div>
+          <div class="shop-sort">
+            <label for="sortSelect">Ordenar por</label>
+            <select id="sortSelect">
+              <option value="relevance">Relevancia</option>
+              <option value="price-asc">Precio: menor a mayor</option>
+              <option value="price-desc">Precio: mayor a menor</option>
+              <option value="title-asc">Título: A–Z</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="empty-results" id="emptyResults" hidden>
+          <p>Ahora mismo no tenemos ningún libro que coincida con esos filtros. Seguimos ampliando el catálogo poco a poco.</p>
+          <p class="empty-results-actions">
+            <button type="button" class="btn btn--outline btn--sm" id="emptyResultsClear">Quitar filtros</button>
+            <a href="mailto:libreriamayortesoro@gmail.com" class="btn btn--gold btn--sm">¿Buscas algo en concreto? Escríbenos</a>
+          </p>
+        </div>
+
+        <div class="book-grid" id="bookGrid">
+        <!-- shop.js rellena este grid con el catálogo de js/data/books-data.js -->
+        </div>  
+
+        <nav class="pagination" id="pagination" aria-label="Paginación">
+          <!-- shop.js genera aquí los enlaces de página según el nº de resultados y el "por página" elegido -->
+        </nav>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
+      <ul class="footer-links">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="personalizado.html">Pedidos personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
+      <ul class="footer-links">
+        <li><a href="seguimiento.html">Seguimiento</a></li>
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links">
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos y condiciones</a>
+      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/cart.js"></script>
+<script src="js/core/gift-options.js"></script>
+<script src="js/data/books-data.js"></script>
+<script src="js/data/ew-pricing.js"></script>
+<script src="js/core/wishlist.js"></script>
+<script src="js/pages/shop.js"></script>
+<script src="js/pages/cover-carousel.js"></script>
+<script src="js/core/search.js"></script>
+<script src="js/core/main.js"></script>
+</body>
+</html>
 ````
 
 ## File: google-merchant.xml
@@ -14689,251 +13847,6 @@ service firebase.storage {
 }
 ````
 
-## File: functions/pedidos-extra.js
-````javascript
-// Recordatorio de reseña y factura en PDF por correo.
-const { onCall, HttpsError } = require("firebase-functions/v2/https");
-const { onSchedule } = require("firebase-functions/v2/scheduler");
-const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
-const path = require("path");
-const ShippingRates = require("./shipping-rates");
-
-// Pega aquí tu enlace de reseñas de Google (Perfil de Empresa → «Pedir reseñas»).
-// Mientras esté vacío, los correos no mencionan Google.
-const RESENA_GOOGLE_URL = "";
-// Datos del emisor. Rellena la dirección: saldrá en la factura.
-const EMISOR = {
-  nombre: "Abel Martínez Barbu", comercial: "Librería tu mayor tesoro", nif: "21695846S",
-  direccion: "", // calle, número, CP y ciudad
-  email: "libreriamayortesoro@gmail.com",
-};
-const IVA_LIBROS = 4; // libros y su envío
-const IVA_EXTRAS = 21; // extras de regalo
-
-function parrafoGoogle() {
-  return RESENA_GOOGLE_URL
-    ? '<p>Si te apetece, tu opinión en Google también ayuda a que otras personas nos conozcan: <a href="' + RESENA_GOOGLE_URL + '">escribir reseña en Google</a>.</p>'
-    : "";
-}
-
-const boton = (url, texto) => '<p style="text-align:center;margin:26px 0"><a href="' + url + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">' + texto + "</a></p>";
-
-const eur = (n) => Number(n || 0).toFixed(2).replace(".", ",") + " €";
-
-function pdfFactura(p, numero, fecha) {
-  const PDFDocument = require("pdfkit");
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 0 });
-    const partes = [];
-    doc.on("data", (d) => partes.push(d));
-    doc.on("end", () => resolve(Buffer.concat(partes)));
-    doc.on("error", reject);
-    doc.registerFont("Normal", path.join(__dirname, "fonts", "DejaVuSans.ttf"));
-    doc.registerFont("Negrita", path.join(__dirname, "fonts", "DejaVuSans-Bold.ttf"));
-    const AZUL = "#12346b", CLARO = "#eaf3fd", ORO = "#d6a843", GRIS = "#66748c", TEXTO = "#1c2638";
-    const envio = p.envio || {};
-    const txt = (t, x, y, w, { f = "Normal", s = 9.5, c = TEXTO, a = "left" } = {}) =>
-      doc.font(f).fontSize(s).fillColor(c).text(String(t), x, y, { width: w, align: a });
-
-    try {
-      doc.image(path.join(__dirname, "factura-logo.png"), 45, 32, { fit: [140, 115] });
-    } catch (e) { console.error("Factura sin logo:", e.message); } // nunca bloquea la factura
-    txt("Factura", 300, 45, 250, { f: "Times-Bold", s: 32, c: AZUL, a: "right" });
-    txt("Factura simplificada " + numero + "\nFecha: " + fecha.toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" }) +
-      "\nPedido: " + p.numero + (p.metodoPago ? "\nPago: " + (p.metodoPago === "bizum" ? "Bizum" : "Tarjeta") : ""), 300, 88, 250, { a: "right" });
-    doc.rect(45, 160, 505, 2.5).fill(ORO);
-
-    txt("Emisor", 45, 178, 240, { f: "Times-Bold", s: 13, c: AZUL });
-    txt([EMISOR.comercial, EMISOR.nombre, "NIF " + EMISOR.nif, EMISOR.direccion, EMISOR.email].filter(Boolean).join("\n"), 45, 196, 240);
-    const finEmisor = doc.y;
-    txt("Cliente", 310, 178, 240, { f: "Times-Bold", s: 13, c: AZUL });
-    txt([envio.nombre || p.clienteNombre, envio.direccion, [envio.cp, envio.ciudad].filter(Boolean).join(" "), (ShippingRates.PAISES[envio.pais] || {}).nombre || envio.pais, p.clienteEmail].filter(Boolean).join("\n"), 310, 196, 240);
-    let y = Math.max(finEmisor, doc.y) + 22;
-
-    const COLS = [[53, 290, "left"], [350, 40, "right"], [395, 70, "right"], [470, 72, "right"]];
-    const fila = (v, yy, o = {}) => v.forEach((t, i) => txt(t, COLS[i][0], yy, COLS[i][1], { ...o, a: COLS[i][2] }));
-    const cabecera = () => {
-      doc.rect(45, y, 505, 22).fill(AZUL);
-      fila(["Concepto", "Cant.", "Precio", "Importe"], y + 7, { f: "Negrita", c: "#ffffff" });
-      y += 22;
-    };
-    const hueco = (alto) => {
-      if (y + alto <= 770) return false;
-      doc.addPage(); y = 45; return true;
-    };
-    cabecera();
-
-    const lineas = (p.items || []).map((it) => ({ ...it, importe: it.precio * it.cantidad, iva: it.esExtra ? IVA_EXTRAS : IVA_LIBROS }));
-    const mixto = new Set(lineas.map((l) => l.iva)).size > 1;
-    lineas.forEach((l, i) => {
-      // El tipo de cada línea solo se indica si la factura mezcla dos tipos.
-      const det = [l.formato, mixto ? "IVA " + l.iva + " %" : ""].filter(Boolean).join(" · ");
-      const h1 = doc.font("Normal").fontSize(9.5).heightOfString(String(l.titulo || ""), { width: 290 });
-      const h2 = det ? doc.fontSize(8.5).heightOfString(det, { width: 290 }) : 0;
-      const alto = h1 + h2 + 14;
-      if (hueco(alto)) cabecera();
-      if (i % 2) doc.rect(45, y, 505, alto).fill(CLARO);
-      fila([l.titulo || "", l.cantidad, eur(l.precio), eur(l.importe)], y + 7);
-      if (det) txt(det, 53, y + 7 + h1, 290, { s: 8.5, c: GRIS });
-      y += alto;
-      doc.rect(45, y, 505, 0.5).fill("#dbe4f1");
-    });
-
-    // Importes en céntimos; el desglose de IVA siempre suma exactamente el total cobrado.
-    const descuento = (p.descuento || 0) + (p.descuentoCantidad || 0);
-    const bruto = lineas.reduce((a, l) => a + l.importe, 0);
-    const porTipo = {};
-    lineas.forEach((l) => {
-      porTipo[l.iva] = (porTipo[l.iva] || 0) + Math.round((l.importe - (bruto ? descuento * l.importe / bruto : 0)) * 100);
-    });
-    if (p.gastosEnvio) porTipo[IVA_LIBROS] = (porTipo[IVA_LIBROS] || 0) + Math.round(p.gastosEnvio * 100);
-    const tipos = Object.keys(porTipo);
-    const resto = Math.round(p.total * 100) - tipos.reduce((a, t) => a + porTipo[t], 0);
-    if (tipos.length) porTipo[tipos[0]] += resto;
-
-    hueco(130); y += 18;
-    let yt = y;
-    const total = (a, b) => { txt(a, 350, yt, 100); txt(b, 450, yt, 92, { a: "right" }); yt += 17; };
-    total("Subtotal", eur(bruto));
-    if (descuento) total("Descuento", "-" + eur(descuento));
-    total("Envío", p.gastosEnvio ? eur(p.gastosEnvio) : "Gratis");
-    doc.rect(342, yt + 2, 208, 32).fill(AZUL);
-    doc.rect(342, yt + 34, 208, 2.5).fill(ORO);
-    txt("Total", 350, yt + 11, 90, { f: "Times-Bold", s: 16, c: "#ffffff" });
-    txt(eur(p.total), 420, yt + 11, 122, { f: "Times-Bold", s: 16, c: "#ffffff", a: "right" });
-
-    // IVA: con un solo tipo basta indicarlo; con dos, la ley pide la base de cada uno.
-    const notaIva = tipos.length > 1
-      ? "IVA incluido\n" + tipos.map((t) => t + " % sobre una base de " + eur(Math.round(porTipo[t] / (1 + t / 100)) / 100)).join("\n")
-      : "IVA incluido (" + (tipos[0] || IVA_LIBROS) + " %)";
-    txt(notaIva, 45, y, 280, { s: 9, c: GRIS });
-
-    txt("Gracias por tu compra.\nlibreriatumayortesoro.com", 45, 790, 505, { s: 9, c: GRIS, a: "center" });
-    doc.end();
-  });
-}
-
-function crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_URL, GMAIL_USER, GMAIL_APP_PASSWORD, OPCIONES_LLAMADA }) {
-  const secrets = [GMAIL_USER, GMAIL_APP_PASSWORD];
-  const remitente = () => '"Librería tu mayor tesoro" <' + GMAIL_USER.value().trim() + ">";
-  const hola = (p) => "<p>Hola" + (p.clienteNombre ? ", " + escapeHtml(p.clienteNombre) : "") + ":</p>";
-
-  // Asigna el número de factura (correlativo por año) y, si se va a enviar,
-  // "reserva" el envío para que nunca salgan dos correos a la vez. Devuelve
-  // null si no toca hacer nada.
-  async function prepararFactura(ref, paraEnviar) {
-    return db.runTransaction(async (tx) => {
-      const p = (await tx.get(ref)).data();
-      if (!p) return null;
-      if (paraEnviar) {
-        if (!p.pagado || p.reembolsado || p.facturaEnviadaEn) return null;
-        if (p.facturaReclamadaEn && Date.now() - p.facturaReclamadaEn.toMillis() < 10 * 60 * 1000) return null;
-      }
-      const cambios = paraEnviar ? { facturaReclamadaEn: new Date() } : {};
-      let numero = p.facturaNumero;
-      let fecha = p.facturaFecha ? p.facturaFecha.toDate() : null;
-      if (!numero) {
-        if (!p.pagado) return null;
-        fecha = new Date();
-        const anio = fecha.toLocaleDateString("en-CA", { timeZone: "Europe/Madrid" }).slice(0, 4);
-        const cont = db.collection("contadores").doc("facturas-" + anio);
-        const n = (((await tx.get(cont)).data() || {}).ultimo || 0) + 1;
-        numero = "F" + anio + "-" + String(n).padStart(4, "0");
-        tx.set(cont, { ultimo: n });
-        Object.assign(cambios, { facturaNumero: numero, facturaFecha: fecha });
-      }
-      if (Object.keys(cambios).length) tx.update(ref, cambios);
-      return { pedido: p, numero, fecha: fecha || new Date() };
-    });
-  }
-
-  async function enviarFactura(ref) {
-    const datos = await prepararFactura(ref, true);
-    if (!datos) return;
-    const { pedido: p, numero, fecha } = datos;
-    try {
-      const pdf = await pdfFactura(p, numero, fecha);
-      await crearTransporterGmail().sendMail({
-        from: remitente(),
-        // Sin correo del cliente, la factura llega igualmente a la tienda.
-        to: p.clienteEmail || EMISOR.email,
-        bcc: p.clienteEmail ? EMISOR.email : undefined,
-        subject: "Factura " + numero + " de tu pedido " + p.numero,
-        html: hola(p) + "<p>Te adjuntamos la factura de tu pedido <strong>" + escapeHtml(p.numero) + "</strong>. Gracias por confiar en nosotros.</p>" + boton(SITE_URL + "/cuenta.html#pedidos", "Ver mi pedido"),
-        attachments: [{ filename: "Factura-" + numero + ".pdf", content: pdf }],
-      });
-    } catch (e) {
-      await ref.update({ facturaReclamadaEn: FieldValue.delete() }).catch(() => {});
-      throw e;
-    }
-    await ref.update({ facturaEnviadaEn: FieldValue.serverTimestamp() });
-  }
-
-  const facturaAlPagar = onDocumentUpdated({ document: "pedidos/{pedidoId}", secrets }, async (event) => {
-    if (!event.data.after.data().pagado || event.data.before.data().pagado) return;
-    await enviarFactura(event.data.after.ref);
-  });
-
-  // Red de seguridad: si el envío falló (Gmail caído, error puntual...), se
-  // reintenta cada 30 minutos con los pedidos pagados en los últimos 7 días.
-  const reintentarFacturas = onSchedule({ schedule: "every 30 minutes", timeZone: "Europe/Madrid", secrets }, async () => {
-    const desde = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    for (const campo of ["pagoConfirmadoEn", "confirmadoPorAdminEn"]) { // tarjeta y Bizum
-      const snap = await db.collection("pedidos").where(campo, ">=", desde).get();
-      for (const d of snap.docs) {
-        const p = d.data();
-        if (!p.pagado || p.facturaEnviadaEn) continue;
-        try {
-          await enviarFactura(d.ref);
-        } catch (e) { console.error("reintentarFacturas", p.numero, e); }
-      }
-    }
-  });
-
-  // Un solo recordatorio, a los 5 días de la entrega, si no ha opinado.
-  const recordatorioResena = onSchedule({ schedule: "every day 11:00", timeZone: "Europe/Madrid", secrets }, async () => {
-    const dia = 24 * 60 * 60 * 1000;
-    const snap = await db.collection("pedidos")
-      .where("avisoEntregadoEn", ">=", new Date(Date.now() - 20 * dia))
-      .where("avisoEntregadoEn", "<=", new Date(Date.now() - 5 * dia)).get();
-    const transporter = crearTransporterGmail();
-    for (const d of snap.docs) {
-      const p = d.data();
-      if (p.estado !== "entregado" || p.recordatorioResenaEn || !p.clienteEmail) continue;
-      const opinadas = await db.collection("resenas").where("uid", "==", p.uid).limit(1).get();
-      if (!opinadas.empty) continue;
-      try {
-        await transporter.sendMail({
-          from: remitente(), to: p.clienteEmail,
-          subject: "¿Qué tal tu pedido " + p.numero + "?",
-          html: hola(p) + "<p>Hace unos días recibiste tu pedido. Cuando tengas un momento, nos gustaría saber qué te ha parecido. Se tarda un minuto y ayuda mucho a otros lectores.</p>" +
-            boton(SITE_URL + "/cuenta.html#pedidos", "Dejar mi opinión en la web") + parrafoGoogle() +
-            "<p>Si hubo algún problema, responde a este correo y lo resolvemos.</p>",
-        });
-        await d.ref.update({ recordatorioResenaEn: FieldValue.serverTimestamp() });
-      } catch (e) { console.error("recordatorioResena", p.numero, e); }
-    }
-  });
-  // El cliente (o el admin) descarga su factura desde la web.
-  const descargarFactura = onCall(OPCIONES_LLAMADA, async (request) => {
-    const uid = request.auth && request.auth.uid;
-    const id = request.data && request.data.pedidoId;
-    if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión para descargar la factura.");
-    if (!id || typeof id !== "string") throw new HttpsError("invalid-argument", "Falta el pedido.");
-    const p = (await db.collection("pedidos").doc(id).get()).data();
-    const admin = ["EPkK3ItKBRhA5bNeqs9PKbM0svB3", "RnQM0DI9orPiC66aB1ScrtyBYtA2"].includes(uid);
-    if (!p || (p.uid !== uid && !admin)) throw new HttpsError("not-found", "Ese pedido no existe.");
-    const datos = await prepararFactura(db.collection("pedidos").doc(id), false);
-    if (!datos) throw new HttpsError("failed-precondition", "La factura estará disponible cuando se confirme el pago.");
-    const pdf = await pdfFactura(datos.pedido, datos.numero, datos.fecha);
-    return { nombre: "Factura-" + datos.numero + ".pdf", pdf: pdf.toString("base64") };
-  });
-  return { facturaAlPagar, reintentarFacturas, recordatorioResena, descargarFactura };
-}
-
-module.exports = { parrafoGoogle, crearExports, pdfFactura };
-````
-
 ## File: js/admin/admin.js
 ````javascript
 // ==========================================================================
@@ -15280,6 +14193,1483 @@ module.exports = { parrafoGoogle, crearExports, pdfFactura };
     }
   });
 })();
+````
+
+## File: js/pages/shop.js
+````javascript
+// ==========================================================================
+// Página de listado/categoría: pinta el catálogo desde window.BOOKS y
+// aplica filtros, orden, chips activos, buscador y PAGINACIÓN sobre TODO
+// el catálogo. Solo se ejecuta si existe el grid de resultados (#bookGrid).
+// ==========================================================================
+(function () {
+  var grid = document.getElementById('bookGrid');
+  if (!grid || !window.BOOKS) return;
+
+  var CATEGORY_LABELS = {
+    biblias: 'Biblias',
+    'elena-white': 'Elena G. White',
+    salud: 'Salud y familia',
+    profecia: 'Profecía',
+    devocionales: 'Devocionales',
+    'vida-cristiana': 'Vida cristiana',
+    infantil: 'Infantil y juvenil',
+    doctrina: 'Doctrina y creencias',
+    regalos: 'Regalos y papelería',
+    'otros-idiomas': 'Otros idiomas'
+  };
+
+  var PER_PAGE_STORAGE_KEY = 'fundamento_per_page';
+  var DEFAULT_PAGE_SIZE = 20;
+
+  function fmtPrice(n) {
+    return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  var BINDING_ICON = {
+    'tapa-dura': '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h13a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3V4z"/><path d="M4 4v13a3 3 0 0 0 3 3h13"/><line x1="8" y1="8" x2="15" y2="8"/></svg>',
+    rustica: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5S5 4 12 6c7-2 10-0.5 10-0.5v13S19 17 12 19c-7-2-10-0.5-10-0.5z"/><line x1="12" y1="6" x2="12" y2="19"/></svg>'
+  };
+  var BINDING_LABEL = { 'tapa-dura': 'Tapa dura', rustica: 'Tapa blanda' };
+
+  function bookCardHTML(book) {
+    var bindingIcon = BINDING_ICON[book.formatSlug];
+    // Libros anunciados pero todavía sin precio ("comingSoon" en el
+    // catálogo): se ven igual, con su portada, pero sin importe y sin
+    // botón de compra — solo el aviso de que llegan muy pronto.
+    var comingSoon = window.isComingSoon ? window.isComingSoon(book) : false;
+    var subcatAttr = Array.isArray(book.subcategory) ? book.subcategory.join(' ') : '';
+    var lang = window.idiomaToLang ? window.idiomaToLang(book.idioma) : 'es';
+    var langAttr = lang !== 'es' ? ' lang="' + lang + '"' : '';
+    // Sello de idioma (EN, PT...) sobre la portada de los libros que no están en español.
+    var langTagHTML = lang !== 'es'
+      ? '<span class="lang-tag" title="Edición en ' + escapeHTML((book.idioma || '').toLowerCase()) + '">' + lang.toUpperCase() + '</span>'
+      : '';
+    var stock = window.stockInfo ? window.stockInfo(book) : null;
+    var agotado = !!(stock && stock.estado === 'agotado');
+    var stockBadgeHTML = stock && stock.texto
+      ? '<span class="stock-badge stock-badge--' + stock.estado + '">' + escapeHTML(stock.texto) + '</span>'
+      : '';
+    var consultarHTML = '<a class="btn btn--outline btn--sm" href="consultar.html?id=' + encodeURIComponent(book.id) + '">Consultar</a>';
+    var addBtnHTML = comingSoon
+      ? (book.avisame ? consultarHTML : '<button class="btn btn--outline btn--sm" disabled>Próximamente</button>')
+      : (agotado ? consultarHTML : '<button class="btn btn--primary btn--sm">Añadir</button>');
+    var priceHTML = comingSoon
+      ? (book.avisame
+        ? '<span class="book-price book-price--soon">Consultar<small>Te indicamos dónde conseguirlo</small></span>'
+        : '<span class="book-price book-price--soon">Próximamente<small>Precio por confirmar</small></span>')
+      : '<span class="book-price">' + fmtPrice(book.price) + '&nbsp;€<small>' + escapeHTML(book.priceNote) + '</small></span>';
+    // Colección Elena G. White con tabla de precios de impresión: antes de
+    // entrar a la ficha, dejamos claro que el libro existe en tapa blanda
+    // Y en tapa dura, con un botón para cada una justo debajo de la
+    // portada. Al pulsar, la ficha se abre ya con esa tapa seleccionada
+    // (el resto de opciones —tamaño, papel, acabado— se eligen dentro).
+    var printToggleHTML = '';
+    if (!comingSoon && window.hasEWPrintOptions && window.hasEWPrintOptions(book.id)) {
+      var ewDefault = window.EW_BOOK_DEFAULTS[book.id];
+      printToggleHTML =
+        '<div class="card-binding-toggle" role="group" aria-label="Disponible en tapa blanda y tapa dura">' +
+          '<a href="producto.html?id=' + book.id + '&tipo=blanda" class="cbt-btn' + (ewDefault.tipo === 'blanda' ? ' is-current' : '') + '">Tapa blanda</a>' +
+          '<a href="producto.html?id=' + book.id + '&tipo=dura" class="cbt-btn' + (ewDefault.tipo === 'dura' ? ' is-current' : '') + '">Tapa dura</a>' +
+        '</div>';
+    }
+    return (
+      '<article class="book-card' + (agotado ? ' is-out-of-stock' : '') + (comingSoon ? ' is-coming-soon' : '') +
+      '" data-category="' + book.category + '" data-needs="' + escapeHTML((book.needs || []).join(' ')) +
+      '" data-price="' + (comingSoon ? 0 : book.price) +
+      '" data-format="' + book.formatSlug + '" data-author="' + book.authorSlug + '" data-product-id="' + book.id +
+      '" data-subcategory="' + escapeHTML(subcatAttr) +
+      '" data-idioma="' + escapeHTML(book.idioma || 'Español') +
+      '" data-bible-version="' + escapeHTML(book.bibleVersion || '') +
+      '" data-bible-edition="' + escapeHTML(book.bibleEdition || '') +
+      '" data-bible-closure="' + escapeHTML(book.bibleClosure || '') +
+      '" data-bible-color="' + escapeHTML(book.bibleColor || '') +
+      '" data-bible-size="' + escapeHTML(book.bibleSize || '') + '">' +
+        '<a href="producto.html?id=' + book.id + '" class="book-cover book-cover--photo">' +
+          (book.badge ? '<span class="badge">' + escapeHTML(book.badge) + '</span>' : '') +
+          (bindingIcon ? '<span class="binding-tag binding-tag--' + book.formatSlug + '">' + bindingIcon + '<span>' + BINDING_LABEL[book.formatSlug] + '</span></span>' : '') +
+          stockBadgeHTML +
+          langTagHTML +
+          '<img src="' + toWebp(book.cover) + '" onerror="this.onerror=null;this.src=\'' + book.cover + '\'" alt="Portada de «' + escapeHTML(book.title) + '», de ' + escapeHTML(book.author) + '" width="400" height="600" loading="lazy" decoding="async">' +
+        '</a>' +
+        printToggleHTML +
+        '<button type="button" class="book-fav" data-fav-toggle data-id="' + book.id + '" aria-pressed="false" aria-label="Añadir a mi lista de deseos">' +
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>' +
+        '</button>' +
+        '<div class="book-info">' +
+          '<span class="book-category">' + escapeHTML(book.categoryLabel) + '</span>' +
+          '<h3 class="book-title"' + langAttr + '><a href="producto.html?id=' + book.id + '">' + escapeHTML(book.title) + '</a></h3>' +
+          '<p class="book-author">' + escapeHTML(book.author) + ' · ' + escapeHTML(book.format) + '</p>' +
+          '<div class="book-footer">' +
+            priceHTML +
+            addBtnHTML +
+          '</div>' +
+        '</div>' +
+      '</article>'
+    );
+  }
+
+  grid.innerHTML = window.BOOKS.map(bookCardHTML).join('');
+  if (window.Wishlist) window.Wishlist.refresh();
+  document.addEventListener('wishlist:change', function () { if (window.Wishlist) window.Wishlist.refresh(); });
+
+  // (Los datos estructurados de cada categoría/autor los escribe el servidor: functions/index.js → categoriaMeta.)
+
+  var cards = Array.prototype.slice.call(grid.querySelectorAll('.book-card'));
+
+  // Checkboxes "fijos" (categoría, precio, formato, autor) más los que
+  // shop.js va creando/destruyendo dinámicamente según la categoría activa
+  // (barra de subcategorías/edición + grupos extra de Biblias en el aside).
+  function allFilterInputs() {
+    return Array.prototype.slice.call(
+      document.querySelectorAll('#shopFilters input[type="checkbox"], #subcategoryBar input[type="checkbox"]')
+    );
+  }
+  // ---- Filtro "¿Qué busca tu alma hoy?" ----------------------------------
+  // Se pinta desde window.NEEDS (js/data/books-data.js) para no tener que
+  // mantener la misma lista en el HTML: si añades una necesidad allí,
+  // aparece aquí sola, con el número de libros que la cubren.
+  (function buildNeedFilter() {
+    var wrap = document.getElementById('needFilterGroup');
+    if (!wrap || !window.NEEDS) return;
+    var rows = window.NEEDS.map(function (need) {
+      var count = window.BOOKS.filter(function (b) {
+        return (b.needs || []).indexOf(need.slug) !== -1;
+      }).length;
+      if (!count) return '';
+      return '<label class="filter-check filter-check--need" title="' + escapeHTML(need.desc) + '">' +
+        '<input type="checkbox" name="need" value="' + need.slug + '">' +
+        '<span>' + escapeHTML(need.label) + ' <small class="filter-count">(' + count + ')</small></span>' +
+        '</label>';
+    }).join('');
+    if (!rows) return;
+    wrap.innerHTML = '<div class="filter-group filter-group--need">' +
+      '<h3>¿Qué busca tu alma hoy?</h3>' +
+      '<p class="filter-group-note">Elige el momento que estás viviendo y te mostramos los libros que acompañan en eso.</p>' +
+      rows + '</div>';
+  })();
+
+  // ---- Filtro «Idioma» -----------------------------------------------------
+  // Se pinta solo si el catálogo tiene libros en más de un idioma (hoy:
+  // español e inglés). Si añades uno en portugués, francés...: aparece solo.
+  function languagePairs(catSlug) {
+    var counts = {}, order = [];
+    window.BOOKS.forEach(function (b) {
+      if (catSlug && b.category !== catSlug) return;
+      var id = b.idioma || 'Español';
+      if (!counts[id]) { counts[id] = 0; order.push(id); }
+      counts[id]++;
+    });
+    var known = Object.keys(window.IDIOMA_LANG || {});
+    order.sort(function (a, b) {
+      var ia = known.indexOf(a), ib = known.indexOf(b);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+    return order.map(function (id) { return [id, id, counts[id]]; });
+  }
+  var languageGroupEl = document.getElementById('languageFilterGroup');
+  (function buildLanguageFilter() {
+    if (!languageGroupEl) return;
+    var pairs = languagePairs(null);
+    if (pairs.length < 2) { languageGroupEl.innerHTML = ''; return; }
+    languageGroupEl.innerHTML = checkGroupHTML('Idioma', 'idioma', pairs);
+  })();
+
+  var checkboxes = allFilterInputs();
+  var subcategoryBarEl = document.getElementById('subcategoryBar');
+  var dynamicGroupsEl = document.getElementById('dynamicFilterGroups');
+  var sortSelect = document.getElementById('sortSelect');
+  var perPageSelect = document.getElementById('perPageSelect');
+  var resultsCount = document.getElementById('resultsCount');
+  var emptyResults = document.getElementById('emptyResults');
+  var activeFiltersWrap = document.getElementById('activeFilters');
+  var clearBtn = document.getElementById('filtersClear');
+  var filterToggle = document.getElementById('filterToggle');
+  var filters = document.getElementById('shopFilters');
+  var applyMobileBtn = document.getElementById('filtersApplyMobile');
+  var shopTitle = document.querySelector('[data-shop-title]');
+  var breadcrumbCurrent = document.querySelector('[data-breadcrumb-current]');
+  var searchInput = document.querySelector('.search-form input[name="q"]');
+  var paginationNav = document.getElementById('pagination');
+
+  var currentPage = 1;
+  var soloNovedades = false; // ?cat=novedades: solo los libros de window.NOVEDADES_IDS
+
+  function readStoredPageSize() {
+    try {
+      var stored = parseInt(localStorage.getItem(PER_PAGE_STORAGE_KEY), 10);
+      if ([10, 20, 40, 60, 80, 100].indexOf(stored) !== -1) return stored;
+    } catch (e) {}
+    return DEFAULT_PAGE_SIZE;
+  }
+
+  if (perPageSelect) {
+    perPageSelect.value = String(readStoredPageSize());
+  }
+
+  function pageSize() {
+    return perPageSelect ? parseInt(perPageSelect.value, 10) || DEFAULT_PAGE_SIZE : DEFAULT_PAGE_SIZE;
+  }
+
+  function groupedChecks() {
+    var groups = {};
+    allFilterInputs().forEach(function (cb) {
+      if (!cb.checked) return;
+      groups[cb.name] = groups[cb.name] || [];
+      groups[cb.name].push(cb.value);
+    });
+    return groups;
+  }
+
+  // ---- Filtros dinámicos según la categoría activa -----------------------
+  // "Tema" (subcategoría) para Elena G. White; "Edición" como botones
+  // rápidos + "Versión", "Cierre" y "Color" en el aside para Biblias.
+  function countInCategory(field, value, catSlug) {
+    return window.BOOKS.filter(function (b) {
+      if (b.category !== catSlug) return false;
+      return Array.isArray(b[field]) ? b[field].indexOf(value) !== -1 : b[field] === value;
+    }).length;
+  }
+
+  function presentPairs(labels, field, catSlug) {
+    return Object.keys(labels || {})
+      .map(function (key) { return [key, labels[key], countInCategory(field, key, catSlug)]; })
+      .filter(function (p) { return p[2] > 0; });
+  }
+
+  function pillsHTML(name, pairs) {
+    return pairs.map(function (p) {
+      return '<label class="subcategory-pill"><input type="checkbox" name="' + name + '" value="' + p[0] + '">' +
+        '<span>' + escapeHTML(p[1]) + ' <small>(' + p[2] + ')</small></span></label>';
+    }).join('');
+  }
+
+  function checkGroupHTML(title, name, pairs) {
+    if (!pairs.length) return '';
+    var html = '<div class="filter-group"><h3>' + escapeHTML(title) + '</h3>';
+    pairs.forEach(function (p) {
+      html += '<label class="filter-check"><input type="checkbox" name="' + name + '" value="' + p[0] + '">' +
+        '<span>' + escapeHTML(p[1]) + ' <small class="filter-count">(' + p[2] + ')</small></span></label>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  var lastDynamicCategory; // undefined al inicio para forzar la primera construcción
+
+  function ensureDynamicFilters(catSlug) {
+    if (catSlug === lastDynamicCategory) return;
+    lastDynamicCategory = catSlug;
+
+    var barHTML = '';
+    var groupsHTML = '';
+
+    if (catSlug === 'elena-white') {
+      var subPairs = presentPairs(window.SUBCATEGORY_LABELS, 'subcategory', catSlug);
+      barHTML = pillsHTML('subcategory', subPairs);
+    } else if (catSlug === 'otros-idiomas') {
+      // Primero el idioma (Inglés, Portugués...) y debajo el tema del libro.
+      var langPairs = languagePairs('otros-idiomas');
+      var topicPairs = presentPairs(window.SUBCATEGORY_LABELS, 'subcategory', catSlug);
+      barHTML = '<div class="subcategory-row" aria-label="Idioma">' + pillsHTML('idioma', langPairs) + '</div>' +
+        '<div class="subcategory-row" aria-label="Tema">' + pillsHTML('subcategory', topicPairs) + '</div>';
+    } else if (catSlug === 'biblias') {
+      var edPairs = presentPairs(window.BIBLE_EDITION_LABELS, 'bibleEdition', catSlug);
+      barHTML = pillsHTML('bibleEdition', edPairs);
+
+      var verPairs = presentPairs(window.BIBLE_VERSION_LABELS, 'bibleVersion', catSlug);
+      var closPairs = presentPairs(window.BIBLE_CLOSURE_LABELS, 'bibleClosure', catSlug);
+      var colorPairs = presentPairs(window.BIBLE_COLOR_LABELS, 'bibleColor', catSlug);
+      if (verPairs.length > 1) groupsHTML += checkGroupHTML('Versión', 'bibleVersion', verPairs);
+      if (closPairs.length > 1) groupsHTML += checkGroupHTML('Cierre', 'bibleClosure', closPairs);
+      groupsHTML += checkGroupHTML('Color de cubierta', 'bibleColor', colorPairs);
+    }
+
+    if (subcategoryBarEl) {
+      subcategoryBarEl.innerHTML = barHTML;
+      subcategoryBarEl.hidden = !barHTML;
+    }
+    if (dynamicGroupsEl) dynamicGroupsEl.innerHTML = groupsHTML;
+    if (languageGroupEl) {
+      var hideAside = catSlug === 'otros-idiomas'; // la barra de arriba ya ofrece el idioma
+      languageGroupEl.hidden = hideAside;
+      if (hideAside) Array.prototype.slice.call(languageGroupEl.querySelectorAll('input')).forEach(function (cb) { cb.checked = false; });
+    }
+
+    // Los checkboxes recién creados necesitan su propio listener de cambio.
+    [subcategoryBarEl, dynamicGroupsEl].forEach(function (wrap) {
+      if (!wrap) return;
+      Array.prototype.slice.call(wrap.querySelectorAll('input[type="checkbox"]')).forEach(function (cb) {
+        cb.addEventListener('change', function () { currentPage = 1; render(); });
+      });
+    });
+  }
+
+  function priceInRange(price, range) {
+    var parts = range.split('-').map(Number);
+    return price >= parts[0] && price <= parts[1];
+  }
+
+  // Texto de título + autor + categoría de una tarjeta, en minúsculas, para buscar por coincidencia simple.
+  function cardText(card) {
+    var titleEl = card.querySelector('.book-title');
+    var authorEl = card.querySelector('.book-author');
+    var catEl = card.querySelector('.book-category');
+    return [
+      titleEl ? titleEl.textContent : '',
+      authorEl ? authorEl.textContent : '',
+      catEl ? catEl.textContent : ''
+    ].join(' ').toLowerCase();
+  }
+
+  function getMatches() {
+    var groups = groupedChecks();
+    var query = (searchInput && searchInput.value ? searchInput.value : '').trim().toLowerCase();
+
+    return cards.filter(function (card) {
+      var cat = card.dataset.category;
+      var price = parseFloat(card.dataset.price);
+      var format = card.dataset.format;
+      var author = card.dataset.author;
+      var subcats = (card.dataset.subcategory || '').split(' ');
+      var cardNeeds = (card.dataset.needs || '').split(' ');
+
+      var matchCategory = !groups.category || groups.category.indexOf(cat) !== -1;
+      var matchPrice = !groups.price || groups.price.some(function (r) { return priceInRange(price, r); });
+      var matchFormat = !groups.format || groups.format.indexOf(format) !== -1;
+      var matchAuthor = !groups.author || groups.author.indexOf(author) !== -1;
+      var matchSubcategory = !groups.subcategory || groups.subcategory.some(function (s) { return subcats.indexOf(s) !== -1; });
+      var matchIdioma = !groups.idioma || groups.idioma.indexOf(card.dataset.idioma) !== -1;
+      var matchNeed = !groups.need || groups.need.some(function (n) { return cardNeeds.indexOf(n) !== -1; });
+      var matchBibleVersion = !groups.bibleVersion || groups.bibleVersion.indexOf(card.dataset.bibleVersion) !== -1;
+      var matchBibleEdition = !groups.bibleEdition || groups.bibleEdition.indexOf(card.dataset.bibleEdition) !== -1;
+      var matchBibleClosure = !groups.bibleClosure || groups.bibleClosure.indexOf(card.dataset.bibleClosure) !== -1;
+      var matchBibleColor = !groups.bibleColor || groups.bibleColor.indexOf(card.dataset.bibleColor) !== -1;
+      var matchQuery = !query || cardText(card).indexOf(query) !== -1;
+      var matchNovedades = !soloNovedades || (window.NOVEDADES_IDS || []).indexOf(card.dataset.productId) !== -1;
+
+      return matchCategory && matchPrice && matchFormat && matchAuthor && matchSubcategory && matchIdioma && matchNeed &&
+        matchBibleVersion && matchBibleEdition && matchBibleClosure && matchBibleColor && matchQuery && matchNovedades;
+    });
+  }
+
+  function sortMatches(matches) {
+    var value = sortSelect ? sortSelect.value : 'relevance';
+    if (value === 'relevance') return matches;
+    return matches.slice().sort(function (a, b) {
+      if (value === 'price-asc') return parseFloat(a.dataset.price) - parseFloat(b.dataset.price);
+      if (value === 'price-desc') return parseFloat(b.dataset.price) - parseFloat(a.dataset.price);
+      if (value === 'title-asc') {
+        var ta = a.querySelector('.book-title').textContent.trim();
+        var tb = b.querySelector('.book-title').textContent.trim();
+        return ta.localeCompare(tb, 'es');
+      }
+      return 0;
+    });
+  }
+
+  function renderActiveChips() {
+    if (!activeFiltersWrap) return;
+    activeFiltersWrap.innerHTML = '';
+    var any = false;
+    allFilterInputs().forEach(function (cb) {
+      if (!cb.checked) return;
+      any = true;
+      var label = cb.nextElementSibling.textContent.replace(/\s*\(\d+\)\s*$/, '');
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'filter-chip';
+      chip.innerHTML = escapeHTML(label) + ' <span aria-hidden="true">×</span>';
+      chip.addEventListener('click', function () {
+        cb.checked = false;
+        currentPage = 1;
+        render();
+      });
+      activeFiltersWrap.appendChild(chip);
+    });
+    activeFiltersWrap.hidden = !any;
+  }
+
+  function updateTitle(activeCategories, query, activeNeeds) {
+    if (!shopTitle) return;
+    var ledeEl = document.querySelector('[data-shop-lede]');
+    if (ledeEl) { ledeEl.textContent = ''; ledeEl.hidden = true; }
+    // Si el cliente ha entrado por "¿Qué busca tu alma hoy?", el título
+    // habla de eso y no de la categoría: es lo que ha pedido de verdad.
+    if (!query && activeNeeds && activeNeeds.length === 1 && window.NEED_BY_SLUG) {
+      var need = window.NEED_BY_SLUG[activeNeeds[0]];
+      if (need) {
+        shopTitle.textContent = need.label;
+        if (breadcrumbCurrent) breadcrumbCurrent.textContent = need.label;
+        if (ledeEl) { ledeEl.textContent = need.desc; ledeEl.hidden = false; }
+        return;
+      }
+    }
+    if (query) {
+      shopTitle.textContent = 'Resultados para «' + query + '»';
+      if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Búsqueda';
+    } else if (soloNovedades && !(activeCategories && activeCategories.length)) {
+      shopTitle.textContent = 'Novedades';
+      if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Novedades';
+      if (ledeEl) { ledeEl.textContent = 'Lo último que hemos incorporado a la librería.'; ledeEl.hidden = false; }
+    } else if (activeCategories && activeCategories.length === 1) {
+      var label = CATEGORY_LABELS[activeCategories[0]] || 'Catálogo';
+      shopTitle.textContent = label;
+      if (breadcrumbCurrent) breadcrumbCurrent.textContent = label;
+      if (activeCategories[0] === 'otros-idiomas' && ledeEl) {
+        ledeEl.textContent = 'Nuestros libros en otros idiomas. Elige tu idioma y el tema que buscas.';
+        ledeEl.hidden = false;
+      }
+    } else if (autoresActivos().length === 1 && !(activeCategories && activeCategories.length)) {
+      // Página de autor (categoria.html?autor=elena-g-white): «Libros de Elena G. White»
+      var autorLabel = 'Libros de ' + autoresActivos()[0];
+      shopTitle.textContent = autorLabel;
+      if (breadcrumbCurrent) breadcrumbCurrent.textContent = autorLabel.replace('Libros de ', '');
+    } else {
+      shopTitle.textContent = 'Todos los libros';
+      if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Catálogo';
+    }
+  }
+
+  // Nombres (tal como se ven en el filtro) de los autores marcados.
+  function autoresActivos() {
+    return allFilterInputs()
+      .filter(function (cb) { return cb.name === 'author' && cb.checked; })
+      .map(function (cb) { var s = cb.parentNode.querySelector('span'); return s ? s.textContent.replace(/\s*\(\d+\)\s*$/, '').trim() : cb.value; });
+  }
+
+  // ---- Paginación --------------------------------------------------------
+  function renderPagination(totalItems, totalPages) {
+    if (!paginationNav) return;
+    paginationNav.innerHTML = '';
+    if (totalPages <= 1) return;
+
+    function makeLink(label, page, opts) {
+      opts = opts || {};
+      var a = document.createElement('a');
+      a.href = '#';
+      a.className = 'page-link' + (opts.active ? ' is-active' : '') + (opts.disabled ? ' is-disabled' : '');
+      if (opts.disabled) a.setAttribute('aria-disabled', 'true');
+      if (opts.active) a.setAttribute('aria-current', 'page');
+      a.textContent = label;
+      if (!opts.disabled) {
+        a.addEventListener('click', function (e) {
+          e.preventDefault();
+          currentPage = page;
+          render();
+          var shopResults = document.querySelector('.shop-results');
+          if (shopResults) shopResults.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+      return a;
+    }
+
+    paginationNav.appendChild(makeLink('‹ Anterior', currentPage - 1, { disabled: currentPage === 1 }));
+
+    // Números de página: si son muchas, se muestran los extremos + un
+    // rango alrededor de la página actual, con "…" para el resto.
+    var pagesToShow = [];
+    var windowSize = 2;
+    for (var p = 1; p <= totalPages; p++) {
+      if (p === 1 || p === totalPages || (p >= currentPage - windowSize && p <= currentPage + windowSize)) {
+        pagesToShow.push(p);
+      }
+    }
+
+    var lastShown = 0;
+    pagesToShow.forEach(function (p) {
+      if (lastShown && p - lastShown > 1) {
+        var ellipsis = document.createElement('span');
+        ellipsis.className = 'page-link is-disabled';
+        ellipsis.textContent = '…';
+        paginationNav.appendChild(ellipsis);
+      }
+      paginationNav.appendChild(makeLink(String(p), p, { active: p === currentPage }));
+      lastShown = p;
+    });
+
+    paginationNav.appendChild(makeLink('Siguiente ›', currentPage + 1, { disabled: currentPage === totalPages }));
+  }
+
+  // ---- Render principal: filtra, ordena, pagina y pinta ------------------
+  function render() {
+    var groups = groupedChecks();
+    var singleCategory = (groups.category && groups.category.length === 1) ? groups.category[0] : null;
+    ensureDynamicFilters(singleCategory);
+    // Vuelve a leer el estado: si la categoría cambió, los checkboxes
+    // dinámicos son otros (o han desaparecido) y hay que reflejarlo.
+    groups = groupedChecks();
+    var query = (searchInput && searchInput.value ? searchInput.value : '').trim().toLowerCase();
+
+    var matches = getMatches();
+    matches = sortMatches(matches);
+
+    var size = pageSize();
+    var totalItems = matches.length;
+    var totalPages = Math.max(1, Math.ceil(totalItems / size));
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    var start = (currentPage - 1) * size;
+    var pageItems = matches.slice(start, start + size);
+    var pageIdSet = {};
+    pageItems.forEach(function (card) { pageIdSet[card.dataset.productId] = true; });
+
+    // Oculta todo, muestra solo lo de esta página, y las reordena en el
+    // DOM según el orden ya calculado (relevancia u orden elegido).
+    cards.forEach(function (card) { card.hidden = !pageIdSet[card.dataset.productId]; });
+    pageItems.forEach(function (card) { grid.appendChild(card); });
+
+    if (resultsCount) {
+      if (totalItems === 0) {
+        resultsCount.textContent = '0 resultados';
+      } else {
+        var desde = start + 1;
+        var hasta = Math.min(start + size, totalItems);
+        resultsCount.textContent = totalItems === 1
+          ? '1 resultado'
+          : (desde + '–' + hasta + ' de ' + totalItems + ' resultados');
+      }
+    }
+    if (emptyResults) emptyResults.hidden = totalItems !== 0;
+
+    renderActiveChips();
+    updateTitle(groups.category, query, groups.need);
+    renderPagination(totalItems, totalPages);
+
+    // Avisa al carrusel de portadas (js/pages/cover-carousel.js) de que hay
+    // tarjetas nuevas en pantalla; las ya preparadas se ignoran.
+    document.dispatchEvent(new CustomEvent('catalog:rendered'));
+  }
+
+  function clearAllFilters() {
+    allFilterInputs().forEach(function (cb) { cb.checked = false; });
+    if (searchInput) searchInput.value = '';
+    soloNovedades = false;
+    currentPage = 1;
+    render();
+  }
+
+  checkboxes.forEach(function (cb) { cb.addEventListener('change', function () { currentPage = 1; render(); }); });
+  if (sortSelect) sortSelect.addEventListener('change', function () { currentPage = 1; render(); });
+  if (searchInput) searchInput.addEventListener('input', function () { currentPage = 1; render(); });
+  if (clearBtn) clearBtn.addEventListener('click', clearAllFilters);
+  if (perPageSelect) {
+    perPageSelect.addEventListener('change', function () {
+      currentPage = 1;
+      try { localStorage.setItem(PER_PAGE_STORAGE_KEY, perPageSelect.value); } catch (e) {}
+      render();
+    });
+  }
+  var emptyResultsClearBtn = document.getElementById('emptyResultsClear');
+  if (emptyResultsClearBtn) emptyResultsClearBtn.addEventListener('click', clearAllFilters);
+
+  if (filterToggle && filters) {
+    filterToggle.addEventListener('click', function () {
+      var isOpen = filters.classList.toggle('is-open');
+      filterToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      document.body.classList.toggle('no-scroll', isOpen);
+    });
+  }
+  if (applyMobileBtn && filters) {
+    applyMobileBtn.addEventListener('click', function () {
+      filters.classList.remove('is-open');
+      if (filterToggle) filterToggle.setAttribute('aria-expanded', 'false');
+      document.body.classList.remove('no-scroll');
+    });
+  }
+
+  // ---- Preselección desde la URL (?cat=biblias, ?q=texto) al llegar desde la Home o el buscador ----
+  var params = new URLSearchParams(window.location.search);
+  var catParam = params.get('cat');
+  var qParam = params.get('q');
+  var autorParam = params.get('autor'); // categoria.html?autor=elena-g-white
+  if (catParam === 'novedades') soloNovedades = true;
+  if (catParam) {
+    var match = checkboxes.filter(function (c) { return c.name === 'category' && c.value === catParam; })[0];
+    if (match) match.checked = true;
+  }
+  if (autorParam) {
+    var autorBox = checkboxes.filter(function (c) { return c.name === 'author' && c.value === autorParam; })[0];
+    if (autorBox) autorBox.checked = true;
+  }
+  if (qParam && searchInput) {
+    searchInput.value = qParam;
+  }
+  // Enlaces de la home: categoria.html?need=paz-interior
+  var needParam = params.get('need');
+  if (needParam) {
+    var needBox = allFilterInputs().filter(function (c) { return c.name === 'need' && c.value === needParam; })[0];
+    if (needBox) needBox.checked = true;
+  }
+
+  render();
+})();
+````
+
+## File: scripts/sitemap-fechas.json
+````json
+{
+ "https://libreriatumayortesoro.com/asistente.html": {
+  "hash": "7d08c428b53e",
+  "fecha": "2026-11-22"
+ },
+ "https://libreriatumayortesoro.com/blog.html": {
+  "hash": "1a32d57196e4",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/como-elegir-tu-primera-biblia.html": {
+  "hash": "9f27bb909ad5",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/confeccion-manual.html": {
+  "hash": "83ef2fe06419",
+  "fecha": "2026-09-23"
+ },
+ "https://libreriatumayortesoro.com/consejo.html": {
+  "hash": "4094e2386aa1",
+  "fecha": "2026-11-22"
+ },
+ "https://libreriatumayortesoro.com/devoluciones.html": {
+  "hash": "8500b7717419",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/envios.html": {
+  "hash": "2ccef3f57c92",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/glosario.html": {
+  "hash": "8b333f56d4f1",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/": {
+  "hash": "b4d0cb89598d",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/nuestra-mision.html": {
+  "hash": "0433cbed21ca",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/nuestro-compromiso.html": {
+  "hash": "711486a05329",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/personalizado.html": {
+  "hash": "18fbef4af6e3",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/por-donde-empezar-elena-g-white.html": {
+  "hash": "fd792fcf32dd",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/preguntas-frecuentes.html": {
+  "hash": "15da2688f2c1",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/privacidad.html": {
+  "hash": "61bece688d9b",
+  "fecha": "2026-12-21"
+ },
+ "https://libreriatumayortesoro.com/que-es-el-camino-a-cristo.html": {
+  "hash": "7ead4917ea87",
+  "fecha": "2026-09-30"
+ },
+ "https://libreriatumayortesoro.com/que-es-el-conflicto-de-los-siglos.html": {
+  "hash": "dff4bbf7d2eb",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/que-es-el-deseado-de-todas-las-gentes.html": {
+  "hash": "f4007ae76e0e",
+  "fecha": "2026-09-30"
+ },
+ "https://libreriatumayortesoro.com/que-regalar-en-un-bautismo-cristiano.html": {
+  "hash": "1c3bd364f1a9",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/quien-fue-elena-g-white.html": {
+  "hash": "714acbd4f0a4",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/quienes-somos.html": {
+  "hash": "fd3d01c0ecde",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/recursos.html": {
+  "hash": "74bef891d1af",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/terminos.html": {
+  "hash": "e257032ffbde",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/trabaja-con-nosotros.html": {
+  "hash": "867da1a225ce",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/categoria.html": {
+  "hash": "76cb91300461",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/categoria.html?cat=biblias": {
+  "hash": "8adda26e7b8d",
+  "fecha": "2026-11-22"
+ },
+ "https://libreriatumayortesoro.com/categoria.html?cat=elena-white": {
+  "hash": "8795250eaa41",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/categoria.html?cat=doctrina": {
+  "hash": "29d6fc0a7ddd",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/categoria.html?cat=otros-idiomas": {
+  "hash": "f07db9995b52",
+  "fecha": "2026-11-22"
+ },
+ "https://libreriatumayortesoro.com/categoria.html?cat=novedades": {
+  "hash": "31bfccc59bce",
+  "fecha": "2026-11-22"
+ },
+ "https://libreriatumayortesoro.com/categoria.html?autor=elena-g-white": {
+  "hash": "8626e1d6c3f8",
+  "fecha": "2026-11-22"
+ },
+ "https://libreriatumayortesoro.com/categoria.html?autor=sociedades-biblicas-unidas": {
+  "hash": "aae347be24cd",
+  "fecha": "2026-11-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=coleccion-tesoros-de-vida": {
+  "hash": "8314d775c720",
+  "fecha": "2026-11-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=el-conflicto-de-los-siglos": {
+  "hash": "cf5012eb3c39",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=el-deseado-de-todas-las-gentes": {
+  "hash": "9c7d9bb4b7dd",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=historia-de-los-patriarcas-y-profetas": {
+  "hash": "46e10daeba89",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=profetas-y-reyes": {
+  "hash": "4a55e4f89e30",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=la-educacion": {
+  "hash": "031b6ce31732",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=la-pasion-del-amor": {
+  "hash": "f1e536260a48",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=cristo-nuestro-salvador": {
+  "hash": "8b4a8b446033",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=consejos-para-los-maestros": {
+  "hash": "fa264a8ac663",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=cristo-justicia-nuestra": {
+  "hash": "99ad0a1810a3",
+  "fecha": "2026-11-19"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=cristo-y-su-justicia": {
+  "hash": "bb343f0fc5ec",
+  "fecha": "2026-11-19"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=el-progreso-del-peregrino": {
+  "hash": "031d8065a1d2",
+  "fecha": "2026-11-19"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=el-tesoro-de-david": {
+  "hash": "138962618243",
+  "fecha": "2026-11-19"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=el-libro-de-los-martires": {
+  "hash": "2eafeed6c5bc",
+  "fecha": "2026-11-19"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=daniel-y-el-apocalipsis": {
+  "hash": "d5d72f7e2b97",
+  "fecha": "2026-11-19"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=imitacion-de-cristo": {
+  "hash": "20966da4db17",
+  "fecha": "2026-11-19"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-morning-and-evening-readings": {
+  "hash": "c31a246e1c71",
+  "fecha": "2026-11-19"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=los-hechos-de-los-apostoles": {
+  "hash": "4696be2777e5",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=palabras-de-vida-del-gran-maestro": {
+  "hash": "5515dc6767dd",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=primeros-escritos": {
+  "hash": "57ffbe153977",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-2": {
+  "hash": "5d7929abfbfa",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-3": {
+  "hash": "3648758d3b12",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-4": {
+  "hash": "bb5f2535c3a5",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-6": {
+  "hash": "6cf2a2e1583b",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-7": {
+  "hash": "377f36a55259",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-8": {
+  "hash": "2ef4b223b911",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-9": {
+  "hash": "ab659052d2d6",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-1": {
+  "hash": "608369292696",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-5": {
+  "hash": "246837bc8163",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=discurso-maestro-de-jesucristo": {
+  "hash": "f433b320c11f",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=el-camino-a-cristo": {
+  "hash": "193d8c13a4b0",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=el-ministerio-de-curacion": {
+  "hash": "7ac1487d2ee4",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=la-educacion-cristiana": {
+  "hash": "52355fb597a9",
+  "fecha": "2026-09-20"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-bilingue-rvr-nkjv-marron": {
+  "hash": "edd4741837ce",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-compacta-fucsia-floral-cierre": {
+  "hash": "7b66e159aae9",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-rosa-floreada": {
+  "hash": "cc35b6c7fba9",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-negro": {
+  "hash": "e21c2e06018f",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-negro-oro": {
+  "hash": "3530f1b9c3db",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-blanco-negro-floral": {
+  "hash": "dbfbbc4d5ff3",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-azul-oscuro-floral": {
+  "hash": "4043dfb923c4",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-azul-celeste-floral": {
+  "hash": "5c6bce0ab17c",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-rosa-floral": {
+  "hash": "57c066efc5d4",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-vino-tinto": {
+  "hash": "7a2b42f9bbc2",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-cafe": {
+  "hash": "87ffe2a51baa",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-verde-mariposas": {
+  "hash": "86b345b18440",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-negro": {
+  "hash": "56e68624f96e",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-marron": {
+  "hash": "8c6c1af6b2bc",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-beige": {
+  "hash": "e017eaea3e7b",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-amarillo-abejas-cierre": {
+  "hash": "18b227a6d95f",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-verde-olivo-cierre": {
+  "hash": "c27fa9ef10bf",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-marron-elegante-cierre": {
+  "hash": "72e461e4d45e",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-cafe-cierre": {
+  "hash": "5dd899ce4233",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-beige-floral-cierre": {
+  "hash": "8d60e68f1247",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-morado-flor-dorada-cierre": {
+  "hash": "e7939c4622f5",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-rosa-floral-cierre": {
+  "hash": "1d59ca4be2f1",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-negro-cierre": {
+  "hash": "f9b6a71d7b70",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-aguila-cierre": {
+  "hash": "330596c8b6fe",
+  "fecha": "2026-12-22"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=notas-biograficas-de-elena-g-de-white": {
+  "hash": "308d27bd95ac",
+  "fecha": "2026-09-29"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=obreros-evangelicos": {
+  "hash": "8de374d25072",
+  "fecha": "2026-09-29"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-steps-to-christ": {
+  "hash": "81f82d23f623",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-the-desire-of-ages": {
+  "hash": "7d71f4f4ddc0",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-patriarchs-and-prophets": {
+  "hash": "982b87a32fd8",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-prophets-and-kings": {
+  "hash": "9b34aba44563",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-the-acts-of-the-apostles": {
+  "hash": "52ca134742e8",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-christs-object-lessons": {
+  "hash": "891d19f24833",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-thoughts-from-the-mount-of-blessing": {
+  "hash": "8efab8cebdd2",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-the-story-of-jesus": {
+  "hash": "177ab8b4964a",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-early-writings": {
+  "hash": "142120c71cb5",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-life-sketches-of-ellen-g-white": {
+  "hash": "a499ef1ede0b",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-christian-experience-and-teachings-of-ellen-g-white": {
+  "hash": "201668799cb3",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-a-sketch-of-the-christian-experience-and-views": {
+  "hash": "d67adb0c39d3",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-spiritual-gifts-vol-2": {
+  "hash": "c45d352c7be8",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-an-appeal-to-mothers": {
+  "hash": "c88c6b08a07a",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-an-appeal-to-the-youth": {
+  "hash": "ba3e8e1ea1ba",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-christian-temperance-and-bible-hygiene": {
+  "hash": "fbced4daa445",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-christian-education": {
+  "hash": "a8215da5a392",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-education": {
+  "hash": "13de2bc5d532",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-counsels-to-parents-teachers-and-students": {
+  "hash": "b369842223c8",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-messages-to-young-people": {
+  "hash": "07c7879d20b9",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-manual-for-canvassers": {
+  "hash": "e5dc6dfe54b7",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-the-colporteur-evangelist": {
+  "hash": "3275d5268c02",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-historical-sketches-of-the-foreign-missions": {
+  "hash": "000070214257",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-the-sanctified-life": {
+  "hash": "d447b0e249ae",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-sketches-from-the-life-of-paul": {
+  "hash": "1e711e549632",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-the-spirit-of-prophecy-vol-1": {
+  "hash": "36bea96b11f0",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-the-spirit-of-prophecy-vol-2": {
+  "hash": "f7986a589c81",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-the-spirit-of-prophecy-vol-3": {
+  "hash": "da42769521d1",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/producto.html?id=en-the-spirit-of-prophecy-vol-4": {
+  "hash": "cda90ea38f67",
+  "fecha": "2026-11-14"
+ },
+ "https://libreriatumayortesoro.com/consultar.html": {
+  "hash": "c58fe7d97b0b",
+  "fecha": "2026-12-22"
+ }
+}
+````
+
+## File: README.md
+````markdown
+# Librería tu mayor tesoro
+
+Tienda de libros (Biblias, Elena G. White y literatura afín) en **HTML + CSS + JS puro, sin build**,
+sobre **Firebase** (Hosting + Firestore + Auth + Storage + Cloud Functions) y pagos con Stripe.
+Proyecto Firebase: `libreria-tu-mayor-tesoro`.
+
+## Mapa del proyecto
+
+```
+/                        Páginas públicas (.html). Se quedan en la raíz a propósito: sus URLs ya
+│                        están en Google, en sitemap.xml y en los correos. No las muevas.
+├─ css/styles.css        Todos los estilos. Tokens de marca al principio (:root).
+├─ js/
+│  ├─ core/              Lo que carga (casi) toda página: config, auth, main, cart, cookies,
+│  │                     gift-options, search, wishlist
+│  ├─ data/              Los DATOS de la tienda: books-data (catálogo), ew-pricing (precios de
+│  │                     impresión), shipping-rates (tarifas de envío)
+│  ├─ pages/             Un archivo por página/función concreta: shop, product, checkout, account,
+│  │                     personalizado, seguimiento, glosario, recursos, consejo, soul-finder…
+│  └─ admin/             Solo para admin.html: admin, admin-encargos, admin-stats
+├─ functions/            Cloud Functions (servidor): index.js (pedidos, Stripe, correos, SEO…),
+│                        ew-pricing.js y shipping-rates.js (copias de js/data/),
+│                        seo.js (textos de SEO de categorías y autores)
+├─ scripts/              Herramientas de Node (no se publican en la web)
+│  ├─ verificar-catalogo.js   Se ejecuta SOLO antes de cada deploy (predeploy)
+│  ├─ anadir-libros.js        Alta de libros nuevos
+│  ├─ anadir-portadas.js      Alta de portadas «clásica»
+│  ├─ comprobar-web.js        Detecta enlaces rotos, errores de sintaxis y menú/pie desincronizados
+│  ├─ sincronizar-cabecera-pie.js  Copia el menú y el pie a todas las páginas
+│  ├─ generar-seo.js          Crea sitemap.xml y google-merchant.xml (también en cada deploy)
+│  └─ plantillas/             menu.html y pie.html: el ÚNICO sitio donde se editan
+├─ img/                  Imágenes (.webp + .jpg)
+├─ firebase.json · firestore.rules · firestore.indexes.json · storage.rules · .firebaserc
+└─ sitemap.xml · robots.txt · site.webmanifest
+```
+
+## Comandos habituales
+
+| Quiero…                                   | Comando                  |
+|-------------------------------------------|--------------------------|
+| Ver la web en local                       | `npm run servir`         |
+| Comprobar enlaces rotos y sintaxis        | `npm run comprobar`      |
+| Regenerar sitemap y feed de Google Shopping | `npm run seo` |
+| Cambiar el menú o el pie en TODAS las páginas | edita `scripts/plantillas/` y `npm run sincronizar` |
+| Comprobar que web y servidor coinciden    | `npm run verificar`      |
+| Publicar todo                             | `npm run deploy`         |
+| Publicar solo la web / solo el servidor   | `npm run deploy:web` · `npm run deploy:functions` |
+| Añadir libros nuevos                      | `npm run libros:anadir`  |
+| Añadir portadas «clásica»                 | `npm run portadas:anadir`|
+
+`firebase deploy` ejecuta `verificar-catalogo.js` solo: si web y servidor no coinciden, **para el despliegue**.
+
+## Archivos que viven duplicados (web ↔ servidor)
+
+El servidor nunca se fía de los precios del navegador, así que tiene su propia copia.
+**Si cambias uno, cambia el otro** (`npm run verificar` te avisa si se desajustan):
+
+| Web (navegador)               | Servidor                      | Qué contiene           |
+|-------------------------------|-------------------------------|------------------------|
+| `js/data/shipping-rates.js`   | `functions/shipping-rates.js` | Tarifas de envío (idénticos) |
+| `js/data/ew-pricing.js`       | `functions/ew-pricing.js`     | Precios de impresión   |
+| `js/data/books-data.js`       | `CATALOGO` en `functions/index.js` | Catálogo (lo sincroniza solo el predeploy) |
+| `js/core/gift-options.js`     | bloque de regalo en `functions/index.js` | Precios de opciones de regalo |
+
+## Seguridad: qué se publica y qué no
+
+Hosting publica la carpeta raíz entera (`"public": "."`), así que `firebase.json → hosting.ignore`
+deja fuera todo lo que no es web: `scripts/`, `functions/`, `package.json`, copias `*.bak*`,
+`_archivo/`, reglas, README, etc. **Si creas una carpeta o archivo nuevo que no sea web, añádelo ahí.**
+
+## Reglas de orden (para que siga así)
+
+- JS nuevo de una página → `js/pages/`. Si lo usan casi todas → `js/core/`. Si son datos → `js/data/`.
+- Scripts de Node → `scripts/`. Nunca en la raíz.
+- Copias de seguridad → fuera del proyecto o en `_archivo/` (ni se publica ni se sube a git).
+- Páginas HTML nuevas → raíz + añadir a `sitemap.xml` (`npm run comprobar` avisa si falta el archivo).
+
+## Menú y pie de página
+
+Están escritos en el HTML de cada página (salen al instante y sin JavaScript), pero se editan en un
+solo sitio: `scripts/plantillas/menu.html` y `pie.html`. Después, `npm run sincronizar` los copia a las
+31 páginas (todas menos `admin.html`). `npm run comprobar` avisa si alguna página se ha quedado distinta.
+La pestaña activa del menú la marca `js/core/main.js` según la página.
+
+## Orden de la Home
+
+Hero → Novedades → Libros destacados → Categorías → ¿Qué busca tu alma hoy? → Guías para empezar →
+Pedido personalizado. Cada sección es un bloque `<section>` independiente en `index.html`: para
+reordenar, corta y pega el bloque entero.
+
+## Seguridad — capas y pendientes
+
+Capas activas: reglas de Firestore/Storage (cada cliente solo toca lo suyo; campos y enlaces validados),
+precios y pedidos recalculados en el servidor, firma del webhook de Stripe, claves en Secret Manager,
+límite de intentos por IP/cuenta (`comprobarLimite`), moderación de opiniones, CSP + HSTS + cabeceras en
+`firebase.json`, `security.txt`.
+
+Pendiente de TI (consola, no se puede hacer desde el código):
+1. **App Check obligatorio**: `EXIGIR_APPCHECK` en `functions/index.js` (instrucciones allí) + «Enforce» en
+   Firestore y Storage desde la consola de App Check.
+2. **Restringir la clave de API** (Google Cloud → APIs y servicios → Credenciales): solo referentes
+   `libreriatumayortesoro.com/*` y `libreria-tu-mayor-tesoro.firebaseapp.com/*`.
+3. **Verificación en 2 pasos** en la cuenta de Google del administrador (la que tiene el UID de admin) y en la de Gmail.
+4. **Authentication → Configuración**: activar «protección contra enumeración de correos» y política de contraseñas.
+5. **Alertas de presupuesto** en Google Cloud (Facturación → Presupuestos) para enterarte si un bot dispara el gasto.
+6. **Stripe Radar**: revisar reglas (bloquear tarjetas con CVC/CP incorrectos) y activar avisos de disputas.
+
+## SEO (posicionamiento en Google)
+
+- **Fichas de libro** (`/producto.html?id=…`) y **categorías/autores** (`/categoria.html?cat=…`, `?autor=…`)
+  las sirven las funciones `productoMeta` y `categoriaMeta` con el HTML ya completo para Google: título,
+  descripción, canonical, Open Graph, datos estructurados (Libro + Producto con precio, envío, devoluciones y
+  valoraciones reales), migas de pan y texto principal. Los ficheros reales son `producto-app.html` y
+  `categoria-app.html` (no se publican tal cual; ver `firebase.json → rewrites`).
+- **Redirecciones 301**: una ficha vieja fusionada (`EW_MERGED_REDIRECTS`) redirige a la nueva; un id que no
+  existe devuelve 404 + noindex. Las búsquedas internas (`?q=`) no se indexan.
+- **sitemap.xml** y **google-merchant.xml** se regeneran solos en cada deploy (`scripts/generar-seo.js`).
+  No los edites a mano. `lastmod` solo cambia cuando cambia el contenido (`scripts/sitemap-fechas.json`).
+- **Una página nueva de categoría o autor**: añádela en `functions/seo.js` y despliega.
+  Un autor solo funciona si tiene casilla en el filtro de autores de `categoria-app.html`.
+- Un libro sale en el sitemap y en Google Shopping si no es «próximamente» (precio numérico en `books-data.js`)
+  y no está en `NO_DISPONIBLES`.
+
+Pasos en la consola de Google (una sola vez): Search Console → añadir `libreriatumayortesoro.com` →
+Sitemaps → `sitemap.xml`; Merchant Center → Productos → Feed → fichero programado →
+`https://libreriatumayortesoro.com/google-merchant.xml` (diaria) y configurar ahí los envíos y devoluciones.
+````
+
+## File: functions/pedidos-extra.js
+````javascript
+// Recordatorio de reseña y factura en PDF por correo.
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
+const path = require("path");
+const ShippingRates = require("./shipping-rates");
+
+// Pega aquí tu enlace de reseñas de Google (Perfil de Empresa → «Pedir reseñas»).
+// Mientras esté vacío, los correos no mencionan Google.
+const RESENA_GOOGLE_URL = "";
+// Datos del emisor. Rellena la dirección: saldrá en la factura.
+const EMISOR = {
+  nombre: "Abel Martínez Barbu", comercial: "Librería tu mayor tesoro", nif: "21695846S",
+  direccion: "", // calle, número, CP y ciudad
+  email: "libreriamayortesoro@gmail.com",
+};
+const IVA_LIBROS = 4; // libros y su envío
+const IVA_EXTRAS = 21; // extras de regalo
+
+function parrafoGoogle() {
+  return RESENA_GOOGLE_URL
+    ? '<p>Si te apetece, tu opinión en Google también ayuda a que otras personas nos conozcan: <a href="' + RESENA_GOOGLE_URL + '">escribir reseña en Google</a>.</p>'
+    : "";
+}
+
+const boton = (url, texto) => '<p style="text-align:center;margin:26px 0"><a href="' + url + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">' + texto + "</a></p>";
+
+const eur = (n) => Number(n || 0).toFixed(2).replace(".", ",") + " €";
+
+function pdfFactura(p, numero, fecha) {
+  const PDFDocument = require("pdfkit");
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: "A4", margin: 0 });
+    const partes = [];
+    doc.on("data", (d) => partes.push(d));
+    doc.on("end", () => resolve(Buffer.concat(partes)));
+    doc.on("error", reject);
+    doc.registerFont("Normal", path.join(__dirname, "fonts", "DejaVuSans.ttf"));
+    doc.registerFont("Negrita", path.join(__dirname, "fonts", "DejaVuSans-Bold.ttf"));
+    const AZUL = "#12346b", CLARO = "#eaf3fd", ORO = "#d6a843", GRIS = "#66748c", TEXTO = "#1c2638";
+    const envio = p.envio || {};
+    const txt = (t, x, y, w, { f = "Normal", s = 9.5, c = TEXTO, a = "left" } = {}) =>
+      doc.font(f).fontSize(s).fillColor(c).text(String(t), x, y, { width: w, align: a });
+
+    try {
+      doc.image(path.join(__dirname, "factura-logo.png"), 45, 32, { fit: [140, 115] });
+    } catch (e) { console.error("Factura sin logo:", e.message); } // nunca bloquea la factura
+    txt("Factura", 300, 45, 250, { f: "Times-Bold", s: 32, c: AZUL, a: "right" });
+    txt("Factura simplificada " + numero + "\nFecha: " + fecha.toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" }) +
+      "\nPedido: " + p.numero + (p.metodoPago ? "\nPago: " + (p.metodoPago === "bizum" ? "Bizum" : "Tarjeta") : ""), 300, 88, 250, { a: "right" });
+    doc.rect(45, 160, 505, 2.5).fill(ORO);
+
+    txt("Emisor", 45, 178, 240, { f: "Times-Bold", s: 13, c: AZUL });
+    txt([EMISOR.comercial, EMISOR.nombre, "NIF " + EMISOR.nif, EMISOR.direccion, EMISOR.email].filter(Boolean).join("\n"), 45, 196, 240);
+    const finEmisor = doc.y;
+    txt("Cliente", 310, 178, 240, { f: "Times-Bold", s: 13, c: AZUL });
+    txt([envio.nombre || p.clienteNombre, envio.direccion, [envio.cp, envio.ciudad].filter(Boolean).join(" "), (ShippingRates.PAISES[envio.pais] || {}).nombre || envio.pais, p.clienteEmail].filter(Boolean).join("\n"), 310, 196, 240);
+    let y = Math.max(finEmisor, doc.y) + 22;
+
+    const COLS = [[53, 290, "left"], [350, 40, "right"], [395, 70, "right"], [470, 72, "right"]];
+    const fila = (v, yy, o = {}) => v.forEach((t, i) => txt(t, COLS[i][0], yy, COLS[i][1], { ...o, a: COLS[i][2] }));
+    const cabecera = () => {
+      doc.rect(45, y, 505, 22).fill(AZUL);
+      fila(["Concepto", "Cant.", "Precio", "Importe"], y + 7, { f: "Negrita", c: "#ffffff" });
+      y += 22;
+    };
+    const hueco = (alto) => {
+      if (y + alto <= 770) return false;
+      doc.addPage(); y = 45; return true;
+    };
+    cabecera();
+
+    const lineas = (p.items || []).map((it) => ({ ...it, importe: it.precio * it.cantidad, iva: it.esExtra ? IVA_EXTRAS : IVA_LIBROS }));
+    const mixto = new Set(lineas.map((l) => l.iva)).size > 1;
+    lineas.forEach((l, i) => {
+      // El tipo de cada línea solo se indica si la factura mezcla dos tipos.
+      const det = [l.formato, mixto ? "IVA " + l.iva + " %" : ""].filter(Boolean).join(" · ");
+      const h1 = doc.font("Normal").fontSize(9.5).heightOfString(String(l.titulo || ""), { width: 290 });
+      const h2 = det ? doc.fontSize(8.5).heightOfString(det, { width: 290 }) : 0;
+      const alto = h1 + h2 + 14;
+      if (hueco(alto)) cabecera();
+      if (i % 2) doc.rect(45, y, 505, alto).fill(CLARO);
+      fila([l.titulo || "", l.cantidad, eur(l.precio), eur(l.importe)], y + 7);
+      if (det) txt(det, 53, y + 7 + h1, 290, { s: 8.5, c: GRIS });
+      y += alto;
+      doc.rect(45, y, 505, 0.5).fill("#dbe4f1");
+    });
+
+    // Importes en céntimos; el desglose de IVA siempre suma exactamente el total cobrado.
+    const descuento = (p.descuento || 0) + (p.descuentoCantidad || 0);
+    const bruto = lineas.reduce((a, l) => a + l.importe, 0);
+    const porTipo = {};
+    lineas.forEach((l) => {
+      porTipo[l.iva] = (porTipo[l.iva] || 0) + Math.round((l.importe - (bruto ? descuento * l.importe / bruto : 0)) * 100);
+    });
+    if (p.gastosEnvio) porTipo[IVA_LIBROS] = (porTipo[IVA_LIBROS] || 0) + Math.round(p.gastosEnvio * 100);
+    const tipos = Object.keys(porTipo);
+    const resto = Math.round(p.total * 100) - tipos.reduce((a, t) => a + porTipo[t], 0);
+    if (tipos.length) porTipo[tipos[0]] += resto;
+
+    hueco(130); y += 18;
+    let yt = y;
+    const total = (a, b) => { txt(a, 350, yt, 100); txt(b, 450, yt, 92, { a: "right" }); yt += 17; };
+    total("Subtotal", eur(bruto));
+    if (descuento) total("Descuento", "-" + eur(descuento));
+    total("Envío", p.gastosEnvio ? eur(p.gastosEnvio) : "Gratis");
+    doc.rect(342, yt + 2, 208, 32).fill(AZUL);
+    doc.rect(342, yt + 34, 208, 2.5).fill(ORO);
+    txt("Total", 350, yt + 11, 90, { f: "Times-Bold", s: 16, c: "#ffffff" });
+    txt(eur(p.total), 420, yt + 11, 122, { f: "Times-Bold", s: 16, c: "#ffffff", a: "right" });
+
+    // IVA: con un solo tipo basta indicarlo; con dos, la ley pide la base de cada uno.
+    const notaIva = tipos.length > 1
+      ? "IVA incluido\n" + tipos.map((t) => t + " % sobre una base de " + eur(Math.round(porTipo[t] / (1 + t / 100)) / 100)).join("\n")
+      : "IVA incluido (" + (tipos[0] || IVA_LIBROS) + " %)";
+    txt(notaIva, 45, y, 280, { s: 9, c: GRIS });
+
+    txt("Gracias por tu compra.\nlibreriatumayortesoro.com", 45, 790, 505, { s: 9, c: GRIS, a: "center" });
+    doc.end();
+  });
+}
+
+function crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_URL, GMAIL_USER, GMAIL_APP_PASSWORD, OPCIONES_LLAMADA }) {
+  const secrets = [GMAIL_USER, GMAIL_APP_PASSWORD];
+  const remitente = () => '"Librería tu mayor tesoro" <' + GMAIL_USER.value().trim() + ">";
+  const hola = (p) => "<p>Hola" + (p.clienteNombre ? ", " + escapeHtml(p.clienteNombre) : "") + ":</p>";
+
+  // Asigna el número de factura (correlativo por año) y, si se va a enviar,
+  // "reserva" el envío para que nunca salgan dos correos a la vez. Devuelve
+  // null si no toca hacer nada.
+  async function prepararFactura(ref, paraEnviar) {
+    return db.runTransaction(async (tx) => {
+      const p = (await tx.get(ref)).data();
+      if (!p) return null;
+      if (paraEnviar) {
+        if (!p.pagado || p.reembolsado || p.facturaEnviadaEn) return null;
+        if (p.facturaReclamadaEn && Date.now() - p.facturaReclamadaEn.toMillis() < 10 * 60 * 1000) return null;
+      }
+      const cambios = paraEnviar ? { facturaReclamadaEn: new Date() } : {};
+      let numero = p.facturaNumero;
+      let fecha = p.facturaFecha ? p.facturaFecha.toDate() : null;
+      if (!numero) {
+        if (!p.pagado) return null;
+        fecha = new Date();
+        const anio = fecha.toLocaleDateString("en-CA", { timeZone: "Europe/Madrid" }).slice(0, 4);
+        const cont = db.collection("contadores").doc("facturas-" + anio);
+        const n = (((await tx.get(cont)).data() || {}).ultimo || 0) + 1;
+        numero = "F" + anio + "-" + String(n).padStart(4, "0");
+        tx.set(cont, { ultimo: n });
+        Object.assign(cambios, { facturaNumero: numero, facturaFecha: fecha });
+      }
+      if (Object.keys(cambios).length) tx.update(ref, cambios);
+      return { pedido: p, numero, fecha: fecha || new Date() };
+    });
+  }
+
+  async function enviarFactura(ref) {
+    const datos = await prepararFactura(ref, true);
+    if (!datos) return;
+    const { pedido: p, numero, fecha } = datos;
+    try {
+      const pdf = await pdfFactura(p, numero, fecha);
+      await crearTransporterGmail().sendMail({
+        from: remitente(),
+        // Sin correo del cliente, la factura llega igualmente a la tienda.
+        to: p.clienteEmail || EMISOR.email,
+        bcc: p.clienteEmail ? EMISOR.email : undefined,
+        subject: "Factura " + numero + " de tu pedido " + p.numero,
+        html: hola(p) + "<p>Te adjuntamos la factura de tu pedido <strong>" + escapeHtml(p.numero) + "</strong>. Gracias por confiar en nosotros.</p>" + boton(SITE_URL + "/cuenta.html#pedidos", "Ver mi pedido"),
+        attachments: [{ filename: "Factura-" + numero + ".pdf", content: pdf }],
+      });
+    } catch (e) {
+      await ref.update({ facturaReclamadaEn: FieldValue.delete() }).catch(() => {});
+      throw e;
+    }
+    await ref.update({ facturaEnviadaEn: FieldValue.serverTimestamp() });
+  }
+
+  const facturaAlPagar = onDocumentUpdated({ document: "pedidos/{pedidoId}", secrets }, async (event) => {
+    if (!event.data.after.data().pagado || event.data.before.data().pagado) return;
+    await enviarFactura(event.data.after.ref);
+  });
+
+  // Red de seguridad: si el envío falló (Gmail caído, error puntual...), se
+  // reintenta cada 30 minutos con los pedidos pagados en los últimos 7 días.
+  const reintentarFacturas = onSchedule({ schedule: "every 30 minutes", timeZone: "Europe/Madrid", secrets }, async () => {
+    const desde = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    for (const campo of ["pagoConfirmadoEn", "confirmadoPorAdminEn"]) { // tarjeta y Bizum
+      const snap = await db.collection("pedidos").where(campo, ">=", desde).get();
+      for (const d of snap.docs) {
+        const p = d.data();
+        if (!p.pagado || p.facturaEnviadaEn) continue;
+        try {
+          await enviarFactura(d.ref);
+        } catch (e) { console.error("reintentarFacturas", p.numero, e); }
+      }
+    }
+  });
+
+  // Un solo recordatorio, a los 5 días de la entrega, si no ha opinado.
+  const recordatorioResena = onSchedule({ schedule: "every day 11:00", timeZone: "Europe/Madrid", secrets }, async () => {
+    const dia = 24 * 60 * 60 * 1000;
+    const snap = await db.collection("pedidos")
+      .where("avisoEntregadoEn", ">=", new Date(Date.now() - 20 * dia))
+      .where("avisoEntregadoEn", "<=", new Date(Date.now() - 5 * dia)).get();
+    const transporter = crearTransporterGmail();
+    for (const d of snap.docs) {
+      const p = d.data();
+      if (p.estado !== "entregado" || p.recordatorioResenaEn || !p.clienteEmail) continue;
+      const opinadas = await db.collection("resenas").where("uid", "==", p.uid).limit(1).get();
+      if (!opinadas.empty) continue;
+      try {
+        await transporter.sendMail({
+          from: remitente(), to: p.clienteEmail,
+          subject: "¿Qué tal tu pedido " + p.numero + "?",
+          html: hola(p) + "<p>Hace unos días recibiste tu pedido. Cuando tengas un momento, nos gustaría saber qué te ha parecido. Se tarda un minuto y ayuda mucho a otros lectores.</p>" +
+            boton(SITE_URL + "/cuenta.html#pedidos", "Dejar mi opinión en la web") + parrafoGoogle() +
+            "<p>Si hubo algún problema, responde a este correo y lo resolvemos.</p>",
+        });
+        await d.ref.update({ recordatorioResenaEn: FieldValue.serverTimestamp() });
+      } catch (e) { console.error("recordatorioResena", p.numero, e); }
+    }
+  });
+  // El cliente (o el admin) descarga su factura desde la web.
+  const descargarFactura = onCall(OPCIONES_LLAMADA, async (request) => {
+    const uid = request.auth && request.auth.uid;
+    const id = request.data && request.data.pedidoId;
+    if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión para descargar la factura.");
+    if (!id || typeof id !== "string") throw new HttpsError("invalid-argument", "Falta el pedido.");
+    const p = (await db.collection("pedidos").doc(id).get()).data();
+    const admin = ["EPkK3ItKBRhA5bNeqs9PKbM0svB3", "RnQM0DI9orPiC66aB1ScrtyBYtA2"].includes(uid);
+    if (!p || (p.uid !== uid && !admin)) throw new HttpsError("not-found", "Ese pedido no existe.");
+    const datos = await prepararFactura(db.collection("pedidos").doc(id), false);
+    if (!datos) throw new HttpsError("failed-precondition", "La factura estará disponible cuando se confirme el pago.");
+    const pdf = await pdfFactura(datos.pedido, datos.numero, datos.fecha);
+    return { nombre: "Factura-" + datos.numero + ".pdf", pdf: pdf.toString("base64") };
+  });
+  return { facturaAlPagar, reintentarFacturas, recordatorioResena, descargarFactura };
+}
+
+module.exports = { parrafoGoogle, crearExports, pdfFactura };
 ````
 
 ## File: js/pages/account.js
@@ -15907,8 +16297,8 @@ module.exports = { parrafoGoogle, crearExports, pdfFactura };
           '<h3 class="book-title"><a href="producto.html?id=' + book.id + '">' + escapeHTML(book.title) + '</a></h3>' +
           '<p class="book-author">' + escapeHTML(book.author) + '</p>' +
           '<div class="book-footer">' +
-            '<span class="book-price">' + fmtPrice(book.price) + '&nbsp;€<small>' + escapeHTML(book.priceNote) + '</small></span>' +
-            '<button class="btn btn--primary btn--sm" data-add-to-cart data-id="' + book.id + '" data-title="' + escapeHTML(book.title) + '" data-author="' + escapeHTML(book.author) + '" data-price="' + book.price + '" data-format="' + escapeHTML(book.format) + '" data-cover="' + book.cover + '">Añadir</button>' +
+            (window.isComingSoon(book) ? '<span class="book-price book-price--soon">Consultar</span>' : '<span class="book-price">' + fmtPrice(book.price) + '&nbsp;€<small>' + escapeHTML(book.priceNote) + '</small></span>') +
+            (window.isComingSoon(book) ? '<a class="btn btn--outline btn--sm" href="consultar.html?id=' + encodeURIComponent(book.id) + '">Consultar</a>' : '<button class="btn btn--primary btn--sm" data-add-to-cart data-id="' + book.id + '" data-title="' + escapeHTML(book.title) + '" data-author="' + escapeHTML(book.author) + '" data-price="' + book.price + '" data-format="' + escapeHTML(book.format) + '" data-cover="' + book.cover + '">Añadir</button>') +
           '</div>' +
         '</div>' +
       '</article>'
@@ -16536,10 +16926,20 @@ module.exports = { parrafoGoogle, crearExports, pdfFactura };
     addBtn.dataset.cover = book.cover;
     if (comingSoon) {
       addBtn.disabled = true;
-      addBtn.textContent = book.avisame ? 'Consultar disponibilidad' : 'Disponible próximamente';
+      addBtn.textContent = 'Disponible próximamente';
     } else if (agotado) {
       addBtn.disabled = true;
       addBtn.textContent = 'Agotado';
+    }
+    // Sin venta directa o agotado: en lugar de comprar, se consulta.
+    if (agotado || (comingSoon && book.avisame)) {
+      addBtn.hidden = true;
+      addBtn.style.display = 'none';
+      var consultar = document.createElement('a');
+      consultar.className = 'btn btn--primary';
+      consultar.href = 'consultar.html?id=' + encodeURIComponent(book.id);
+      consultar.textContent = 'Consultar disponibilidad';
+      addBtn.insertAdjacentElement('afterend', consultar);
     }
   }
 
@@ -16940,7 +17340,7 @@ module.exports = { parrafoGoogle, crearExports, pdfFactura };
       soonNotice.className = 'coming-soon-notice';
       soonNotice.innerHTML = book.avisame
         ? '<strong>Este título no se vende directamente en nuestra tienda.</strong> Escríbenos y te indicamos dónde conseguirlo. ' +
-          '<a href="mailto:libreriamayortesoro@gmail.com?subject=' + encodeURIComponent('Consulta sobre: ' + book.title) + '">Escríbenos para consultarlo</a>'
+          '<a href="consultar.html?id=' + encodeURIComponent(book.id) + '">Rellena el formulario de consulta</a>'
         : '<strong>Edición en preparación.</strong> Este título estará disponible muy pronto en nuestra librería. ' +
           'Añádelo a tu lista de deseos y lo tendrás a mano en cuanto podamos confirmar precio y fecha de envío.';
       infoBlock.insertBefore(soonNotice, actionsEl);
@@ -16949,14 +17349,15 @@ module.exports = { parrafoGoogle, crearExports, pdfFactura };
     if (qtyStepper) {
       Array.prototype.slice.call(qtyStepper.querySelectorAll('button, input')).forEach(function (el) { el.disabled = true; });
     }
-    var buyNow = document.querySelector('.product-actions a.btn--outline');
+    var buyNow = document.querySelector('.product-actions a.btn--outline[href*="carrito"]');
     if (buyNow) {
       buyNow.classList.add('is-disabled-link');
       buyNow.setAttribute('aria-disabled', 'true');
       buyNow.addEventListener('click', function (e) { e.preventDefault(); });
     }
   }
-  var buyNowLink = document.querySelector('.product-actions a.btn--outline');
+  var buyNowLink = document.querySelector('.product-actions a.btn--outline[href*="carrito"]');
+  if ((agotado || comingSoon) && buyNowLink) buyNowLink.style.display = 'none';
   if (agotado && buyNowLink) {
     buyNowLink.classList.add('is-disabled-link');
     buyNowLink.setAttribute('aria-disabled', 'true');
@@ -17471,136 +17872,6 @@ module.exports = { parrafoGoogle, crearExports, pdfFactura };
     document.head.appendChild(bookScript);
   }
 })();
-````
-
-## File: README.md
-````markdown
-# Librería tu mayor tesoro
-
-Tienda de libros (Biblias, Elena G. White y literatura afín) en **HTML + CSS + JS puro, sin build**,
-sobre **Firebase** (Hosting + Firestore + Auth + Storage + Cloud Functions) y pagos con Stripe.
-Proyecto Firebase: `libreria-tu-mayor-tesoro`.
-
-## Mapa del proyecto
-
-```
-/                        Páginas públicas (.html). Se quedan en la raíz a propósito: sus URLs ya
-│                        están en Google, en sitemap.xml y en los correos. No las muevas.
-├─ css/styles.css        Todos los estilos. Tokens de marca al principio (:root).
-├─ js/
-│  ├─ core/              Lo que carga (casi) toda página: config, auth, main, cart, cookies,
-│  │                     gift-options, search, wishlist
-│  ├─ data/              Los DATOS de la tienda: books-data (catálogo), ew-pricing (precios de
-│  │                     impresión), shipping-rates (tarifas de envío)
-│  ├─ pages/             Un archivo por página/función concreta: shop, product, checkout, account,
-│  │                     personalizado, seguimiento, glosario, recursos, consejo, soul-finder…
-│  └─ admin/             Solo para admin.html: admin, admin-encargos, admin-stats
-├─ functions/            Cloud Functions (servidor): index.js (pedidos, Stripe, correos, SEO…),
-│                        ew-pricing.js y shipping-rates.js (copias de js/data/),
-│                        seo.js (textos de SEO de categorías y autores)
-├─ scripts/              Herramientas de Node (no se publican en la web)
-│  ├─ verificar-catalogo.js   Se ejecuta SOLO antes de cada deploy (predeploy)
-│  ├─ anadir-libros.js        Alta de libros nuevos
-│  ├─ anadir-portadas.js      Alta de portadas «clásica»
-│  ├─ comprobar-web.js        Detecta enlaces rotos, errores de sintaxis y menú/pie desincronizados
-│  ├─ sincronizar-cabecera-pie.js  Copia el menú y el pie a todas las páginas
-│  ├─ generar-seo.js          Crea sitemap.xml y google-merchant.xml (también en cada deploy)
-│  └─ plantillas/             menu.html y pie.html: el ÚNICO sitio donde se editan
-├─ img/                  Imágenes (.webp + .jpg)
-├─ firebase.json · firestore.rules · firestore.indexes.json · storage.rules · .firebaserc
-└─ sitemap.xml · robots.txt · site.webmanifest
-```
-
-## Comandos habituales
-
-| Quiero…                                   | Comando                  |
-|-------------------------------------------|--------------------------|
-| Ver la web en local                       | `npm run servir`         |
-| Comprobar enlaces rotos y sintaxis        | `npm run comprobar`      |
-| Regenerar sitemap y feed de Google Shopping | `npm run seo` |
-| Cambiar el menú o el pie en TODAS las páginas | edita `scripts/plantillas/` y `npm run sincronizar` |
-| Comprobar que web y servidor coinciden    | `npm run verificar`      |
-| Publicar todo                             | `npm run deploy`         |
-| Publicar solo la web / solo el servidor   | `npm run deploy:web` · `npm run deploy:functions` |
-| Añadir libros nuevos                      | `npm run libros:anadir`  |
-| Añadir portadas «clásica»                 | `npm run portadas:anadir`|
-
-`firebase deploy` ejecuta `verificar-catalogo.js` solo: si web y servidor no coinciden, **para el despliegue**.
-
-## Archivos que viven duplicados (web ↔ servidor)
-
-El servidor nunca se fía de los precios del navegador, así que tiene su propia copia.
-**Si cambias uno, cambia el otro** (`npm run verificar` te avisa si se desajustan):
-
-| Web (navegador)               | Servidor                      | Qué contiene           |
-|-------------------------------|-------------------------------|------------------------|
-| `js/data/shipping-rates.js`   | `functions/shipping-rates.js` | Tarifas de envío (idénticos) |
-| `js/data/ew-pricing.js`       | `functions/ew-pricing.js`     | Precios de impresión   |
-| `js/data/books-data.js`       | `CATALOGO` en `functions/index.js` | Catálogo (lo sincroniza solo el predeploy) |
-| `js/core/gift-options.js`     | bloque de regalo en `functions/index.js` | Precios de opciones de regalo |
-
-## Seguridad: qué se publica y qué no
-
-Hosting publica la carpeta raíz entera (`"public": "."`), así que `firebase.json → hosting.ignore`
-deja fuera todo lo que no es web: `scripts/`, `functions/`, `package.json`, copias `*.bak*`,
-`_archivo/`, reglas, README, etc. **Si creas una carpeta o archivo nuevo que no sea web, añádelo ahí.**
-
-## Reglas de orden (para que siga así)
-
-- JS nuevo de una página → `js/pages/`. Si lo usan casi todas → `js/core/`. Si son datos → `js/data/`.
-- Scripts de Node → `scripts/`. Nunca en la raíz.
-- Copias de seguridad → fuera del proyecto o en `_archivo/` (ni se publica ni se sube a git).
-- Páginas HTML nuevas → raíz + añadir a `sitemap.xml` (`npm run comprobar` avisa si falta el archivo).
-
-## Menú y pie de página
-
-Están escritos en el HTML de cada página (salen al instante y sin JavaScript), pero se editan en un
-solo sitio: `scripts/plantillas/menu.html` y `pie.html`. Después, `npm run sincronizar` los copia a las
-31 páginas (todas menos `admin.html`). `npm run comprobar` avisa si alguna página se ha quedado distinta.
-La pestaña activa del menú la marca `js/core/main.js` según la página.
-
-## Orden de la Home
-
-Hero → Novedades → Libros destacados → Categorías → ¿Qué busca tu alma hoy? → Guías para empezar →
-Pedido personalizado. Cada sección es un bloque `<section>` independiente en `index.html`: para
-reordenar, corta y pega el bloque entero.
-
-## Seguridad — capas y pendientes
-
-Capas activas: reglas de Firestore/Storage (cada cliente solo toca lo suyo; campos y enlaces validados),
-precios y pedidos recalculados en el servidor, firma del webhook de Stripe, claves en Secret Manager,
-límite de intentos por IP/cuenta (`comprobarLimite`), moderación de opiniones, CSP + HSTS + cabeceras en
-`firebase.json`, `security.txt`.
-
-Pendiente de TI (consola, no se puede hacer desde el código):
-1. **App Check obligatorio**: `EXIGIR_APPCHECK` en `functions/index.js` (instrucciones allí) + «Enforce» en
-   Firestore y Storage desde la consola de App Check.
-2. **Restringir la clave de API** (Google Cloud → APIs y servicios → Credenciales): solo referentes
-   `libreriatumayortesoro.com/*` y `libreria-tu-mayor-tesoro.firebaseapp.com/*`.
-3. **Verificación en 2 pasos** en la cuenta de Google del administrador (la que tiene el UID de admin) y en la de Gmail.
-4. **Authentication → Configuración**: activar «protección contra enumeración de correos» y política de contraseñas.
-5. **Alertas de presupuesto** en Google Cloud (Facturación → Presupuestos) para enterarte si un bot dispara el gasto.
-6. **Stripe Radar**: revisar reglas (bloquear tarjetas con CVC/CP incorrectos) y activar avisos de disputas.
-
-## SEO (posicionamiento en Google)
-
-- **Fichas de libro** (`/producto.html?id=…`) y **categorías/autores** (`/categoria.html?cat=…`, `?autor=…`)
-  las sirven las funciones `productoMeta` y `categoriaMeta` con el HTML ya completo para Google: título,
-  descripción, canonical, Open Graph, datos estructurados (Libro + Producto con precio, envío, devoluciones y
-  valoraciones reales), migas de pan y texto principal. Los ficheros reales son `producto-app.html` y
-  `categoria-app.html` (no se publican tal cual; ver `firebase.json → rewrites`).
-- **Redirecciones 301**: una ficha vieja fusionada (`EW_MERGED_REDIRECTS`) redirige a la nueva; un id que no
-  existe devuelve 404 + noindex. Las búsquedas internas (`?q=`) no se indexan.
-- **sitemap.xml** y **google-merchant.xml** se regeneran solos en cada deploy (`scripts/generar-seo.js`).
-  No los edites a mano. `lastmod` solo cambia cuando cambia el contenido (`scripts/sitemap-fechas.json`).
-- **Una página nueva de categoría o autor**: añádela en `functions/seo.js` y despliega.
-  Un autor solo funciona si tiene casilla en el filtro de autores de `categoria-app.html`.
-- Un libro sale en el sitemap y en Google Shopping si no es «próximamente» (precio numérico en `books-data.js`)
-  y no está en `NO_DISPONIBLES`.
-
-Pasos en la consola de Google (una sola vez): Search Console → añadir `libreriatumayortesoro.com` →
-Sitemaps → `sitemap.xml`; Merchant Center → Productos → Feed → fichero programado →
-`https://libreriatumayortesoro.com/google-merchant.xml` (diaria) y configurar ahí los envíos y devoluciones.
 ````
 
 ## File: robots.txt
@@ -18136,6 +18407,11 @@ service cloud.firestore {
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -18150,77 +18426,48 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -18427,6 +18674,11 @@ service cloud.firestore {
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -18441,77 +18693,48 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -18661,6 +18884,11 @@ service cloud.firestore {
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -18675,77 +18903,48 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -18761,197 +18960,6 @@ service cloud.firestore {
 <script src="js/core/main.js"></script>
 </body>
 </html>
-````
-
-## File: 404.html
-````html
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<script src="js/core/cookies.js" defer></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Página no encontrada — Librería tu mayor tesoro</title>
-<meta name="description" content="La página que buscas no existe o se ha movido. Vuelve al inicio de Librería tu mayor tesoro.">
-<meta name="robots" content="noindex">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#20304f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
-</head>
-<body>
-
-<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-<header class="site-header">
-  <div class="container header-top">
-    <a href="index.html" class="brand">
-      <span class="brand-mark">L</span>
-      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-    </a>
-
-    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
-      <button type="submit">Buscar</button>
-    </form>
-
-    <div class="header-actions">
-      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </a>
-      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        <span class="cart-count" data-cart-count hidden>0</span>
-      </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
-    <div class="container">
-      <ul class="category-list">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
-        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
-        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
-        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
-        <li><a href="personalizado.html">Personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
-        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
-      </ul>
-    </div>
-  </nav>
-</header>
-
-<main id="main-content">
-  <section class="section" style="text-align:center; padding-block:96px;">
-    <div class="container">
-      <span class="eyebrow">Error 404</span>
-      <h1 class="section-title" style="margin-top:8px;">Esta página no existe</h1>
-      <p class="section-lede" style="margin-inline:auto;">Puede que el enlace esté roto o que la página se haya movido. Prueba a volver al inicio o a explorar el catálogo.</p>
-      <div class="hero-actions" style="justify-content:center; margin-top:28px;">
-        <a href="index.html" class="btn btn--primary">Volver al inicio</a>
-        <a href="categoria.html" class="btn btn--outline">Ver catálogo</a>
-      </div>
-    </div>
-  </section>
-</main>
-
-<footer class="site-footer">
-  <div class="container footer-top">
-    <div class="footer-brand">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-      </a>
-      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
-      <div class="footer-social">
-        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
-      <ul class="footer-links">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="personalizado.html">Pedidos personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
-      <ul class="footer-links">
-        <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
-        <li><a href="recursos.html">Recursos de lectura</a></li>
-        <li><a href="glosario.html">Glosario de términos</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
-      <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
-        <li><a href="envios.html">Envíos y entregas</a></li>
-        <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
-    </div>
-  </div>
-  <div class="container footer-bottom">
-    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
-      <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
-      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
-    </div>
-  </div>
-</footer>
-
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-<script src="js/core/config.js"></script>
-<script src="js/core/auth.js"></script>
-<script src="js/core/cart.js"></script>
-<script src="js/core/gift-options.js"></script>
-<script src="js/core/main.js"></script>
-</body>
 ````
 
 ## File: firebase.json
@@ -19101,6 +19109,173 @@ service cloud.firestore {
 }
 ````
 
+## File: 404.html
+````html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="js/core/cookies.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Página no encontrada — Librería tu mayor tesoro</title>
+<meta name="description" content="La página que buscas no existe o se ha movido. Vuelve al inicio de Librería tu mayor tesoro.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#20304f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<header class="site-header">
+  <div class="container header-top">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">L</span>
+      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+    </a>
+
+    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div class="header-actions">
+      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
+    <div class="container">
+      <ul class="category-list">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
+        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="personalizado.html">Personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
+        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<main id="main-content">
+  <section class="section" style="text-align:center; padding-block:96px;">
+    <div class="container">
+      <span class="eyebrow">Error 404</span>
+      <h1 class="section-title" style="margin-top:8px;">Esta página no existe</h1>
+      <p class="section-lede" style="margin-inline:auto;">Puede que el enlace esté roto o que la página se haya movido. Prueba a volver al inicio o a explorar el catálogo.</p>
+      <div class="hero-actions" style="justify-content:center; margin-top:28px;">
+        <a href="index.html" class="btn btn--primary">Volver al inicio</a>
+        <a href="categoria.html" class="btn btn--outline">Ver catálogo</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
+      <ul class="footer-links">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="personalizado.html">Pedidos personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
+      <ul class="footer-links">
+        <li><a href="seguimiento.html">Seguimiento</a></li>
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links">
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos y condiciones</a>
+      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/cart.js"></script>
+<script src="js/core/gift-options.js"></script>
+<script src="js/core/main.js"></script>
+</body>
+````
+
 ## File: asistente.html
 ````html
 <!DOCTYPE html>
@@ -19213,6 +19388,11 @@ service cloud.firestore {
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -19227,77 +19407,48 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -19314,6 +19465,276 @@ service cloud.firestore {
 <script src="js/core/gift-options.js"></script>
 <script src="js/data/books-data.js"></script>
 <script src="js/pages/recommender.js"></script>
+<script src="js/core/main.js"></script>
+</body>
+</html>
+````
+
+## File: como-elegir-tu-primera-biblia.html
+````html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="js/core/cookies.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Cómo elegir tu primera Biblia: tamaños, letra y traducciones</title>
+<meta name="description" content="Guía práctica para comprar tu primera Biblia: qué diferencia hay entre letra grande, de apuntes o compacta, y qué traducción elegir en español.">
+<link rel="canonical" href="https://libreriatumayortesoro.com/como-elegir-tu-primera-biblia.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Librería tu mayor tesoro">
+<meta property="og:title" content="Cómo elegir tu primera Biblia: tamaños, letra y traducciones">
+<meta property="og:description" content="Guía práctica para comprar tu primera Biblia: qué diferencia hay entre letra grande, de apuntes o compacta, y qué traducción elegir en español.">
+<meta property="og:url" content="https://libreriatumayortesoro.com/como-elegir-tu-primera-biblia.html">
+<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cómo elegir tu primera Biblia: tamaños, letra y traducciones">
+<meta name="twitter:description" content="Guía práctica para comprar tu primera Biblia: qué diferencia hay entre letra grande, de apuntes o compacta, y qué traducción elegir en español.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#20304f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Cómo elegir tu primera Biblia: tamaños, letra y traducciones",
+  "description": "Guía práctica para comprar tu primera Biblia: qué diferencia hay entre letra grande, de apuntes o compacta, y qué traducción elegir en español.",
+  "image": "https://libreriatumayortesoro.com/img/og-image.jpg",
+  "author": {"@type": "Organization", "name": "Librería tu mayor tesoro"},
+  "publisher": {"@type": "Organization", "name": "Librería tu mayor tesoro", "logo": {"@type": "ImageObject", "url": "https://libreriatumayortesoro.com/favicon.svg"}},
+  "datePublished": "2026-09-20",
+  "mainEntityOfPage": "https://libreriatumayortesoro.com/como-elegir-tu-primera-biblia.html"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://libreriatumayortesoro.com/"},
+    {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://libreriatumayortesoro.com/blog.html"},
+    {"@type": "ListItem", "position": 3, "name": "Cómo elegir tu primera Biblia: tamaños, letra y traducciones", "item": "https://libreriatumayortesoro.com/como-elegir-tu-primera-biblia.html"}
+  ]
+}
+</script>
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<header class="site-header">
+  <div class="container header-top">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">L</span>
+      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+    </a>
+
+    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div class="header-actions">
+      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
+    <div class="container">
+      <ul class="category-list">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
+        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="personalizado.html">Personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
+        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<main id="main-content">
+  <section class="section pb-lg">
+    <div class="container">
+      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
+        <a href="index.html">Inicio</a>
+        <span class="breadcrumb-separator" aria-hidden="true">/</span>
+        <a href="blog.html">Blog</a>
+        <span class="breadcrumb-separator" aria-hidden="true">/</span>
+        <span data-breadcrumb-current>Cómo elegir tu primera Biblia: tamaños, letra y traducciones</span>
+      </nav>
+
+      <div class="section-head mb-0">
+        <div>
+          <span class="eyebrow">Guía de compra</span>
+          <h1 class="section-title">Cómo elegir tu primera Biblia: tamaños, letra y traducciones</h1>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section pt-lg">
+    <div class="container">
+      <div class="article-body">
+
+        <p class="text-block">Comprar una Biblia parece sencillo hasta que te encuentras con decenas de ediciones distintas. Aquí tienes lo importante para decidir bien, sin tecnicismos.</p>
+
+        <h2 class="card-title">¿Qué traducción elegir?</h2>
+        <p class="text-block">En español, la <strong>Reina Valera 1960 (RVR60)</strong> es, con diferencia, la traducción más usada y la que encontrarás en la mayoría de iglesias evangélicas y adventistas de habla hispana. Es la opción más segura si no sabes cuál elegir o si vas a estudiar en grupo, porque todos citarán del mismo texto. Si necesitas comparar el español con el inglés a la vez —por ejemplo para estudio o clases—, existen también <a href="categoria.html?cat=biblias" class="link-inline">ediciones bilingües</a>.</p>
+
+        <h2 class="card-title">Letra grande, compacta o de apuntes: ¿cuál necesitas?</h2>
+        <p class="text-block">No hay una "mejor" edición, depende del uso que le vayas a dar:</p>
+        <p class="text-block"><strong>Letra grande:</strong> pensada para leer largos ratos sin cansar la vista, ideal si la vas a usar a diario en casa o para leer en voz alta en grupo.</p>
+        <p class="text-block"><strong>Compacta:</strong> más pequeña y ligera, perfecta para llevar en el bolso a la iglesia o de viaje.</p>
+        <p class="text-block"><strong>De apuntes (journaling):</strong> con márgenes anchos en blanco para escribir notas, subrayar y hacer tu propio estudio anotado; muy popular entre quienes ya leen la Biblia con regularidad.</p>
+
+        <h2 class="card-title">Tapa dura, imitación piel o cierre de cremallera</h2>
+        <p class="text-block">La tapa dura entelada es la opción más resistente para el uso diario. La imitación piel da un acabado más elegante y flexible. Y si buscas protección extra para que no se doblen las páginas al llevarla contigo, las ediciones con banda elástica o cierre de cremallera son la mejor opción.</p>
+
+        <h2 class="card-title">Nuestra recomendación si es tu primera Biblia</h2>
+        <p class="text-block text-block--end">Para un primer ejemplar, la combinación más segura es una <strong>Reina Valera 1960 de letra grande y tapa dura</strong>: es fácil de leer, resistente y la más compatible si vas a asistir a estudios bíblicos en grupo. Puedes ver todas las opciones disponibles en nuestro <a href="categoria.html?cat=biblias" class="link-inline">catálogo de Biblias</a>, o escribirnos directamente desde <a href="consejo.html" class="link-inline">Pide consejo a nuestro librero</a> si quieres que te ayudemos a elegir según tu caso.</p>
+
+      </div>
+      <div class="article-footer">
+        <a href="blog.html" class="btn btn--outline">Volver al blog</a>
+      </div>
+    </div>
+  </section>
+  <section class="section section--muted" id="sigue-leyendo">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Más guías</span>
+          <h2 class="section-title">Sigue leyendo</h2>
+        </div>
+        <a class="btn btn--outline btn--sm" href="blog.html">Ver todas las guías</a>
+      </div>
+      <div class="category-grid">
+        <a class="category-card" href="por-donde-empezar-elena-g-white.html">
+          <h3>Por dónde empezar a leer a Elena G. White</h3>
+          <p>Guía sencilla para saber qué libro leer primero según lo que te interese: la vida de Cristo, la gran visión histórica o algo breve para empezar hoy mismo.</p>
+          <span class="cat-count">Leer guía</span>
+        </a>
+        <a class="category-card" href="que-regalar-en-un-bautismo-cristiano.html">
+          <h3>Qué regalar en un bautismo cristiano</h3>
+          <p>Cinco ideas de regalo que de verdad se usan: Biblias de apuntes, devocionales y libros que acompañan durante años, no solo el día de la ceremonia.</p>
+          <span class="cat-count">Leer guía</span>
+        </a>
+        <a class="category-card" href="que-es-el-conflicto-de-los-siglos.html">
+          <h3>Qué es «El Conflicto de los Siglos»</h3>
+          <p>De qué trata el libro más conocido de Elena G. White, si es un buen punto de partida y con qué otros títulos conecta.</p>
+          <span class="cat-count">Leer guía</span>
+        </a>
+        <a class="category-card" href="asistente.html">
+          <h3>¿No sabes qué elegir?</h3>
+          <p>Responde unas preguntas y te recomendamos el libro que mejor encaja contigo.</p>
+          <span class="cat-count">Probar el asistente</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
+      <ul class="footer-links">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="personalizado.html">Pedidos personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
+      <ul class="footer-links">
+        <li><a href="seguimiento.html">Seguimiento</a></li>
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links">
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos y condiciones</a>
+      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/cart.js"></script>
+<script src="js/core/gift-options.js"></script>
 <script src="js/core/main.js"></script>
 </body>
 </html>
@@ -19484,6 +19905,11 @@ service cloud.firestore {
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -19498,77 +19924,48 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -19706,6 +20103,11 @@ service cloud.firestore {
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -19720,77 +20122,48 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -19807,6 +20180,810 @@ service cloud.firestore {
 <script src="js/core/gift-options.js"></script>
 <script src="js/data/books-data.js"></script>
 <script src="js/pages/glosario.js"></script>
+<script src="js/core/main.js"></script>
+</body>
+</html>
+````
+
+## File: por-donde-empezar-elena-g-white.html
+````html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="js/core/cookies.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Por dónde empezar a leer a Elena G. White — Guía para principiantes</title>
+<meta name="description" content="Guía sencilla para saber qué libro de Elena G. White leer primero, con recomendaciones según tu interés: vida de Cristo, historia bíblica o un devocional corto.">
+<link rel="canonical" href="https://libreriatumayortesoro.com/por-donde-empezar-elena-g-white.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Librería tu mayor tesoro">
+<meta property="og:title" content="Por dónde empezar a leer a Elena G. White — Guía para principiantes">
+<meta property="og:description" content="Guía sencilla para saber qué libro de Elena G. White leer primero, con recomendaciones según tu interés: vida de Cristo, historia bíblica o un devocional corto.">
+<meta property="og:url" content="https://libreriatumayortesoro.com/por-donde-empezar-elena-g-white.html">
+<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Por dónde empezar a leer a Elena G. White — Guía para principiantes">
+<meta name="twitter:description" content="Guía sencilla para saber qué libro de Elena G. White leer primero, con recomendaciones según tu interés: vida de Cristo, historia bíblica o un devocional corto.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#20304f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Por dónde empezar a leer a Elena G. White",
+  "description": "Guía sencilla para saber qué libro de Elena G. White leer primero, con recomendaciones según tu interés: vida de Cristo, historia bíblica o un devocional corto.",
+  "image": "https://libreriatumayortesoro.com/img/og-image.jpg",
+  "author": {"@type": "Organization", "name": "Librería tu mayor tesoro"},
+  "publisher": {"@type": "Organization", "name": "Librería tu mayor tesoro", "logo": {"@type": "ImageObject", "url": "https://libreriatumayortesoro.com/favicon.svg"}},
+  "datePublished": "2026-09-15",
+  "mainEntityOfPage": "https://libreriatumayortesoro.com/por-donde-empezar-elena-g-white.html"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://libreriatumayortesoro.com/"},
+    {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://libreriatumayortesoro.com/blog.html"},
+    {"@type": "ListItem", "position": 3, "name": "Por dónde empezar a leer a Elena G. White", "item": "https://libreriatumayortesoro.com/por-donde-empezar-elena-g-white.html"}
+  ]
+}
+</script>
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<header class="site-header">
+  <div class="container header-top">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">L</span>
+      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+    </a>
+
+    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div class="header-actions">
+      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
+    <div class="container">
+      <ul class="category-list">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
+        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="personalizado.html">Personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
+        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<main id="main-content">
+  <section class="section pb-lg">
+    <div class="container">
+      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
+        <a href="index.html">Inicio</a>
+        <span class="breadcrumb-separator" aria-hidden="true">/</span>
+        <a href="blog.html">Blog</a>
+        <span class="breadcrumb-separator" aria-hidden="true">/</span>
+        <span data-breadcrumb-current>Por dónde empezar a leer a Elena G. White</span>
+      </nav>
+
+      <div class="section-head mb-0">
+        <div>
+          <span class="eyebrow">Guía para principiantes</span>
+          <h1 class="section-title">Por dónde empezar a leer a Elena G. White</h1>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section pt-lg">
+    <div class="container">
+      <div class="article-body">
+
+        <p class="text-block">Si acabas de descubrir los escritos de Elena G. White, es normal sentirse un poco perdido: son más de 60 títulos, y no todos están pensados para empezar por ahí. Esta es una guía sencilla, sin tecnicismos, para saber por dónde entrar.</p>
+
+        <h2 class="card-title">Empieza por la vida de Cristo</h2>
+        <p class="text-block">El punto de partida más recomendado, con diferencia, es <a href="producto.html?id=el-deseado-de-todas-las-gentes" class="link-inline">El Deseado de Todas las Gentes</a>. Es un recorrido completo por la vida de Jesús, escrito con un estilo cercano y devocional, no académico. La mayoría de lectores nuevos conecta con este libro antes que con cualquier otro.</p>
+
+        <h2 class="card-title">Si te interesa la gran imagen: pasado y futuro</h2>
+        <p class="text-block">Cuando ya tengas ese primero leído, <a href="producto.html?id=el-conflicto-de-los-siglos" class="link-inline">El Conflicto de los Siglos</a> es el título más conocido de toda su obra: recorre la historia del cristianismo desde la destrucción de Jerusalén hasta el fin de los tiempos, con la lucha entre el bien y el mal como hilo conductor. Es más extenso, así que conviene llegar a él con al menos un libro anterior leído.</p>
+
+        <h2 class="card-title">Para conocer el Antiguo Testamento con más profundidad</h2>
+        <p class="text-block"><a href="producto.html?id=historia-de-los-patriarcas-y-profetas" class="link-inline">Historia de los Patriarcas y Profetas</a> y <a href="producto.html?id=profetas-y-reyes" class="link-inline">Profetas y Reyes</a> completan la serie, repasando desde la creación hasta los grandes profetas de Israel. Son ideales si ya vienes con una base bíblica y quieres profundizar.</p>
+
+        <h2 class="card-title">Si buscas algo corto para empezar hoy mismo</h2>
+        <p class="text-block">Para quien prefiere algo breve antes de lanzarse a una obra larga, <a href="producto.html?id=la-fe-por-la-cual-vivo" class="link-inline">La Fe por la Cual Vivo</a> resume de forma accesible las creencias fundamentales, y <a href="producto.html?id=cada-dia-con-dios" class="link-inline">Cada Día con Dios</a> funciona como devocional diario, en pequeñas dosis.</p>
+
+        <h2 class="card-title">En resumen</h2>
+        <p class="text-block text-block--end">No hace falta leer en el orden en que se escribieron. El camino más habitual y el que mejor funciona para casi todo el mundo es: primero la vida de Cristo, después la visión de conjunto de la historia, y por último los libros más específicos según lo que te interese.</p>
+
+      </div>
+      <div class="article-footer">
+        <a href="blog.html" class="btn btn--outline">Volver al blog</a>
+      </div>
+    </div>
+  </section>
+  <section class="section section--muted" id="sigue-leyendo">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Más guías</span>
+          <h2 class="section-title">Sigue leyendo</h2>
+        </div>
+        <a class="btn btn--outline btn--sm" href="blog.html">Ver todas las guías</a>
+      </div>
+      <div class="category-grid">
+        <a class="category-card" href="que-regalar-en-un-bautismo-cristiano.html">
+          <h3>Qué regalar en un bautismo cristiano</h3>
+          <p>Cinco ideas de regalo que de verdad se usan: Biblias de apuntes, devocionales y libros que acompañan durante años, no solo el día de la ceremonia.</p>
+          <span class="cat-count">Leer guía</span>
+        </a>
+        <a class="category-card" href="que-es-el-conflicto-de-los-siglos.html">
+          <h3>Qué es «El Conflicto de los Siglos»</h3>
+          <p>De qué trata el libro más conocido de Elena G. White, si es un buen punto de partida y con qué otros títulos conecta.</p>
+          <span class="cat-count">Leer guía</span>
+        </a>
+        <a class="category-card" href="que-es-el-deseado-de-todas-las-gentes.html">
+          <h3>Qué es «El Deseado de Todas las Gentes»</h3>
+          <p>Por qué es, con diferencia, el libro que más se recomienda para empezar a leer a Elena G. White y qué lo hace distinto.</p>
+          <span class="cat-count">Leer guía</span>
+        </a>
+        <a class="category-card" href="asistente.html">
+          <h3>¿No sabes qué elegir?</h3>
+          <p>Responde unas preguntas y te recomendamos el libro que mejor encaja contigo.</p>
+          <span class="cat-count">Probar el asistente</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
+      <ul class="footer-links">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="personalizado.html">Pedidos personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
+      <ul class="footer-links">
+        <li><a href="seguimiento.html">Seguimiento</a></li>
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links">
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos y condiciones</a>
+      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/cart.js"></script>
+<script src="js/core/gift-options.js"></script>
+<script src="js/core/main.js"></script>
+</body>
+</html>
+````
+
+## File: que-es-el-conflicto-de-los-siglos.html
+````html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="js/core/cookies.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Qué es «El Conflicto de los Siglos» y de qué trata — Guía breve</title>
+<meta name="description" content="Explicación breve de qué trata El Conflicto de los Siglos de Elena G. White, si es un buen libro para empezar y con qué otros títulos conecta.">
+<link rel="canonical" href="https://libreriatumayortesoro.com/que-es-el-conflicto-de-los-siglos.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Librería tu mayor tesoro">
+<meta property="og:title" content="Qué es «El Conflicto de los Siglos» y de qué trata — Guía breve">
+<meta property="og:description" content="Explicación breve de qué trata El Conflicto de los Siglos de Elena G. White, si es un buen libro para empezar y con qué otros títulos conecta.">
+<meta property="og:url" content="https://libreriatumayortesoro.com/que-es-el-conflicto-de-los-siglos.html">
+<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Qué es «El Conflicto de los Siglos» y de qué trata — Guía breve">
+<meta name="twitter:description" content="Explicación breve de qué trata El Conflicto de los Siglos de Elena G. White, si es un buen libro para empezar y con qué otros títulos conecta.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#20304f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Qué es «El Conflicto de los Siglos» y por qué es tan conocido",
+  "description": "Explicación breve de qué trata El Conflicto de los Siglos de Elena G. White, si es un buen libro para empezar y con qué otros títulos conecta.",
+  "image": "https://libreriatumayortesoro.com/img/og-image.jpg",
+  "author": {"@type": "Organization", "name": "Librería tu mayor tesoro"},
+  "publisher": {"@type": "Organization", "name": "Librería tu mayor tesoro", "logo": {"@type": "ImageObject", "url": "https://libreriatumayortesoro.com/favicon.svg"}},
+  "datePublished": "2026-09-15",
+  "mainEntityOfPage": "https://libreriatumayortesoro.com/que-es-el-conflicto-de-los-siglos.html"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://libreriatumayortesoro.com/"},
+    {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://libreriatumayortesoro.com/blog.html"},
+    {"@type": "ListItem", "position": 3, "name": "Qué es «El Conflicto de los Siglos» y por qué es tan conocido", "item": "https://libreriatumayortesoro.com/que-es-el-conflicto-de-los-siglos.html"}
+  ]
+}
+</script>
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<header class="site-header">
+  <div class="container header-top">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">L</span>
+      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+    </a>
+
+    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div class="header-actions">
+      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
+    <div class="container">
+      <ul class="category-list">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
+        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="personalizado.html">Personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
+        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<main id="main-content">
+  <section class="section pb-lg">
+    <div class="container">
+      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
+        <a href="index.html">Inicio</a>
+        <span class="breadcrumb-separator" aria-hidden="true">/</span>
+        <a href="blog.html">Blog</a>
+        <span class="breadcrumb-separator" aria-hidden="true">/</span>
+        <span data-breadcrumb-current>Qué es «El Conflicto de los Siglos» y por qué es tan conocido</span>
+      </nav>
+
+      <div class="section-head mb-0">
+        <div>
+          <span class="eyebrow">Guía del lector</span>
+          <h1 class="section-title">Qué es «El Conflicto de los Siglos» y por qué es tan conocido</h1>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section pt-lg">
+    <div class="container">
+      <div class="article-body">
+
+        <p class="text-block">Si has visto mencionado "El Conflicto de los Siglos" y no sabes muy bien de qué trata, aquí tienes una explicación breve antes de decidir si es el libro que buscas.</p>
+
+        <h2 class="card-title">¿De qué trata exactamente?</h2>
+        <p class="text-block"><a href="producto.html?id=el-conflicto-de-los-siglos" class="link-inline">El Conflicto de los Siglos</a> es el título más conocido de Elena G. White. Recorre la historia del cristianismo desde la destrucción de Jerusalén en el año 70 hasta una visión de los últimos acontecimientos de la historia, presentando en cada etapa la lucha entre el bien y el mal como hilo conductor: perseverancia de la fe en tiempos difíciles, la Reforma protestante, y una mirada al futuro desde una perspectiva profética.</p>
+
+        <h2 class="card-title">¿Es el primer libro que debería leer?</h2>
+        <p class="text-block">No necesariamente. Al ser un libro extenso y con muchos temas históricos y proféticos, muchos lectores prefieren llegar a él después de <a href="producto.html?id=el-deseado-de-todas-las-gentes" class="link-inline">El Deseado de Todas las Gentes</a>, que se centra en la vida de Jesús y tiene un tono más devocional y cercano. Si ya tienes una base de lectura, puedes empezar directamente por este.</p>
+
+        <h2 class="card-title">¿Con qué otros libros conecta?</h2>
+        <p class="text-block">Forma parte de una serie más amplia junto con <a href="producto.html?id=historia-de-los-patriarcas-y-profetas" class="link-inline">Historia de los Patriarcas y Profetas</a> y <a href="producto.html?id=profetas-y-reyes" class="link-inline">Profetas y Reyes</a>, que cubren etapas anteriores de la historia bíblica. Si te interesa especialmente la parte final, sobre los últimos tiempos, <a href="producto.html?id=el-conflicto-inminente" class="link-inline">El Conflicto Inminente</a> y <a href="producto.html?id=la-segunda-venida-y-el-cielo" class="link-inline">La Segunda Venida y el Cielo</a> profundizan justo en esa parte con un formato más breve.</p>
+
+        <h2 class="card-title">¿A quién le puede interesar?</h2>
+        <p class="text-block text-block--end">A cualquiera con curiosidad genuina por la historia del cristianismo y por cómo se entiende, desde esta perspectiva, la profecía bíblica. No es un libro técnico ni académico — está escrito para lectores sin formación teológica previa.</p>
+
+      </div>
+      <div class="article-footer">
+        <a href="blog.html" class="btn btn--outline">Volver al blog</a>
+      </div>
+    </div>
+  </section>
+  <section class="section section--muted" id="sigue-leyendo">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Más guías</span>
+          <h2 class="section-title">Sigue leyendo</h2>
+        </div>
+        <a class="btn btn--outline btn--sm" href="blog.html">Ver todas las guías</a>
+      </div>
+      <div class="category-grid">
+        <a class="category-card" href="que-es-el-deseado-de-todas-las-gentes.html">
+          <h3>Qué es «El Deseado de Todas las Gentes»</h3>
+          <p>Por qué es, con diferencia, el libro que más se recomienda para empezar a leer a Elena G. White y qué lo hace distinto.</p>
+          <span class="cat-count">Leer guía</span>
+        </a>
+        <a class="category-card" href="que-es-el-camino-a-cristo.html">
+          <h3>Qué es «El Camino a Cristo»</h3>
+          <p>El porqué de que sea uno de los libros cristianos más traducidos del mundo, y por qué muchos lo eligen como primera lectura breve.</p>
+          <span class="cat-count">Leer guía</span>
+        </a>
+        <a class="category-card" href="quien-fue-elena-g-white.html">
+          <h3>¿Quién fue Elena G. White? Vida y obra en 5 minutos</h3>
+          <p>Quién fue, qué escribió y por dónde empezar a leerla si no la conoces todavía, explicado sin tecnicismos.</p>
+          <span class="cat-count">Leer guía</span>
+        </a>
+        <a class="category-card" href="asistente.html">
+          <h3>¿No sabes qué elegir?</h3>
+          <p>Responde unas preguntas y te recomendamos el libro que mejor encaja contigo.</p>
+          <span class="cat-count">Probar el asistente</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
+      <ul class="footer-links">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="personalizado.html">Pedidos personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
+      <ul class="footer-links">
+        <li><a href="seguimiento.html">Seguimiento</a></li>
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links">
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos y condiciones</a>
+      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/cart.js"></script>
+<script src="js/core/gift-options.js"></script>
+<script src="js/core/main.js"></script>
+</body>
+</html>
+````
+
+## File: quien-fue-elena-g-white.html
+````html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="js/core/cookies.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>¿Quién fue Elena G. White? Vida y obra en 5 minutos</title>
+<meta name="description" content="Quién fue Elena G. White, qué escribió y por qué sus libros se siguen leyendo hoy. Un resumen breve de su vida y su obra para quien empieza a conocerla.">
+<link rel="canonical" href="https://libreriatumayortesoro.com/quien-fue-elena-g-white.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Librería tu mayor tesoro">
+<meta property="og:title" content="¿Quién fue Elena G. White? Vida y obra en 5 minutos">
+<meta property="og:description" content="Quién fue Elena G. White, qué escribió y por qué sus libros se siguen leyendo hoy. Un resumen breve de su vida y su obra para quien empieza a conocerla.">
+<meta property="og:url" content="https://libreriatumayortesoro.com/quien-fue-elena-g-white.html">
+<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="¿Quién fue Elena G. White? Vida y obra en 5 minutos">
+<meta name="twitter:description" content="Quién fue Elena G. White, qué escribió y por qué sus libros se siguen leyendo hoy. Un resumen breve de su vida y su obra para quien empieza a conocerla.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#20304f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "¿Quién fue Elena G. White? Vida y obra en 5 minutos",
+  "description": "Quién fue Elena G. White, qué escribió y por qué sus libros se siguen leyendo hoy. Un resumen breve de su vida y su obra para quien empieza a conocerla.",
+  "image": "https://libreriatumayortesoro.com/img/og-image.jpg",
+  "author": {"@type": "Organization", "name": "Librería tu mayor tesoro"},
+  "publisher": {"@type": "Organization", "name": "Librería tu mayor tesoro", "logo": {"@type": "ImageObject", "url": "https://libreriatumayortesoro.com/favicon.svg"}},
+  "datePublished": "2026-09-20",
+  "mainEntityOfPage": "https://libreriatumayortesoro.com/quien-fue-elena-g-white.html"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://libreriatumayortesoro.com/"},
+    {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://libreriatumayortesoro.com/blog.html"},
+    {"@type": "ListItem", "position": 3, "name": "¿Quién fue Elena G. White? Vida y obra en 5 minutos", "item": "https://libreriatumayortesoro.com/quien-fue-elena-g-white.html"}
+  ]
+}
+</script>
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<header class="site-header">
+  <div class="container header-top">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">L</span>
+      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+    </a>
+
+    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div class="header-actions">
+      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
+    <div class="container">
+      <ul class="category-list">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
+        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="personalizado.html">Personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
+        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<main id="main-content">
+  <section class="section pb-lg">
+    <div class="container">
+      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
+        <a href="index.html">Inicio</a>
+        <span class="breadcrumb-separator" aria-hidden="true">/</span>
+        <a href="blog.html">Blog</a>
+        <span class="breadcrumb-separator" aria-hidden="true">/</span>
+        <span data-breadcrumb-current>¿Quién fue Elena G. White? Vida y obra en 5 minutos</span>
+      </nav>
+
+      <div class="section-head mb-0">
+        <div>
+          <span class="eyebrow">Guía del lector</span>
+          <h1 class="section-title">¿Quién fue Elena G. White? Vida y obra en 5 minutos</h1>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section pt-lg">
+    <div class="container">
+      <div class="article-body">
+
+        <p class="text-block">Si has llegado hasta aquí buscando saber quién fue Elena G. White antes de comprar uno de sus libros, aquí tienes lo esencial, sin rodeos.</p>
+
+        <h2 class="card-title">Una vida entre el siglo XIX y el XX</h2>
+        <p class="text-block">Elena G. White (1827-1915) fue una escritora estadounidense cuya obra está en el origen de la Iglesia Adventista del Séptimo Día. Escribió durante más de setenta años sobre temas tan variados como la vida de Jesús, la educación, la salud, la vida familiar y la historia bíblica vista bajo una perspectiva profética. Sus escritos, publicados originalmente en inglés, se han traducido a más de 160 idiomas.</p>
+
+        <h2 class="card-title">¿Por qué se leen tanto sus libros?</h2>
+        <p class="text-block">Más allá de la fe adventista, muchos lectores cristianos de distintas iglesias encuentran en sus libros un lenguaje cercano y devocional, centrado en la Biblia como base de todo lo que escribe. No sustituyen a las Escrituras: las acompañan, las explican y ayudan a aplicarlas a la vida diaria. Por eso conviven en la misma estantería con una Biblia y no en lugar de ella.</p>
+
+        <h2 class="card-title">¿Por dónde empezar a leerla?</h2>
+        <p class="text-block"><a href="producto.html?id=el-camino-a-cristo" class="link-inline">El Camino a Cristo</a> es, con diferencia, el punto de partida más recomendado: es breve, devocional y no exige conocimientos previos. Si prefieres algo autobiográfico, <a href="producto.html?id=primeros-escritos" class="link-inline">Primeros Escritos</a> recoge sus primeros relatos y visiones, en primera persona. Y si buscas su obra más extensa y conocida, <a href="producto.html?id=el-conflicto-de-los-siglos" class="link-inline">El Conflicto de los Siglos</a> repasa la historia del cristianismo hasta los últimos tiempos. Tienes una guía más detallada sobre esto en <a href="por-donde-empezar-elena-g-white.html" class="link-inline">Por dónde empezar a leer a Elena G. White</a>.</p>
+
+        <h2 class="card-title">¿Hace falta ser adventista para leerla?</h2>
+        <p class="text-block text-block--end">No. Sus libros se leen habitualmente en muchas tradiciones cristianas precisamente porque su punto de apoyo constante es la Biblia, no una doctrina particular de una iglesia. Si te interesa conocer más autores y no solo a Elena G. White, puedes explorar el resto de nuestro <a href="categoria.html?cat=elena-white" class="link-inline">catálogo de Elena G. White</a> o escribirnos desde <a href="consejo.html" class="link-inline">Pide consejo a nuestro librero</a> si no sabes por cuál empezar.</p>
+
+      </div>
+      <div class="article-footer">
+        <a href="blog.html" class="btn btn--outline">Volver al blog</a>
+      </div>
+    </div>
+  </section>
+  <section class="section section--muted" id="sigue-leyendo">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Más guías</span>
+          <h2 class="section-title">Sigue leyendo</h2>
+        </div>
+        <a class="btn btn--outline btn--sm" href="blog.html">Ver todas las guías</a>
+      </div>
+      <div class="category-grid">
+        <a class="category-card" href="como-elegir-tu-primera-biblia.html">
+          <h3>Cómo elegir tu primera Biblia</h3>
+          <p>Tamaños, tipos de letra, traducciones y encuadernaciones explicados para que aciertes con tu compra.</p>
+          <span class="cat-count">Leer guía</span>
+        </a>
+        <a class="category-card" href="por-donde-empezar-elena-g-white.html">
+          <h3>Por dónde empezar a leer a Elena G. White</h3>
+          <p>Guía sencilla para saber qué libro leer primero según lo que te interese: la vida de Cristo, la gran visión histórica o algo breve para empezar hoy mismo.</p>
+          <span class="cat-count">Leer guía</span>
+        </a>
+        <a class="category-card" href="que-regalar-en-un-bautismo-cristiano.html">
+          <h3>Qué regalar en un bautismo cristiano</h3>
+          <p>Cinco ideas de regalo que de verdad se usan: Biblias de apuntes, devocionales y libros que acompañan durante años, no solo el día de la ceremonia.</p>
+          <span class="cat-count">Leer guía</span>
+        </a>
+        <a class="category-card" href="asistente.html">
+          <h3>¿No sabes qué elegir?</h3>
+          <p>Responde unas preguntas y te recomendamos el libro que mejor encaja contigo.</p>
+          <span class="cat-count">Probar el asistente</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
+      <ul class="footer-links">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="personalizado.html">Pedidos personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
+      <ul class="footer-links">
+        <li><a href="seguimiento.html">Seguimiento</a></li>
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links">
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos y condiciones</a>
+      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/cart.js"></script>
+<script src="js/core/gift-options.js"></script>
 <script src="js/core/main.js"></script>
 </body>
 </html>
@@ -19993,6 +21170,11 @@ service cloud.firestore {
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -20007,77 +21189,48 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -20291,6 +21444,11 @@ service cloud.firestore {
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -20305,371 +21463,48 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
-    </div>
-  </div>
-  <div class="container footer-bottom">
-    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
-      <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
-      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
-    </div>
-  </div>
-</footer>
-
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-<script src="js/core/config.js"></script>
-<script src="js/core/auth.js"></script>
-<script src="js/core/cart.js"></script>
-<script src="js/core/gift-options.js"></script>
-<script src="js/core/main.js"></script>
-</body>
-</html>
-````
-
-## File: como-elegir-tu-primera-biblia.html
-````html
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<script src="js/core/cookies.js" defer></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Cómo elegir tu primera Biblia: tamaños, letra y traducciones</title>
-<meta name="description" content="Guía práctica para comprar tu primera Biblia: qué diferencia hay entre letra grande, de apuntes o compacta, y qué traducción elegir en español.">
-<link rel="canonical" href="https://libreriatumayortesoro.com/como-elegir-tu-primera-biblia.html">
-<meta property="og:type" content="article">
-<meta property="og:site_name" content="Librería tu mayor tesoro">
-<meta property="og:title" content="Cómo elegir tu primera Biblia: tamaños, letra y traducciones">
-<meta property="og:description" content="Guía práctica para comprar tu primera Biblia: qué diferencia hay entre letra grande, de apuntes o compacta, y qué traducción elegir en español.">
-<meta property="og:url" content="https://libreriatumayortesoro.com/como-elegir-tu-primera-biblia.html">
-<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Cómo elegir tu primera Biblia: tamaños, letra y traducciones">
-<meta name="twitter:description" content="Guía práctica para comprar tu primera Biblia: qué diferencia hay entre letra grande, de apuntes o compacta, y qué traducción elegir en español.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#20304f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "Article",
-  "headline": "Cómo elegir tu primera Biblia: tamaños, letra y traducciones",
-  "description": "Guía práctica para comprar tu primera Biblia: qué diferencia hay entre letra grande, de apuntes o compacta, y qué traducción elegir en español.",
-  "image": "https://libreriatumayortesoro.com/img/og-image.jpg",
-  "author": {"@type": "Organization", "name": "Librería tu mayor tesoro"},
-  "publisher": {"@type": "Organization", "name": "Librería tu mayor tesoro", "logo": {"@type": "ImageObject", "url": "https://libreriatumayortesoro.com/favicon.svg"}},
-  "datePublished": "2026-09-20",
-  "mainEntityOfPage": "https://libreriatumayortesoro.com/como-elegir-tu-primera-biblia.html"
-}
-</script>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    {"@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://libreriatumayortesoro.com/"},
-    {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://libreriatumayortesoro.com/blog.html"},
-    {"@type": "ListItem", "position": 3, "name": "Cómo elegir tu primera Biblia: tamaños, letra y traducciones", "item": "https://libreriatumayortesoro.com/como-elegir-tu-primera-biblia.html"}
-  ]
-}
-</script>
-</head>
-<body>
-
-<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-<header class="site-header">
-  <div class="container header-top">
-    <a href="index.html" class="brand">
-      <span class="brand-mark">L</span>
-      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-    </a>
-
-    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
-      <button type="submit">Buscar</button>
-    </form>
-
-    <div class="header-actions">
-      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </a>
-      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        <span class="cart-count" data-cart-count hidden>0</span>
-      </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
-    <div class="container">
-      <ul class="category-list">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
-        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
-        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
-        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
-        <li><a href="personalizado.html">Personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
-        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
-      </ul>
-    </div>
-  </nav>
-</header>
-
-<main id="main-content">
-  <section class="section pb-lg">
-    <div class="container">
-      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
-        <a href="index.html">Inicio</a>
-        <span class="breadcrumb-separator" aria-hidden="true">/</span>
-        <a href="blog.html">Blog</a>
-        <span class="breadcrumb-separator" aria-hidden="true">/</span>
-        <span data-breadcrumb-current>Cómo elegir tu primera Biblia: tamaños, letra y traducciones</span>
-      </nav>
-
-      <div class="section-head mb-0">
-        <div>
-          <span class="eyebrow">Guía de compra</span>
-          <h1 class="section-title">Cómo elegir tu primera Biblia: tamaños, letra y traducciones</h1>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section pt-lg">
-    <div class="container">
-      <div class="article-body">
-
-        <p class="text-block">Comprar una Biblia parece sencillo hasta que te encuentras con decenas de ediciones distintas. Aquí tienes lo importante para decidir bien, sin tecnicismos.</p>
-
-        <h2 class="card-title">¿Qué traducción elegir?</h2>
-        <p class="text-block">En español, la <strong>Reina Valera 1960 (RVR60)</strong> es, con diferencia, la traducción más usada y la que encontrarás en la mayoría de iglesias evangélicas y adventistas de habla hispana. Es la opción más segura si no sabes cuál elegir o si vas a estudiar en grupo, porque todos citarán del mismo texto. Si necesitas comparar el español con el inglés a la vez —por ejemplo para estudio o clases—, existen también <a href="categoria.html?cat=biblias" class="link-inline">ediciones bilingües</a>.</p>
-
-        <h2 class="card-title">Letra grande, compacta o de apuntes: ¿cuál necesitas?</h2>
-        <p class="text-block">No hay una "mejor" edición, depende del uso que le vayas a dar:</p>
-        <p class="text-block"><strong>Letra grande:</strong> pensada para leer largos ratos sin cansar la vista, ideal si la vas a usar a diario en casa o para leer en voz alta en grupo.</p>
-        <p class="text-block"><strong>Compacta:</strong> más pequeña y ligera, perfecta para llevar en el bolso a la iglesia o de viaje.</p>
-        <p class="text-block"><strong>De apuntes (journaling):</strong> con márgenes anchos en blanco para escribir notas, subrayar y hacer tu propio estudio anotado; muy popular entre quienes ya leen la Biblia con regularidad.</p>
-
-        <h2 class="card-title">Tapa dura, imitación piel o cierre de cremallera</h2>
-        <p class="text-block">La tapa dura entelada es la opción más resistente para el uso diario. La imitación piel da un acabado más elegante y flexible. Y si buscas protección extra para que no se doblen las páginas al llevarla contigo, las ediciones con banda elástica o cierre de cremallera son la mejor opción.</p>
-
-        <h2 class="card-title">Nuestra recomendación si es tu primera Biblia</h2>
-        <p class="text-block text-block--end">Para un primer ejemplar, la combinación más segura es una <strong>Reina Valera 1960 de letra grande y tapa dura</strong>: es fácil de leer, resistente y la más compatible si vas a asistir a estudios bíblicos en grupo. Puedes ver todas las opciones disponibles en nuestro <a href="categoria.html?cat=biblias" class="link-inline">catálogo de Biblias</a>, o escribirnos directamente desde <a href="consejo.html" class="link-inline">Pide consejo a nuestro librero</a> si quieres que te ayudemos a elegir según tu caso.</p>
-
-      </div>
-      <div class="article-footer">
-        <a href="blog.html" class="btn btn--outline">Volver al blog</a>
-      </div>
-    </div>
-  </section>
-  <section class="section section--muted" id="sigue-leyendo">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <span class="eyebrow">Más guías</span>
-          <h2 class="section-title">Sigue leyendo</h2>
-        </div>
-        <a class="btn btn--outline btn--sm" href="blog.html">Ver todas las guías</a>
-      </div>
-      <div class="category-grid">
-        <a class="category-card" href="por-donde-empezar-elena-g-white.html">
-          <h3>Por dónde empezar a leer a Elena G. White</h3>
-          <p>Guía sencilla para saber qué libro leer primero según lo que te interese: la vida de Cristo, la gran visión histórica o algo breve para empezar hoy mismo.</p>
-          <span class="cat-count">Leer guía</span>
-        </a>
-        <a class="category-card" href="que-regalar-en-un-bautismo-cristiano.html">
-          <h3>Qué regalar en un bautismo cristiano</h3>
-          <p>Cinco ideas de regalo que de verdad se usan: Biblias de apuntes, devocionales y libros que acompañan durante años, no solo el día de la ceremonia.</p>
-          <span class="cat-count">Leer guía</span>
-        </a>
-        <a class="category-card" href="que-es-el-conflicto-de-los-siglos.html">
-          <h3>Qué es «El Conflicto de los Siglos»</h3>
-          <p>De qué trata el libro más conocido de Elena G. White, si es un buen punto de partida y con qué otros títulos conecta.</p>
-          <span class="cat-count">Leer guía</span>
-        </a>
-        <a class="category-card" href="asistente.html">
-          <h3>¿No sabes qué elegir?</h3>
-          <p>Responde unas preguntas y te recomendamos el libro que mejor encaja contigo.</p>
-          <span class="cat-count">Probar el asistente</span>
-        </a>
-      </div>
-    </div>
-  </section>
-
-</main>
-
-<footer class="site-footer">
-  <div class="container footer-top">
-    <div class="footer-brand">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-      </a>
-      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
-      <div class="footer-social">
-        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
       <ul class="footer-links">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="personalizado.html">Pedidos personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual</a></li>
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
         <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
-      <ul class="footer-links">
-        <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
-        <li><a href="recursos.html">Recursos de lectura</a></li>
-        <li><a href="glosario.html">Glosario de términos</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
-      <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
-        <li><a href="envios.html">Envíos y entregas</a></li>
-        <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -20967,6 +21802,11 @@ service cloud.firestore {
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -20981,77 +21821,48 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -21071,1743 +21882,6 @@ service cloud.firestore {
 <script src="js/core/wishlist.js"></script>
 <script src="js/pages/personalizado.js"></script>
 <script src="js/core/search.js"></script>
-<script src="js/core/main.js"></script>
-</body>
-</html>
-````
-
-## File: por-donde-empezar-elena-g-white.html
-````html
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<script src="js/core/cookies.js" defer></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Por dónde empezar a leer a Elena G. White — Guía para principiantes</title>
-<meta name="description" content="Guía sencilla para saber qué libro de Elena G. White leer primero, con recomendaciones según tu interés: vida de Cristo, historia bíblica o un devocional corto.">
-<link rel="canonical" href="https://libreriatumayortesoro.com/por-donde-empezar-elena-g-white.html">
-<meta property="og:type" content="article">
-<meta property="og:site_name" content="Librería tu mayor tesoro">
-<meta property="og:title" content="Por dónde empezar a leer a Elena G. White — Guía para principiantes">
-<meta property="og:description" content="Guía sencilla para saber qué libro de Elena G. White leer primero, con recomendaciones según tu interés: vida de Cristo, historia bíblica o un devocional corto.">
-<meta property="og:url" content="https://libreriatumayortesoro.com/por-donde-empezar-elena-g-white.html">
-<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Por dónde empezar a leer a Elena G. White — Guía para principiantes">
-<meta name="twitter:description" content="Guía sencilla para saber qué libro de Elena G. White leer primero, con recomendaciones según tu interés: vida de Cristo, historia bíblica o un devocional corto.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#20304f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "Article",
-  "headline": "Por dónde empezar a leer a Elena G. White",
-  "description": "Guía sencilla para saber qué libro de Elena G. White leer primero, con recomendaciones según tu interés: vida de Cristo, historia bíblica o un devocional corto.",
-  "image": "https://libreriatumayortesoro.com/img/og-image.jpg",
-  "author": {"@type": "Organization", "name": "Librería tu mayor tesoro"},
-  "publisher": {"@type": "Organization", "name": "Librería tu mayor tesoro", "logo": {"@type": "ImageObject", "url": "https://libreriatumayortesoro.com/favicon.svg"}},
-  "datePublished": "2026-09-15",
-  "mainEntityOfPage": "https://libreriatumayortesoro.com/por-donde-empezar-elena-g-white.html"
-}
-</script>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    {"@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://libreriatumayortesoro.com/"},
-    {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://libreriatumayortesoro.com/blog.html"},
-    {"@type": "ListItem", "position": 3, "name": "Por dónde empezar a leer a Elena G. White", "item": "https://libreriatumayortesoro.com/por-donde-empezar-elena-g-white.html"}
-  ]
-}
-</script>
-</head>
-<body>
-
-<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-<header class="site-header">
-  <div class="container header-top">
-    <a href="index.html" class="brand">
-      <span class="brand-mark">L</span>
-      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-    </a>
-
-    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
-      <button type="submit">Buscar</button>
-    </form>
-
-    <div class="header-actions">
-      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </a>
-      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        <span class="cart-count" data-cart-count hidden>0</span>
-      </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
-    <div class="container">
-      <ul class="category-list">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
-        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
-        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
-        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
-        <li><a href="personalizado.html">Personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
-        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
-      </ul>
-    </div>
-  </nav>
-</header>
-
-<main id="main-content">
-  <section class="section pb-lg">
-    <div class="container">
-      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
-        <a href="index.html">Inicio</a>
-        <span class="breadcrumb-separator" aria-hidden="true">/</span>
-        <a href="blog.html">Blog</a>
-        <span class="breadcrumb-separator" aria-hidden="true">/</span>
-        <span data-breadcrumb-current>Por dónde empezar a leer a Elena G. White</span>
-      </nav>
-
-      <div class="section-head mb-0">
-        <div>
-          <span class="eyebrow">Guía para principiantes</span>
-          <h1 class="section-title">Por dónde empezar a leer a Elena G. White</h1>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section pt-lg">
-    <div class="container">
-      <div class="article-body">
-
-        <p class="text-block">Si acabas de descubrir los escritos de Elena G. White, es normal sentirse un poco perdido: son más de 60 títulos, y no todos están pensados para empezar por ahí. Esta es una guía sencilla, sin tecnicismos, para saber por dónde entrar.</p>
-
-        <h2 class="card-title">Empieza por la vida de Cristo</h2>
-        <p class="text-block">El punto de partida más recomendado, con diferencia, es <a href="producto.html?id=el-deseado-de-todas-las-gentes" class="link-inline">El Deseado de Todas las Gentes</a>. Es un recorrido completo por la vida de Jesús, escrito con un estilo cercano y devocional, no académico. La mayoría de lectores nuevos conecta con este libro antes que con cualquier otro.</p>
-
-        <h2 class="card-title">Si te interesa la gran imagen: pasado y futuro</h2>
-        <p class="text-block">Cuando ya tengas ese primero leído, <a href="producto.html?id=el-conflicto-de-los-siglos" class="link-inline">El Conflicto de los Siglos</a> es el título más conocido de toda su obra: recorre la historia del cristianismo desde la destrucción de Jerusalén hasta el fin de los tiempos, con la lucha entre el bien y el mal como hilo conductor. Es más extenso, así que conviene llegar a él con al menos un libro anterior leído.</p>
-
-        <h2 class="card-title">Para conocer el Antiguo Testamento con más profundidad</h2>
-        <p class="text-block"><a href="producto.html?id=historia-de-los-patriarcas-y-profetas" class="link-inline">Historia de los Patriarcas y Profetas</a> y <a href="producto.html?id=profetas-y-reyes" class="link-inline">Profetas y Reyes</a> completan la serie, repasando desde la creación hasta los grandes profetas de Israel. Son ideales si ya vienes con una base bíblica y quieres profundizar.</p>
-
-        <h2 class="card-title">Si buscas algo corto para empezar hoy mismo</h2>
-        <p class="text-block">Para quien prefiere algo breve antes de lanzarse a una obra larga, <a href="producto.html?id=la-fe-por-la-cual-vivo" class="link-inline">La Fe por la Cual Vivo</a> resume de forma accesible las creencias fundamentales, y <a href="producto.html?id=cada-dia-con-dios" class="link-inline">Cada Día con Dios</a> funciona como devocional diario, en pequeñas dosis.</p>
-
-        <h2 class="card-title">En resumen</h2>
-        <p class="text-block text-block--end">No hace falta leer en el orden en que se escribieron. El camino más habitual y el que mejor funciona para casi todo el mundo es: primero la vida de Cristo, después la visión de conjunto de la historia, y por último los libros más específicos según lo que te interese.</p>
-
-      </div>
-      <div class="article-footer">
-        <a href="blog.html" class="btn btn--outline">Volver al blog</a>
-      </div>
-    </div>
-  </section>
-  <section class="section section--muted" id="sigue-leyendo">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <span class="eyebrow">Más guías</span>
-          <h2 class="section-title">Sigue leyendo</h2>
-        </div>
-        <a class="btn btn--outline btn--sm" href="blog.html">Ver todas las guías</a>
-      </div>
-      <div class="category-grid">
-        <a class="category-card" href="que-regalar-en-un-bautismo-cristiano.html">
-          <h3>Qué regalar en un bautismo cristiano</h3>
-          <p>Cinco ideas de regalo que de verdad se usan: Biblias de apuntes, devocionales y libros que acompañan durante años, no solo el día de la ceremonia.</p>
-          <span class="cat-count">Leer guía</span>
-        </a>
-        <a class="category-card" href="que-es-el-conflicto-de-los-siglos.html">
-          <h3>Qué es «El Conflicto de los Siglos»</h3>
-          <p>De qué trata el libro más conocido de Elena G. White, si es un buen punto de partida y con qué otros títulos conecta.</p>
-          <span class="cat-count">Leer guía</span>
-        </a>
-        <a class="category-card" href="que-es-el-deseado-de-todas-las-gentes.html">
-          <h3>Qué es «El Deseado de Todas las Gentes»</h3>
-          <p>Por qué es, con diferencia, el libro que más se recomienda para empezar a leer a Elena G. White y qué lo hace distinto.</p>
-          <span class="cat-count">Leer guía</span>
-        </a>
-        <a class="category-card" href="asistente.html">
-          <h3>¿No sabes qué elegir?</h3>
-          <p>Responde unas preguntas y te recomendamos el libro que mejor encaja contigo.</p>
-          <span class="cat-count">Probar el asistente</span>
-        </a>
-      </div>
-    </div>
-  </section>
-
-</main>
-
-<footer class="site-footer">
-  <div class="container footer-top">
-    <div class="footer-brand">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-      </a>
-      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
-      <div class="footer-social">
-        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
-      <ul class="footer-links">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="personalizado.html">Pedidos personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
-      <ul class="footer-links">
-        <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
-        <li><a href="recursos.html">Recursos de lectura</a></li>
-        <li><a href="glosario.html">Glosario de términos</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
-      <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
-        <li><a href="envios.html">Envíos y entregas</a></li>
-        <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
-    </div>
-  </div>
-  <div class="container footer-bottom">
-    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
-      <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
-      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
-    </div>
-  </div>
-</footer>
-
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-<script src="js/core/config.js"></script>
-<script src="js/core/auth.js"></script>
-<script src="js/core/cart.js"></script>
-<script src="js/core/gift-options.js"></script>
-<script src="js/core/main.js"></script>
-</body>
-</html>
-````
-
-## File: que-es-el-conflicto-de-los-siglos.html
-````html
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<script src="js/core/cookies.js" defer></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Qué es «El Conflicto de los Siglos» y de qué trata — Guía breve</title>
-<meta name="description" content="Explicación breve de qué trata El Conflicto de los Siglos de Elena G. White, si es un buen libro para empezar y con qué otros títulos conecta.">
-<link rel="canonical" href="https://libreriatumayortesoro.com/que-es-el-conflicto-de-los-siglos.html">
-<meta property="og:type" content="article">
-<meta property="og:site_name" content="Librería tu mayor tesoro">
-<meta property="og:title" content="Qué es «El Conflicto de los Siglos» y de qué trata — Guía breve">
-<meta property="og:description" content="Explicación breve de qué trata El Conflicto de los Siglos de Elena G. White, si es un buen libro para empezar y con qué otros títulos conecta.">
-<meta property="og:url" content="https://libreriatumayortesoro.com/que-es-el-conflicto-de-los-siglos.html">
-<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Qué es «El Conflicto de los Siglos» y de qué trata — Guía breve">
-<meta name="twitter:description" content="Explicación breve de qué trata El Conflicto de los Siglos de Elena G. White, si es un buen libro para empezar y con qué otros títulos conecta.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#20304f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "Article",
-  "headline": "Qué es «El Conflicto de los Siglos» y por qué es tan conocido",
-  "description": "Explicación breve de qué trata El Conflicto de los Siglos de Elena G. White, si es un buen libro para empezar y con qué otros títulos conecta.",
-  "image": "https://libreriatumayortesoro.com/img/og-image.jpg",
-  "author": {"@type": "Organization", "name": "Librería tu mayor tesoro"},
-  "publisher": {"@type": "Organization", "name": "Librería tu mayor tesoro", "logo": {"@type": "ImageObject", "url": "https://libreriatumayortesoro.com/favicon.svg"}},
-  "datePublished": "2026-09-15",
-  "mainEntityOfPage": "https://libreriatumayortesoro.com/que-es-el-conflicto-de-los-siglos.html"
-}
-</script>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    {"@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://libreriatumayortesoro.com/"},
-    {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://libreriatumayortesoro.com/blog.html"},
-    {"@type": "ListItem", "position": 3, "name": "Qué es «El Conflicto de los Siglos» y por qué es tan conocido", "item": "https://libreriatumayortesoro.com/que-es-el-conflicto-de-los-siglos.html"}
-  ]
-}
-</script>
-</head>
-<body>
-
-<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-<header class="site-header">
-  <div class="container header-top">
-    <a href="index.html" class="brand">
-      <span class="brand-mark">L</span>
-      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-    </a>
-
-    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
-      <button type="submit">Buscar</button>
-    </form>
-
-    <div class="header-actions">
-      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </a>
-      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        <span class="cart-count" data-cart-count hidden>0</span>
-      </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
-    <div class="container">
-      <ul class="category-list">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
-        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
-        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
-        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
-        <li><a href="personalizado.html">Personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
-        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
-      </ul>
-    </div>
-  </nav>
-</header>
-
-<main id="main-content">
-  <section class="section pb-lg">
-    <div class="container">
-      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
-        <a href="index.html">Inicio</a>
-        <span class="breadcrumb-separator" aria-hidden="true">/</span>
-        <a href="blog.html">Blog</a>
-        <span class="breadcrumb-separator" aria-hidden="true">/</span>
-        <span data-breadcrumb-current>Qué es «El Conflicto de los Siglos» y por qué es tan conocido</span>
-      </nav>
-
-      <div class="section-head mb-0">
-        <div>
-          <span class="eyebrow">Guía del lector</span>
-          <h1 class="section-title">Qué es «El Conflicto de los Siglos» y por qué es tan conocido</h1>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section pt-lg">
-    <div class="container">
-      <div class="article-body">
-
-        <p class="text-block">Si has visto mencionado "El Conflicto de los Siglos" y no sabes muy bien de qué trata, aquí tienes una explicación breve antes de decidir si es el libro que buscas.</p>
-
-        <h2 class="card-title">¿De qué trata exactamente?</h2>
-        <p class="text-block"><a href="producto.html?id=el-conflicto-de-los-siglos" class="link-inline">El Conflicto de los Siglos</a> es el título más conocido de Elena G. White. Recorre la historia del cristianismo desde la destrucción de Jerusalén en el año 70 hasta una visión de los últimos acontecimientos de la historia, presentando en cada etapa la lucha entre el bien y el mal como hilo conductor: perseverancia de la fe en tiempos difíciles, la Reforma protestante, y una mirada al futuro desde una perspectiva profética.</p>
-
-        <h2 class="card-title">¿Es el primer libro que debería leer?</h2>
-        <p class="text-block">No necesariamente. Al ser un libro extenso y con muchos temas históricos y proféticos, muchos lectores prefieren llegar a él después de <a href="producto.html?id=el-deseado-de-todas-las-gentes" class="link-inline">El Deseado de Todas las Gentes</a>, que se centra en la vida de Jesús y tiene un tono más devocional y cercano. Si ya tienes una base de lectura, puedes empezar directamente por este.</p>
-
-        <h2 class="card-title">¿Con qué otros libros conecta?</h2>
-        <p class="text-block">Forma parte de una serie más amplia junto con <a href="producto.html?id=historia-de-los-patriarcas-y-profetas" class="link-inline">Historia de los Patriarcas y Profetas</a> y <a href="producto.html?id=profetas-y-reyes" class="link-inline">Profetas y Reyes</a>, que cubren etapas anteriores de la historia bíblica. Si te interesa especialmente la parte final, sobre los últimos tiempos, <a href="producto.html?id=el-conflicto-inminente" class="link-inline">El Conflicto Inminente</a> y <a href="producto.html?id=la-segunda-venida-y-el-cielo" class="link-inline">La Segunda Venida y el Cielo</a> profundizan justo en esa parte con un formato más breve.</p>
-
-        <h2 class="card-title">¿A quién le puede interesar?</h2>
-        <p class="text-block text-block--end">A cualquiera con curiosidad genuina por la historia del cristianismo y por cómo se entiende, desde esta perspectiva, la profecía bíblica. No es un libro técnico ni académico — está escrito para lectores sin formación teológica previa.</p>
-
-      </div>
-      <div class="article-footer">
-        <a href="blog.html" class="btn btn--outline">Volver al blog</a>
-      </div>
-    </div>
-  </section>
-  <section class="section section--muted" id="sigue-leyendo">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <span class="eyebrow">Más guías</span>
-          <h2 class="section-title">Sigue leyendo</h2>
-        </div>
-        <a class="btn btn--outline btn--sm" href="blog.html">Ver todas las guías</a>
-      </div>
-      <div class="category-grid">
-        <a class="category-card" href="que-es-el-deseado-de-todas-las-gentes.html">
-          <h3>Qué es «El Deseado de Todas las Gentes»</h3>
-          <p>Por qué es, con diferencia, el libro que más se recomienda para empezar a leer a Elena G. White y qué lo hace distinto.</p>
-          <span class="cat-count">Leer guía</span>
-        </a>
-        <a class="category-card" href="que-es-el-camino-a-cristo.html">
-          <h3>Qué es «El Camino a Cristo»</h3>
-          <p>El porqué de que sea uno de los libros cristianos más traducidos del mundo, y por qué muchos lo eligen como primera lectura breve.</p>
-          <span class="cat-count">Leer guía</span>
-        </a>
-        <a class="category-card" href="quien-fue-elena-g-white.html">
-          <h3>¿Quién fue Elena G. White? Vida y obra en 5 minutos</h3>
-          <p>Quién fue, qué escribió y por dónde empezar a leerla si no la conoces todavía, explicado sin tecnicismos.</p>
-          <span class="cat-count">Leer guía</span>
-        </a>
-        <a class="category-card" href="asistente.html">
-          <h3>¿No sabes qué elegir?</h3>
-          <p>Responde unas preguntas y te recomendamos el libro que mejor encaja contigo.</p>
-          <span class="cat-count">Probar el asistente</span>
-        </a>
-      </div>
-    </div>
-  </section>
-
-</main>
-
-<footer class="site-footer">
-  <div class="container footer-top">
-    <div class="footer-brand">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-      </a>
-      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
-      <div class="footer-social">
-        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
-      <ul class="footer-links">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="personalizado.html">Pedidos personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
-      <ul class="footer-links">
-        <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
-        <li><a href="recursos.html">Recursos de lectura</a></li>
-        <li><a href="glosario.html">Glosario de términos</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
-      <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
-        <li><a href="envios.html">Envíos y entregas</a></li>
-        <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
-    </div>
-  </div>
-  <div class="container footer-bottom">
-    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
-      <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
-      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
-    </div>
-  </div>
-</footer>
-
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-<script src="js/core/config.js"></script>
-<script src="js/core/auth.js"></script>
-<script src="js/core/cart.js"></script>
-<script src="js/core/gift-options.js"></script>
-<script src="js/core/main.js"></script>
-</body>
-</html>
-````
-
-## File: quien-fue-elena-g-white.html
-````html
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<script src="js/core/cookies.js" defer></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>¿Quién fue Elena G. White? Vida y obra en 5 minutos</title>
-<meta name="description" content="Quién fue Elena G. White, qué escribió y por qué sus libros se siguen leyendo hoy. Un resumen breve de su vida y su obra para quien empieza a conocerla.">
-<link rel="canonical" href="https://libreriatumayortesoro.com/quien-fue-elena-g-white.html">
-<meta property="og:type" content="article">
-<meta property="og:site_name" content="Librería tu mayor tesoro">
-<meta property="og:title" content="¿Quién fue Elena G. White? Vida y obra en 5 minutos">
-<meta property="og:description" content="Quién fue Elena G. White, qué escribió y por qué sus libros se siguen leyendo hoy. Un resumen breve de su vida y su obra para quien empieza a conocerla.">
-<meta property="og:url" content="https://libreriatumayortesoro.com/quien-fue-elena-g-white.html">
-<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="¿Quién fue Elena G. White? Vida y obra en 5 minutos">
-<meta name="twitter:description" content="Quién fue Elena G. White, qué escribió y por qué sus libros se siguen leyendo hoy. Un resumen breve de su vida y su obra para quien empieza a conocerla.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#20304f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "Article",
-  "headline": "¿Quién fue Elena G. White? Vida y obra en 5 minutos",
-  "description": "Quién fue Elena G. White, qué escribió y por qué sus libros se siguen leyendo hoy. Un resumen breve de su vida y su obra para quien empieza a conocerla.",
-  "image": "https://libreriatumayortesoro.com/img/og-image.jpg",
-  "author": {"@type": "Organization", "name": "Librería tu mayor tesoro"},
-  "publisher": {"@type": "Organization", "name": "Librería tu mayor tesoro", "logo": {"@type": "ImageObject", "url": "https://libreriatumayortesoro.com/favicon.svg"}},
-  "datePublished": "2026-09-20",
-  "mainEntityOfPage": "https://libreriatumayortesoro.com/quien-fue-elena-g-white.html"
-}
-</script>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    {"@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://libreriatumayortesoro.com/"},
-    {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://libreriatumayortesoro.com/blog.html"},
-    {"@type": "ListItem", "position": 3, "name": "¿Quién fue Elena G. White? Vida y obra en 5 minutos", "item": "https://libreriatumayortesoro.com/quien-fue-elena-g-white.html"}
-  ]
-}
-</script>
-</head>
-<body>
-
-<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-<header class="site-header">
-  <div class="container header-top">
-    <a href="index.html" class="brand">
-      <span class="brand-mark">L</span>
-      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-    </a>
-
-    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
-      <button type="submit">Buscar</button>
-    </form>
-
-    <div class="header-actions">
-      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </a>
-      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        <span class="cart-count" data-cart-count hidden>0</span>
-      </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
-    <div class="container">
-      <ul class="category-list">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
-        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
-        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
-        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
-        <li><a href="personalizado.html">Personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
-        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
-      </ul>
-    </div>
-  </nav>
-</header>
-
-<main id="main-content">
-  <section class="section pb-lg">
-    <div class="container">
-      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
-        <a href="index.html">Inicio</a>
-        <span class="breadcrumb-separator" aria-hidden="true">/</span>
-        <a href="blog.html">Blog</a>
-        <span class="breadcrumb-separator" aria-hidden="true">/</span>
-        <span data-breadcrumb-current>¿Quién fue Elena G. White? Vida y obra en 5 minutos</span>
-      </nav>
-
-      <div class="section-head mb-0">
-        <div>
-          <span class="eyebrow">Guía del lector</span>
-          <h1 class="section-title">¿Quién fue Elena G. White? Vida y obra en 5 minutos</h1>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section pt-lg">
-    <div class="container">
-      <div class="article-body">
-
-        <p class="text-block">Si has llegado hasta aquí buscando saber quién fue Elena G. White antes de comprar uno de sus libros, aquí tienes lo esencial, sin rodeos.</p>
-
-        <h2 class="card-title">Una vida entre el siglo XIX y el XX</h2>
-        <p class="text-block">Elena G. White (1827-1915) fue una escritora estadounidense cuya obra está en el origen de la Iglesia Adventista del Séptimo Día. Escribió durante más de setenta años sobre temas tan variados como la vida de Jesús, la educación, la salud, la vida familiar y la historia bíblica vista bajo una perspectiva profética. Sus escritos, publicados originalmente en inglés, se han traducido a más de 160 idiomas.</p>
-
-        <h2 class="card-title">¿Por qué se leen tanto sus libros?</h2>
-        <p class="text-block">Más allá de la fe adventista, muchos lectores cristianos de distintas iglesias encuentran en sus libros un lenguaje cercano y devocional, centrado en la Biblia como base de todo lo que escribe. No sustituyen a las Escrituras: las acompañan, las explican y ayudan a aplicarlas a la vida diaria. Por eso conviven en la misma estantería con una Biblia y no en lugar de ella.</p>
-
-        <h2 class="card-title">¿Por dónde empezar a leerla?</h2>
-        <p class="text-block"><a href="producto.html?id=el-camino-a-cristo" class="link-inline">El Camino a Cristo</a> es, con diferencia, el punto de partida más recomendado: es breve, devocional y no exige conocimientos previos. Si prefieres algo autobiográfico, <a href="producto.html?id=primeros-escritos" class="link-inline">Primeros Escritos</a> recoge sus primeros relatos y visiones, en primera persona. Y si buscas su obra más extensa y conocida, <a href="producto.html?id=el-conflicto-de-los-siglos" class="link-inline">El Conflicto de los Siglos</a> repasa la historia del cristianismo hasta los últimos tiempos. Tienes una guía más detallada sobre esto en <a href="por-donde-empezar-elena-g-white.html" class="link-inline">Por dónde empezar a leer a Elena G. White</a>.</p>
-
-        <h2 class="card-title">¿Hace falta ser adventista para leerla?</h2>
-        <p class="text-block text-block--end">No. Sus libros se leen habitualmente en muchas tradiciones cristianas precisamente porque su punto de apoyo constante es la Biblia, no una doctrina particular de una iglesia. Si te interesa conocer más autores y no solo a Elena G. White, puedes explorar el resto de nuestro <a href="categoria.html?cat=elena-white" class="link-inline">catálogo de Elena G. White</a> o escribirnos desde <a href="consejo.html" class="link-inline">Pide consejo a nuestro librero</a> si no sabes por cuál empezar.</p>
-
-      </div>
-      <div class="article-footer">
-        <a href="blog.html" class="btn btn--outline">Volver al blog</a>
-      </div>
-    </div>
-  </section>
-  <section class="section section--muted" id="sigue-leyendo">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <span class="eyebrow">Más guías</span>
-          <h2 class="section-title">Sigue leyendo</h2>
-        </div>
-        <a class="btn btn--outline btn--sm" href="blog.html">Ver todas las guías</a>
-      </div>
-      <div class="category-grid">
-        <a class="category-card" href="como-elegir-tu-primera-biblia.html">
-          <h3>Cómo elegir tu primera Biblia</h3>
-          <p>Tamaños, tipos de letra, traducciones y encuadernaciones explicados para que aciertes con tu compra.</p>
-          <span class="cat-count">Leer guía</span>
-        </a>
-        <a class="category-card" href="por-donde-empezar-elena-g-white.html">
-          <h3>Por dónde empezar a leer a Elena G. White</h3>
-          <p>Guía sencilla para saber qué libro leer primero según lo que te interese: la vida de Cristo, la gran visión histórica o algo breve para empezar hoy mismo.</p>
-          <span class="cat-count">Leer guía</span>
-        </a>
-        <a class="category-card" href="que-regalar-en-un-bautismo-cristiano.html">
-          <h3>Qué regalar en un bautismo cristiano</h3>
-          <p>Cinco ideas de regalo que de verdad se usan: Biblias de apuntes, devocionales y libros que acompañan durante años, no solo el día de la ceremonia.</p>
-          <span class="cat-count">Leer guía</span>
-        </a>
-        <a class="category-card" href="asistente.html">
-          <h3>¿No sabes qué elegir?</h3>
-          <p>Responde unas preguntas y te recomendamos el libro que mejor encaja contigo.</p>
-          <span class="cat-count">Probar el asistente</span>
-        </a>
-      </div>
-    </div>
-  </section>
-
-</main>
-
-<footer class="site-footer">
-  <div class="container footer-top">
-    <div class="footer-brand">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-      </a>
-      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
-      <div class="footer-social">
-        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
-      <ul class="footer-links">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="personalizado.html">Pedidos personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
-      <ul class="footer-links">
-        <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
-        <li><a href="recursos.html">Recursos de lectura</a></li>
-        <li><a href="glosario.html">Glosario de términos</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
-      <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
-        <li><a href="envios.html">Envíos y entregas</a></li>
-        <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
-    </div>
-  </div>
-  <div class="container footer-bottom">
-    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
-      <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
-      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
-    </div>
-  </div>
-</footer>
-
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-<script src="js/core/config.js"></script>
-<script src="js/core/auth.js"></script>
-<script src="js/core/cart.js"></script>
-<script src="js/core/gift-options.js"></script>
-<script src="js/core/main.js"></script>
-</body>
-</html>
-````
-
-## File: seguimiento.html
-````html
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<script src="js/core/cookies.js" defer></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="robots" content="index, follow">
-<title>Seguimiento de pedido — Librería tu mayor tesoro</title>
-<meta name="description" content="Consulta el estado de tu pedido con el número que recibiste por correo y tu email.">
-<link rel="canonical" href="https://libreriatumayortesoro.com/seguimiento.html">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Librería tu mayor tesoro">
-<meta property="og:title" content="Seguimiento de pedido — Librería tu mayor tesoro">
-<meta property="og:description" content="Consulta el estado de tu pedido con el número que recibiste por correo y tu email.">
-<meta property="og:url" content="https://libreriatumayortesoro.com/seguimiento.html">
-<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Seguimiento de pedido — Librería tu mayor tesoro">
-<meta name="twitter:description" content="Consulta el estado de tu pedido con el número que recibiste por correo y tu email.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#20304f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
-</head>
-<body>
-
-<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-<header class="site-header">
-  <div class="container header-top">
-    <a href="index.html" class="brand">
-      <span class="brand-mark">L</span>
-      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-    </a>
-
-    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
-      <button type="submit">Buscar</button>
-    </form>
-
-    <div class="header-actions">
-      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </a>
-      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        <span class="cart-count" data-cart-count hidden>0</span>
-      </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
-    <div class="container">
-      <ul class="category-list">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
-        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
-        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
-        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
-        <li><a href="personalizado.html">Personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
-        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
-      </ul>
-    </div>
-  </nav>
-</header>
-
-<main id="main-content">
-  <div class="container tracking-page">
-    <nav class="breadcrumb" aria-label="Ruta de navegación">
-      <a href="index.html">Inicio</a>
-      <span>/</span>
-      <span class="breadcrumb-current">Seguimiento de pedido</span>
-    </nav>
-
-    <header class="tracking-hero">
-      <span class="eyebrow">¿Dónde está mi pedido?</span>
-      <h1 class="section-title">Seguimiento de pedido</h1>
-      <p class="tracking-intro">Escribe el número de pedido que recibiste por correo (empieza por «LT-») junto con el email con el que compraste, y te diremos en qué punto está.</p>
-    </header>
-
-    <form id="trackingForm" class="account-form tracking-form" novalidate>
-      <label>Número de pedido
-        <input type="text" name="numero" id="trackingNumero" placeholder="LT-123456" required autocomplete="off">
-      </label>
-      <label>Correo electrónico con el que compraste
-        <input type="email" name="email" id="trackingEmail" placeholder="tucorreo@ejemplo.com" required autocomplete="email">
-      </label>
-      <p class="auth-error" id="trackingError" role="alert" hidden></p>
-      <div class="account-form-actions">
-        <button type="submit" class="btn btn--primary" id="trackingSubmit">Consultar mi pedido</button>
-      </div>
-    </form>
-
-    <p class="tracking-help">¿Compraste con tu cuenta? También puedes ver todos tus pedidos desde <a href="cuenta.html#pedidos">Mi cuenta</a>.</p>
-
-    <!-- ---- Resultado ---- -->
-    <section class="tracking-result" id="trackingResult" hidden aria-live="polite">
-      <div class="tracking-result-head">
-        <div>
-          <span class="eyebrow">Pedido <span id="trackingResultNumero"></span></span>
-          <h2 class="section-title" id="trackingResultEstado">Pendiente</h2>
-        </div>
-        <span class="pay-badge" id="trackingResultPago"></span>
-      </div>
-
-      <ol class="tracking-steps" id="trackingSteps">
-        <li data-step="pendiente"><span class="tracking-step-dot"></span>Pedido recibido</li>
-        <li data-step="enviado"><span class="tracking-step-dot"></span>Enviado</li>
-        <li data-step="en_reparto"><span class="tracking-step-dot"></span>En reparto</li>
-        <li data-step="entregado"><span class="tracking-step-dot"></span>Entregado</li>
-      </ol>
-
-      <div class="tracking-result-cols">
-        <div>
-          <h3 class="account-subheading">Artículos</h3>
-          <ul class="order-items" id="trackingItems"></ul>
-          <p class="admin-order-line">Subtotal: <span id="trackingSubtotal"></span></p>
-          <p class="admin-order-line">Envío: <span id="trackingEnvio"></span></p>
-          <p class="admin-order-line" id="trackingDescuentoRow" hidden>Descuento: <span id="trackingDescuento"></span></p>
-          <p class="admin-order-line admin-order-line--total">Total: <span id="trackingTotal"></span></p>
-        </div>
-        <div>
-          <h3 class="account-subheading">Dirección de envío</h3>
-          <p id="trackingDireccion"></p>
-        </div>
-      </div>
-
-      <button type="button" class="btn btn--outline btn--sm" id="trackingAnotherBtn">Consultar otro pedido</button>
-    </section>
-  </div>
-</main>
-
-<footer class="site-footer">
-  <div class="container footer-top">
-    <div class="footer-brand">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-      </a>
-      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
-      <div class="footer-social">
-        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
-      <ul class="footer-links">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="personalizado.html">Pedidos personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
-      <ul class="footer-links">
-        <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
-        <li><a href="recursos.html">Recursos de lectura</a></li>
-        <li><a href="glosario.html">Glosario de términos</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
-      <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
-        <li><a href="envios.html">Envíos y entregas</a></li>
-        <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
-    </div>
-  </div>
-  <div class="container footer-bottom">
-    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
-      <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
-      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
-    </div>
-  </div>
-</footer>
-
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-<script src="js/core/config.js"></script>
-<script src="js/core/auth.js"></script>
-<script src="js/core/cart.js"></script>
-<script src="js/core/gift-options.js"></script>
-<script src="js/data/books-data.js"></script>
-<script src="js/core/wishlist.js"></script>
-<script src="js/pages/seguimiento.js"></script>
-<script src="js/core/search.js"></script>
-<script src="js/core/main.js"></script>
-</body>
-</html>
-````
-
-## File: devoluciones.html
-````html
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<script src="js/core/cookies.js" defer></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Devoluciones — Librería tu mayor tesoro</title>
-<meta name="description" content="Consulta nuestra política de devoluciones, plazos y pasos para realizar cambios o devoluciones de tus libros en Librería tu mayor tesoro.">
-<link rel="canonical" href="https://libreriatumayortesoro.com/devoluciones.html">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Librería tu mayor tesoro">
-<meta property="og:title" content="Devoluciones — Librería tu mayor tesoro">
-<meta property="og:description" content="Consulta nuestra política de devoluciones, plazos y pasos para realizar cambios o devoluciones de tus libros en Librería tu mayor tesoro.">
-<meta property="og:url" content="https://libreriatumayortesoro.com/devoluciones.html">
-<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Devoluciones — Librería tu mayor tesoro">
-<meta name="twitter:description" content="Consulta nuestra política de devoluciones, plazos y pasos para realizar cambios o devoluciones de tus libros en Librería tu mayor tesoro.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#20304f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
-</head>
-<body>
-
-<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-<header class="site-header">
-  <div class="container header-top">
-    <a href="index.html" class="brand">
-      <span class="brand-mark">L</span>
-      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-    </a>
-
-    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
-      <button type="submit">Buscar</button>
-    </form>
-
-    <div class="header-actions">
-      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </a>
-      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        <span class="cart-count" data-cart-count hidden>0</span>
-      </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
-    <div class="container">
-      <ul class="category-list">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
-        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
-        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
-        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
-        <li><a href="personalizado.html">Personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
-        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
-      </ul>
-    </div>
-  </nav>
-</header>
-
-<main id="main-content">
-  <section class="section pb-lg">
-    <div class="container">
-      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
-        <a href="index.html">Inicio</a>
-        <span class="breadcrumb-separator" aria-hidden="true">/</span>
-        <span data-breadcrumb-current>Devoluciones</span>
-      </nav>
-
-      <div class="section-head mb-0">
-        <div>
-          <span class="eyebrow">Garantía de satisfacción</span>
-          <h1 class="section-title">Devoluciones</h1>
-          <p class="section-lede">Conoce los plazos, condiciones y el procedimiento sencillo para gestionar cambios o devoluciones de tus pedidos.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section--muted pt-lg">
-    <div class="container">
-      <div class="content-narrow-section">
-        
-        <div class="content-card content-card--lg">
-          <h3 class="card-title">Tu tranquilidad es nuestra prioridad</h3>
-          <p class="text-block">
-            En <strong>Librería tu mayor tesoro</strong> queremos que quedes plenamente satisfecho con cada adquisición. Si por algún motivo necesitas realizar un cambio o devolver un artículo.
-          </p>          
-          <p class="text-block">
-          <strong>Derecho de desistimiento</strong>: de acuerdo con el artículo 71 del Texto Refundido de la Ley General para la Defensa de los Consumidores y Usuarios (Real Decreto Legislativo 1/2007), dispones de <strong>14 días naturales</strong> desde la recepción del pedido para desistir de la compra sin necesidad de justificar tu decisión. Los artículos personalizados no admiten devolución salvo por defecto de fabricación.
-          </p>
-          <p class="text-block">
-            <strong>Para que la devolución sea aceptada</strong>, los libros o materiales deben encontrarse en perfectas condiciones, sin marcas de uso y con su embalaje original intacto. En caso de recibir un producto defectuoso o dañado durante el transporte, nos haremos cargo de todos los costes asociados al cambio de forma inmediata.
-          </p>
-          <p class="text-block">
-            <strong>Cómo ejercer el derecho de desistimiento</strong>: basta con que nos lo comuniques de forma inequívoca dentro del plazo indicado, por ejemplo por correo electrónico a <a href="mailto:libreriamayortesoro@gmail.com" class="link-inline">libreriamayortesoro@gmail.com</a>, indicando tu número de pedido, los artículos que devuelves y tu decisión de desistir del contrato. Puedes usar este modelo, aunque no es obligatorio: <em>«Por la presente le comunico que desisto de mi contrato de venta del siguiente pedido [número], recibido el [fecha], a nombre de [nombre del cliente]»</em>.
-          </p>
-          <p class="text-block">
-            <strong>Gastos de la devolución</strong>: salvo que el producto sea defectuoso o el error sea nuestro, los gastos directos de devolución del pedido corren a cargo del cliente.
-          </p>
-          <p class="text-block">
-            <strong>Reembolso</strong>: una vez recibamos el artículo devuelto y comprobemos que cumple las condiciones anteriores, te reembolsaremos el importe total pagado (incluidos los gastos de envío originales, si devuelves el pedido completo) en un plazo máximo de 14 días naturales, usando el mismo medio de pago que utilizaste en la compra.
-          </p>
-
-          <p class="text-block text-block--end">
-            Si deseas iniciar una devolución o tienes cualquier consulta al respecto, ponte en contacto con nosotros escribiéndonos a nuestro correo electrónico: 
-            <a href="mailto:libreriamayortesoro@gmail.com" class="link-inline link-inline--strong">libreriamayortesoro@gmail.com</a> indicando tu número de pedido y el motivo del cambio.
-          </p>
-        </div>
-
-        <div class="content-card content-card--lg mt-lg">
-          <h3 class="card-title">Resolución de litigios en línea</h3>
-          <p class="text-block text-block--end">
-            De acuerdo con el Reglamento (UE) 524/2013, si tienes cualquier disputa relacionada con tu compra que no hayamos podido resolver directamente, puedes acudir a la <a href="https://ec.europa.eu/consumers/odr/" target="_blank" rel="noopener" class="link-inline link-inline--strong">plataforma europea de resolución de litigios en línea</a>. También puedes escribirnos siempre antes a <a href="mailto:libreriamayortesoro@gmail.com" class="link-inline">libreriamayortesoro@gmail.com</a>: intentaremos solucionar cualquier incidencia directamente contigo.
-          </p>
-        </div>
-
-      </div>
-
-      <div class="content-narrow-left">
-        <a href="index.html" class="btn btn--outline">Volver al inicio</a>
-      </div>
-    </div>
-  </section>
-
-  <div class="container">
-    <div class="trust-strip">
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-        <div><h4>Envíos a España y Europa</h4><p>Envío ágil a tu casa</p></div>
-      </div>
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <div><h4>Ediciones garantizadas</h4><p>Textos fieles y cuidados</p></div>
-      </div>
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-        <div><h4>Atención cercana</h4><p>Te ayudamos a elegir</p></div>
-      </div>
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-        <div><h4>Devoluciones sencillas</h4><p>14 días para cambios</p></div>
-      </div>
-    </div>
-  </div>
-</main>
-
-<footer class="site-footer">
-  <div class="container footer-top">
-    <div class="footer-brand">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-      </a>
-      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
-      <div class="footer-social">
-        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
-      <ul class="footer-links">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="personalizado.html">Pedidos personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
-      <ul class="footer-links">
-        <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
-        <li><a href="recursos.html">Recursos de lectura</a></li>
-        <li><a href="glosario.html">Glosario de términos</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
-      <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
-        <li><a href="envios.html">Envíos y entregas</a></li>
-        <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
-    </div>
-  </div>
-  <div class="container footer-bottom">
-    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
-      <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
-      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
-    </div>
-  </div>
-</footer>
-
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-<script src="js/core/config.js"></script>
-<script src="js/core/auth.js"></script>
-<script src="js/core/cart.js"></script>
-<script src="js/core/gift-options.js"></script>
-<script src="js/core/main.js"></script>
-</body>
-</html>
-````
-
-## File: preguntas-frecuentes.html
-````html
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<script src="js/core/cookies.js" defer></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Preguntas frecuentes — Librería tu mayor tesoro</title>
-<meta name="description" content="Encuentra respuestas a las dudas más comunes sobre envíos, pagos, plazos y compras en Librería tu mayor tesoro.">
-<link rel="canonical" href="https://libreriatumayortesoro.com/preguntas-frecuentes.html">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Librería tu mayor tesoro">
-<meta property="og:title" content="Preguntas frecuentes — Librería tu mayor tesoro">
-<meta property="og:description" content="Encuentra respuestas a las dudas más comunes sobre envíos, pagos, plazos y compras en Librería tu mayor tesoro.">
-<meta property="og:url" content="https://libreriatumayortesoro.com/preguntas-frecuentes.html">
-<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Preguntas frecuentes — Librería tu mayor tesoro">
-<meta name="twitter:description" content="Encuentra respuestas a las dudas más comunes sobre envíos, pagos, plazos y compras en Librería tu mayor tesoro.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#20304f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
-
-<!-- Datos estructurados: Google puede mostrar estas preguntas desplegadas
-     directamente en el resultado de búsqueda. El texto de cada respuesta
-     tiene que coincidir con lo que se ve en la página (si cambias una
-     pregunta o respuesta ahí abajo, cámbiala también aquí). -->
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "¿Cómo se elaboran las fundas artesanales?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Cada funda y recubrimiento se confecciona individualmente a mano en nuestro taller, utilizando materiales resistentes y diseños orientados a proteger y embellecer cada ejemplar."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "¿Puedo comprar un libro o Biblia sin la funda hecha a mano?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Sí. Disponemos de opciones de compra para los libros de manera individual, así como la posibilidad de adquirir la funda por separado o en paquete (pack) promocional."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "¿A qué países realizan envíos?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Realizamos envíos con seguimiento a España (península y Baleares), Portugal, Francia, Alemania, Países Bajos y Reino Unido; en el carrito eliges el país y ves el coste exacto. Los tiempos de entrega varían según si el producto se encuentra en stock inmediato o si requiere confección personalizada."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "¿Puedo personalizar una funda con mi nombre o un estampado específico?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Sí, ofrecemos opciones de personalización en telas y bordados para pedidos especiales o regalos. Puedes seleccionarlo directamente en la ficha del producto."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "¿Cómo puedo contactar si tengo alguna duda específica?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Puedes escribirnos a libreriamayortesoro@gmail.com (respuesta en menos de 24 horas laborables) o llamarnos al +34 711 27 32 38 para consultas sobre pedidos personalizados y costura."
-      }
-    }
-  ]
-}
-</script>
-</head>
-<body>
-
-<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-<header class="site-header">
-  <div class="container header-top">
-    <a href="index.html" class="brand">
-      <span class="brand-mark">L</span>
-      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-    </a>
-
-    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
-      <button type="submit">Buscar</button>
-    </form>
-
-    <div class="header-actions">
-      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </a>
-      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        <span class="cart-count" data-cart-count hidden>0</span>
-      </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
-    <div class="container">
-      <ul class="category-list">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
-        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
-        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
-        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
-        <li><a href="personalizado.html">Personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
-        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
-      </ul>
-    </div>
-  </nav>
-</header>
-
-<main id="main-content">
-  <section class="section pb-lg">
-    <div class="container">
-      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
-        <a href="index.html">Inicio</a>
-        <span class="breadcrumb-separator" aria-hidden="true">/</span>
-        <span data-breadcrumb-current>Preguntas frecuentes</span>
-      </nav>
-
-      <div class="section-head mb-0">
-        <div>
-          <span class="eyebrow">Resolvemos tus dudas</span>
-          <h1 class="section-title">Preguntas frecuentes</h1>
-          <p class="section-lede">Todo lo que necesitas saber sobre nuestros envíos, pagos, catálogos y gestión de pedidos.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section--muted pt-lg">
-    <div class="container">
-      <div class="content-narrow-grid">
-        
-        <div class="content-card">
-          <h3 class="card-title card-title--tight">¿Cómo se elaboran las fundas artesanales?</h3>
-          <p class="text-block text-block--end">
-            Cada funda y recubrimiento se confecciona individualmente a mano en nuestro taller, utilizando materiales resistentes y diseños orientados a proteger y embellecer cada ejemplar.
-          </p>
-        </div>
-
-        <div class="content-card">
-          <h3 class="card-title card-title--tight">¿Puedo comprar un libro o Biblia sin la funda hecha a mano?</h3>
-          <p class="text-block text-block--end">
-            Sí. Disponemos de opciones de compra para los libros de manera individual, así como la posibilidad de adquirir la funda por separado o en paquete (pack) promocional.
-          </p>
-        </div>
-
-        <div class="content-card">
-          <h3 class="card-title card-title--tight">¿A qué países realizan envíos?</h3>
-          <p class="text-block text-block--end">
-            Realizamos envíos con seguimiento a España (península y Baleares), Portugal, Francia, Alemania, Países Bajos y Reino Unido; en el carrito eliges el país y ves el coste exacto. Los tiempos de entrega varían según si el producto se encuentra en stock inmediato o si requiere confección personalizada.
-          </p>
-        </div>
-
-        <div class="content-card">
-          <h3 class="card-title card-title--tight">¿Puedo personalizar una funda con mi nombre o un estampado específico?</h3>
-          <p class="text-block text-block--end">
-            Sí, ofrecemos opciones de personalización en telas y bordados para pedidos especiales o regalos. Puedes seleccionarlo directamente en la ficha del producto.
-          </p>
-        </div>
-
-        <div class="content-card">
-          <h3 class="card-title card-title--tight">¿Cómo puedo contactar si tengo alguna duda específica?</h3>
-          <p class="text-block text-block--end">
-            Si necesitas asesoramiento personalizado o tienes consultas sobre algún título en concreto, puedes escribirnos directamente a nuestro correo de contacto o número de teléfono: <a href="mailto:libreriamayortesoro@gmail.com" class="link-inline">libreriamayortesoro@gmail.com</a> (Respuesta en menos de 24 horas laborables) / <a href="tel:+34711273238" class="link-inline">+34 711 27 32 38</a> (Atención directa para consultas sobre pedidos personalizados y costura).
-          </p>
-        </div>
-
-      </div>
-
-      <div class="text-align-left">
-        <a href="index.html" class="btn btn--outline">Volver al inicio</a>
-      </div>
-    </div>
-  </section>
-
-  <div class="container">
-    <div class="trust-strip">
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-        <div><h4>Envíos a España y Europa</h4><p>Envío ágil a tu casa</p></div>
-      </div>
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <div><h4>Ediciones garantizadas</h4><p>Textos fieles y cuidados</p></div>
-      </div>
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-        <div><h4>Atención cercana</h4><p>Te ayudamos a elegir</p></div>
-      </div>
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-        <div><h4>Devoluciones sencillas</h4><p>14 días para cambios</p></div>
-      </div>
-    </div>
-  </div>
-</main>
-
-<footer class="site-footer">
-  <div class="container footer-top">
-    <div class="footer-brand">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-      </a>
-      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
-      <div class="footer-social">
-        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
-      <ul class="footer-links">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="personalizado.html">Pedidos personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
-      <ul class="footer-links">
-        <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
-        <li><a href="recursos.html">Recursos de lectura</a></li>
-        <li><a href="glosario.html">Glosario de términos</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
-      <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
-        <li><a href="envios.html">Envíos y entregas</a></li>
-        <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
-    </div>
-  </div>
-  <div class="container footer-bottom">
-    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
-      <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
-      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
-    </div>
-  </div>
-</footer>
-
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-<script src="js/core/config.js"></script>
-<script src="js/core/auth.js"></script>
-<script src="js/core/cart.js"></script>
-<script src="js/core/gift-options.js"></script>
 <script src="js/core/main.js"></script>
 </body>
 </html>
@@ -23006,6 +22080,11 @@ service cloud.firestore {
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -23020,77 +22099,48 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -23110,7 +22160,7 @@ service cloud.firestore {
 </html>
 ````
 
-## File: terminos.html
+## File: seguimiento.html
 ````html
 <!DOCTYPE html>
 <html lang="es">
@@ -23118,18 +22168,19 @@ service cloud.firestore {
 <script src="js/core/cookies.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Términos y condiciones — Librería tu mayor tesoro</title>
-<meta name="description" content="Consulta los términos y condiciones de uso, compra y contratación de servicios en Librería tu mayor tesoro.">
-<link rel="canonical" href="https://libreriatumayortesoro.com/terminos.html">
+<meta name="robots" content="index, follow">
+<title>Seguimiento de pedido — Librería tu mayor tesoro</title>
+<meta name="description" content="Consulta el estado de tu pedido con el número que recibiste por correo y tu email.">
+<link rel="canonical" href="https://libreriatumayortesoro.com/seguimiento.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Librería tu mayor tesoro">
-<meta property="og:title" content="Términos y condiciones — Librería tu mayor tesoro">
-<meta property="og:description" content="Consulta los términos y condiciones de uso, compra y contratación de servicios en Librería tu mayor tesoro.">
-<meta property="og:url" content="https://libreriatumayortesoro.com/terminos.html">
+<meta property="og:title" content="Seguimiento de pedido — Librería tu mayor tesoro">
+<meta property="og:description" content="Consulta el estado de tu pedido con el número que recibiste por correo y tu email.">
+<meta property="og:url" content="https://libreriatumayortesoro.com/seguimiento.html">
 <meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Términos y condiciones — Librería tu mayor tesoro">
-<meta name="twitter:description" content="Consulta los términos y condiciones de uso, compra y contratación de servicios en Librería tu mayor tesoro.">
+<meta name="twitter:title" content="Seguimiento de pedido — Librería tu mayor tesoro">
+<meta name="twitter:description" content="Consulta el estado de tu pedido con el número que recibiste por correo y tu email.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -23193,355 +22244,77 @@ service cloud.firestore {
 </header>
 
 <main id="main-content">
-  <section class="section pb-lg">
-    <div class="container">
-      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
-        <a href="index.html">Inicio</a>
-        <span class="breadcrumb-separator" aria-hidden="true">/</span>
-        <span data-breadcrumb-current>Términos y condiciones</span>
-      </nav>
+  <div class="container tracking-page">
+    <nav class="breadcrumb" aria-label="Ruta de navegación">
+      <a href="index.html">Inicio</a>
+      <span>/</span>
+      <span class="breadcrumb-current">Seguimiento de pedido</span>
+    </nav>
 
-      <div class="section-head mb-0">
-        <div>
-          <span class="eyebrow">Marco legal</span>
-          <h1 class="section-title">Términos y condiciones</h1>
-          <p class="section-lede">Conoce las condiciones generales que regulan el uso de nuestra web, el proceso de compra y los compromisos adquiridos.</p>
-        </div>
+    <header class="tracking-hero">
+      <span class="eyebrow">¿Dónde está mi pedido?</span>
+      <h1 class="section-title">Seguimiento de pedido</h1>
+      <p class="tracking-intro">Escribe el número de pedido que recibiste por correo (empieza por «LT-») junto con el email con el que compraste, y te diremos en qué punto está.</p>
+    </header>
+
+    <form id="trackingForm" class="account-form tracking-form" novalidate>
+      <label>Número de pedido
+        <input type="text" name="numero" id="trackingNumero" placeholder="LT-123456" required autocomplete="off">
+      </label>
+      <label>Correo electrónico con el que compraste
+        <input type="email" name="email" id="trackingEmail" placeholder="tucorreo@ejemplo.com" required autocomplete="email">
+      </label>
+      <p class="auth-error" id="trackingError" role="alert" hidden></p>
+      <div class="account-form-actions">
+        <button type="submit" class="btn btn--primary" id="trackingSubmit">Consultar mi pedido</button>
       </div>
-    </div>
-  </section>
-
-  <section class="section section--muted pt-lg">
-    <div class="container">
-      <div class="content-narrow-section">
-        
-        <div class="content-card content-card--lg">
-          <h3 class="card-title">Condiciones generales de contratación y uso</h3>
-          <p class="text-block">
-            Bienvenido a <strong>Librería tu mayor tesoro</strong>. Al acceder, navegar y utilizar nuestro sitio web o realizar cualquier compra a través del mismo, aceptas quedar vinculado por las presentes condiciones generales. Te recomendamos leer detenidamente cada apartado antes de formalizar cualquier adquisición.
-          </p>
-          <p class="text-block">
-            <strong>Todas las compras de libros, biblias y materiales espirituales</strong> están sujetas a la disponibilidad de stock y a la confirmación del pago. Los precios indicados en la web incluyen los impuestos aplicables legalmente en el territorio nacional, quedando excluidos en su caso los gastos de envío correspondientes, los cuales se detallarán de forma transparente antes de finalizar el proceso de pago.
-          </p>
-          <p class="text-block text-block--end">
-            Si tienes cualquier duda legal o requieres aclaración sobre alguno de nuestros compromisos comerciales, puedes escribirnos directamente a nuestro correo electrónico oficial: 
-            <a href="mailto:libreriamayortesoro@gmail.com" class="link-inline link-inline--strong">libreriamayortesoro@gmail.com</a>.
-          </p>
-        </div>
-
-        <div class="content-card content-card--lg mt-lg">
-          <h3 class="card-title">Aviso legal — Identificación del titular</h3>
-          <p class="text-block">
-            En cumplimiento del deber de información recogido en el artículo 10 de la Ley 34/2002, de 11 de julio, de Servicios de la Sociedad de la Información y de Comercio Electrónico (LSSICE), se informa de los siguientes datos:
-          </p>
-          <ul class="text-block text-block--loose">
-            <li><strong>Titular:</strong> Abel Martínez Barbu</li>
-            <li><strong>NIF:</strong> 21695846S</li>
-            <li><strong>Nombre comercial:</strong> Librería tu mayor tesoro</li>
-            <li><strong>Domicilio:</strong> Alicante, España</li>
-            <li><strong>Correo electrónico:</strong> <a href="mailto:libreriamayortesoro@gmail.com" class="link-inline">libreriamayortesoro@gmail.com</a></li>
-            <li><strong>Teléfono:</strong> +34 711 27 32 38</li>
-          </ul>
-          <p class="text-block text-block--end">
-            La actividad se desarrolla como persona física (autónomo), sin estar dada de alta en el Registro Mercantil.
-          </p>
-        </div>
-
-        <div class="content-card content-card--lg mt-lg">
-          <h3 class="card-title">Legislación aplicable y resolución de conflictos</h3>
-          <p class="text-block">
-            Las presentes condiciones se rigen por la legislación española, en particular por el Real Decreto Legislativo 1/2007 (Texto Refundido de la Ley General para la Defensa de los Consumidores y Usuarios) y la Ley 34/2002 de Servicios de la Sociedad de la Información y de Comercio Electrónico.
-          </p>
-          <p class="text-block text-block--end">
-            Para cualquier controversia que no pueda resolverse de forma amistosa, y sin perjuicio de los derechos que la normativa de consumo reconoce al usuario para acudir a los tribunales de su propio domicilio, ambas partes se someten a los Juzgados y Tribunales de Alicante. Los consumidores europeos también pueden acudir a la <a href="https://ec.europa.eu/consumers/odr/" target="_blank" rel="noopener" class="link-inline">plataforma europea de resolución de litigios en línea</a>.
-          </p>
-        </div>
-
-      </div>
-
-      <div class="content-narrow-left">
-        <a href="index.html" class="btn btn--outline">Volver al inicio</a>
-      </div>
-    </div>
-  </section>
-
-  <div class="container">
-    <div class="trust-strip">
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-        <div><h4>Envíos a España y Europa</h4><p>Envío ágil a tu casa</p></div>
-      </div>
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <div><h4>Ediciones garantizadas</h4><p>Textos fieles y cuidados</p></div>
-      </div>
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-        <div><h4>Atención cercana</h4><p>Te ayudamos a elegir</p></div>
-      </div>
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-        <div><h4>Devoluciones sencillas</h4><p>14 días para cambios</p></div>
-      </div>
-    </div>
-  </div>
-</main>
-
-<footer class="site-footer">
-  <div class="container footer-top">
-    <div class="footer-brand">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-      </a>
-      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
-      <div class="footer-social">
-        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
-      <ul class="footer-links">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="personalizado.html">Pedidos personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
-      <ul class="footer-links">
-        <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
-        <li><a href="recursos.html">Recursos de lectura</a></li>
-        <li><a href="glosario.html">Glosario de términos</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
-      <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
-        <li><a href="envios.html">Envíos y entregas</a></li>
-        <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
-    </div>
-  </div>
-  <div class="container footer-bottom">
-    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
-      <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
-      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
-    </div>
-  </div>
-</footer>
-
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-<script src="js/core/config.js"></script>
-<script src="js/core/auth.js"></script>
-<script src="js/core/cart.js"></script>
-<script src="js/core/gift-options.js"></script>
-<script src="js/core/main.js"></script>
-</body>
-</html>
-````
-
-## File: trabaja-con-nosotros.html
-````html
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<script src="js/core/cookies.js" defer></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Trabaja con nosotros — Librería tu mayor tesoro</title>
-<meta name="description" content="Únete al equipo de Librería tu mayor tesoro. Envía tu currículum y colabora con nosotros en la difusión de literatura de fe y valores.">
-<link rel="canonical" href="https://libreriatumayortesoro.com/trabaja-con-nosotros.html">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Librería tu mayor tesoro">
-<meta property="og:title" content="Trabaja con nosotros — Librería tu mayor tesoro">
-<meta property="og:description" content="Únete al equipo de Librería tu mayor tesoro. Envía tu currículum y colabora con nosotros en la difusión de literatura de fe y valores.">
-<meta property="og:url" content="https://libreriatumayortesoro.com/trabaja-con-nosotros.html">
-<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Trabaja con nosotros — Librería tu mayor tesoro">
-<meta name="twitter:description" content="Únete al equipo de Librería tu mayor tesoro. Envía tu currículum y colabora con nosotros en la difusión de literatura de fe y valores.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#20304f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
-</head>
-<body>
-
-<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-<header class="site-header">
-  <div class="container header-top">
-    <a href="index.html" class="brand">
-      <span class="brand-mark">L</span>
-      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-    </a>
-
-    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
-      <button type="submit">Buscar</button>
     </form>
 
-    <div class="header-actions">
-      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </a>
-      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        <span class="cart-count" data-cart-count hidden>0</span>
-      </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-    </div>
-  </div>
+    <p class="tracking-help">¿Compraste con tu cuenta? También puedes ver todos tus pedidos desde <a href="cuenta.html#pedidos">Mi cuenta</a>.</p>
 
-  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
-    <div class="container">
-      <ul class="category-list">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
-        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
-        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
-        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
-        <li><a href="personalizado.html">Personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
-        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
-      </ul>
-    </div>
-  </nav>
-</header>
-
-<main id="main-content">
-  <section class="section pb-lg">
-    <div class="container">
-      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
-        <a href="index.html">Inicio</a>
-        <span class="breadcrumb-separator" aria-hidden="true">/</span>
-        <span data-breadcrumb-current>Trabaja con nosotros</span>
-      </nav>
-
-      <div class="section-head mb-0">
+    <!-- ---- Resultado ---- -->
+    <section class="tracking-result" id="trackingResult" hidden aria-live="polite">
+      <div class="tracking-result-head">
         <div>
-          <span class="eyebrow">Forma parte de nuestro proyecto</span>
-          <h1 class="section-title">Trabaja con nosotros</h1>
-          <p class="section-lede">¿Te apasiona la literatura, el servicio y compartir recursos de crecimiento espiritual y personal? Nos encantaría conocerte.</p>
+          <span class="eyebrow">Pedido <span id="trackingResultNumero"></span></span>
+          <h2 class="section-title" id="trackingResultEstado">Pendiente</h2>
+        </div>
+        <span class="pay-badge" id="trackingResultPago"></span>
+      </div>
+
+      <ol class="tracking-steps" id="trackingSteps">
+        <li data-step="pendiente"><span class="tracking-step-dot"></span>Pedido recibido</li>
+        <li data-step="enviado"><span class="tracking-step-dot"></span>Enviado</li>
+        <li data-step="en_reparto"><span class="tracking-step-dot"></span>En reparto</li>
+        <li data-step="entregado"><span class="tracking-step-dot"></span>Entregado</li>
+      </ol>
+
+      <div class="tracking-result-cols">
+        <div>
+          <h3 class="account-subheading">Artículos</h3>
+          <ul class="order-items" id="trackingItems"></ul>
+          <p class="admin-order-line">Subtotal: <span id="trackingSubtotal"></span></p>
+          <p class="admin-order-line">Envío: <span id="trackingEnvio"></span></p>
+          <p class="admin-order-line" id="trackingDescuentoRow" hidden>Descuento: <span id="trackingDescuento"></span></p>
+          <p class="admin-order-line admin-order-line--total">Total: <span id="trackingTotal"></span></p>
+        </div>
+        <div>
+          <h3 class="account-subheading">Dirección de envío</h3>
+          <p id="trackingDireccion"></p>
         </div>
       </div>
-    </div>
-  </section>
 
-  <section class="section section--muted pt-lg">
-    <div class="container">
-      <div class="content-narrow-section">
-        
-        <div class="content-card content-card--lg">
-          <h3 class="card-title">Únete a nuestra misión</h3>
-          <p class="text-block">
-            En <strong>Librería tu mayor tesoro</strong> valoramos la dedicación, el trato cercano y el compromiso con los valores cristianos. Si compartes nuestra visión y quieres colaborar, este espacio es para ti.
-          </p>
-          <p class="text-block">
-            Actualmente buscamos colaborar con personas apasionadas por el ministerio de la página impresa, la encuadernación y el arte textil. Si tienes experiencia en costura artesanal, ilustración, distribución de literatura o atención al cliente y deseas poner tus talentos al servicio de este proyecto, nos encantaría conocerte.
-          </p>
-          <p class="text-block text-block--end">
-            Si deseas formar parte de nuestro equipo, puedes enviarnos tu propuesta o currículum a nuestro correo electrónico oficial especificando tu área de especialidad: 
-            <a href="mailto:libreriamayortesoro@gmail.com" class="link-inline link-inline--strong">libreriamayortesoro@gmail.com</a> indicando en el asunto del mensaje <em>"Especialidad - [Tu Nombre y Apellidos]"</em>.
-          </p>
-        </div>
-
-      </div>
-
-      <div class="content-narrow-left">
-        <a href="index.html" class="btn btn--outline">Volver al inicio</a>
-      </div>
-    </div>
-  </section>
-
-  <div class="container">
-    <div class="trust-strip">
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-        <div><h4>Envíos a España y Europa</h4><p>Envío ágil a tu casa</p></div>
-      </div>
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <div><h4>Ediciones garantizadas</h4><p>Textos fieles y cuidados</p></div>
-      </div>
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-        <div><h4>Atención cercana</h4><p>Te ayudamos a elegir</p></div>
-      </div>
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-        <div><h4>Devoluciones sencillas</h4><p>14 días para cambios</p></div>
-      </div>
-    </div>
+      <button type="button" class="btn btn--outline btn--sm" id="trackingAnotherBtn">Consultar otro pedido</button>
+    </section>
   </div>
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -23556,77 +22329,48 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -23636,11 +22380,16 @@ service cloud.firestore {
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
 <script src="js/core/config.js"></script>
 <script src="js/core/auth.js"></script>
 <script src="js/core/cart.js"></script>
 <script src="js/core/gift-options.js"></script>
+<script src="js/data/books-data.js"></script>
+<script src="js/core/wishlist.js"></script>
+<script src="js/pages/seguimiento.js"></script>
+<script src="js/core/search.js"></script>
 <script src="js/core/main.js"></script>
 </body>
 </html>
@@ -23953,6 +22702,256 @@ service cloud.firestore {
 </html>
 ````
 
+## File: devoluciones.html
+````html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="js/core/cookies.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Devoluciones — Librería tu mayor tesoro</title>
+<meta name="description" content="Consulta nuestra política de devoluciones, plazos y pasos para realizar cambios o devoluciones de tus libros en Librería tu mayor tesoro.">
+<link rel="canonical" href="https://libreriatumayortesoro.com/devoluciones.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Librería tu mayor tesoro">
+<meta property="og:title" content="Devoluciones — Librería tu mayor tesoro">
+<meta property="og:description" content="Consulta nuestra política de devoluciones, plazos y pasos para realizar cambios o devoluciones de tus libros en Librería tu mayor tesoro.">
+<meta property="og:url" content="https://libreriatumayortesoro.com/devoluciones.html">
+<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Devoluciones — Librería tu mayor tesoro">
+<meta name="twitter:description" content="Consulta nuestra política de devoluciones, plazos y pasos para realizar cambios o devoluciones de tus libros en Librería tu mayor tesoro.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#20304f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<header class="site-header">
+  <div class="container header-top">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">L</span>
+      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+    </a>
+
+    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div class="header-actions">
+      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
+    <div class="container">
+      <ul class="category-list">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
+        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="personalizado.html">Personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
+        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<main id="main-content">
+  <section class="section pb-lg">
+    <div class="container">
+      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
+        <a href="index.html">Inicio</a>
+        <span class="breadcrumb-separator" aria-hidden="true">/</span>
+        <span data-breadcrumb-current>Devoluciones</span>
+      </nav>
+
+      <div class="section-head mb-0">
+        <div>
+          <span class="eyebrow">Garantía de satisfacción</span>
+          <h1 class="section-title">Devoluciones</h1>
+          <p class="section-lede">Conoce los plazos, condiciones y el procedimiento sencillo para gestionar cambios o devoluciones de tus pedidos.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--muted pt-lg">
+    <div class="container">
+      <div class="content-narrow-section">
+        
+        <div class="content-card content-card--lg">
+          <h3 class="card-title">Tu tranquilidad es nuestra prioridad</h3>
+          <p class="text-block">
+            En <strong>Librería tu mayor tesoro</strong> queremos que quedes plenamente satisfecho con cada adquisición. Si por algún motivo necesitas realizar un cambio o devolver un artículo.
+          </p>          
+          <p class="text-block">
+          <strong>Derecho de desistimiento</strong>: de acuerdo con el artículo 71 del Texto Refundido de la Ley General para la Defensa de los Consumidores y Usuarios (Real Decreto Legislativo 1/2007), dispones de <strong>14 días naturales</strong> desde la recepción del pedido para desistir de la compra sin necesidad de justificar tu decisión. Los artículos personalizados no admiten devolución salvo por defecto de fabricación.
+          </p>
+          <p class="text-block">
+            <strong>Para que la devolución sea aceptada</strong>, los libros o materiales deben encontrarse en perfectas condiciones, sin marcas de uso y con su embalaje original intacto. En caso de recibir un producto defectuoso o dañado durante el transporte, nos haremos cargo de todos los costes asociados al cambio de forma inmediata.
+          </p>
+          <p class="text-block">
+            <strong>Cómo ejercer el derecho de desistimiento</strong>: basta con que nos lo comuniques de forma inequívoca dentro del plazo indicado, por ejemplo por correo electrónico a <a href="mailto:libreriamayortesoro@gmail.com" class="link-inline">libreriamayortesoro@gmail.com</a>, indicando tu número de pedido, los artículos que devuelves y tu decisión de desistir del contrato. Puedes usar este modelo, aunque no es obligatorio: <em>«Por la presente le comunico que desisto de mi contrato de venta del siguiente pedido [número], recibido el [fecha], a nombre de [nombre del cliente]»</em>.
+          </p>
+          <p class="text-block">
+            <strong>Gastos de la devolución</strong>: salvo que el producto sea defectuoso o el error sea nuestro, los gastos directos de devolución del pedido corren a cargo del cliente.
+          </p>
+          <p class="text-block">
+            <strong>Reembolso</strong>: una vez recibamos el artículo devuelto y comprobemos que cumple las condiciones anteriores, te reembolsaremos el importe total pagado (incluidos los gastos de envío originales, si devuelves el pedido completo) en un plazo máximo de 14 días naturales, usando el mismo medio de pago que utilizaste en la compra.
+          </p>
+
+          <p class="text-block text-block--end">
+            Si deseas iniciar una devolución o tienes cualquier consulta al respecto, ponte en contacto con nosotros escribiéndonos a nuestro correo electrónico: 
+            <a href="mailto:libreriamayortesoro@gmail.com" class="link-inline link-inline--strong">libreriamayortesoro@gmail.com</a> indicando tu número de pedido y el motivo del cambio.
+          </p>
+        </div>
+
+        <div class="content-card content-card--lg mt-lg">
+          <h3 class="card-title">Resolución de litigios en línea</h3>
+          <p class="text-block text-block--end">
+            De acuerdo con el Reglamento (UE) 524/2013, si tienes cualquier disputa relacionada con tu compra que no hayamos podido resolver directamente, puedes acudir a la <a href="https://ec.europa.eu/consumers/odr/" target="_blank" rel="noopener" class="link-inline link-inline--strong">plataforma europea de resolución de litigios en línea</a>. También puedes escribirnos siempre antes a <a href="mailto:libreriamayortesoro@gmail.com" class="link-inline">libreriamayortesoro@gmail.com</a>: intentaremos solucionar cualquier incidencia directamente contigo.
+          </p>
+        </div>
+
+      </div>
+
+      <div class="content-narrow-left">
+        <a href="index.html" class="btn btn--outline">Volver al inicio</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="container">
+    <div class="trust-strip">
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        <div><h4>Envíos a España y Europa</h4><p>Envío ágil a tu casa</p></div>
+      </div>
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <div><h4>Ediciones garantizadas</h4><p>Textos fieles y cuidados</p></div>
+      </div>
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        <div><h4>Atención cercana</h4><p>Te ayudamos a elegir</p></div>
+      </div>
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        <div><h4>Devoluciones sencillas</h4><p>14 días para cambios</p></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
+      <ul class="footer-links">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="personalizado.html">Pedidos personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
+      <ul class="footer-links">
+        <li><a href="seguimiento.html">Seguimiento</a></li>
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links">
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos y condiciones</a>
+      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/cart.js"></script>
+<script src="js/core/gift-options.js"></script>
+<script src="js/core/main.js"></script>
+</body>
+</html>
+````
+
 ## File: nuestra-mision.html
 ````html
 <!DOCTYPE html>
@@ -24099,6 +23098,11 @@ service cloud.firestore {
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -24113,77 +23117,48 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -24349,6 +23324,11 @@ service cloud.firestore {
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -24363,77 +23343,1095 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
+      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/cart.js"></script>
+<script src="js/core/gift-options.js"></script>
+<script src="js/core/main.js"></script>
+</body>
+</html>
+````
+
+## File: preguntas-frecuentes.html
+````html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="js/core/cookies.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Preguntas frecuentes — Librería tu mayor tesoro</title>
+<meta name="description" content="Encuentra respuestas a las dudas más comunes sobre envíos, pagos, plazos y compras en Librería tu mayor tesoro.">
+<link rel="canonical" href="https://libreriatumayortesoro.com/preguntas-frecuentes.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Librería tu mayor tesoro">
+<meta property="og:title" content="Preguntas frecuentes — Librería tu mayor tesoro">
+<meta property="og:description" content="Encuentra respuestas a las dudas más comunes sobre envíos, pagos, plazos y compras en Librería tu mayor tesoro.">
+<meta property="og:url" content="https://libreriatumayortesoro.com/preguntas-frecuentes.html">
+<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Preguntas frecuentes — Librería tu mayor tesoro">
+<meta name="twitter:description" content="Encuentra respuestas a las dudas más comunes sobre envíos, pagos, plazos y compras en Librería tu mayor tesoro.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#20304f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+
+<!-- Datos estructurados: Google puede mostrar estas preguntas desplegadas
+     directamente en el resultado de búsqueda. El texto de cada respuesta
+     tiene que coincidir con lo que se ve en la página (si cambias una
+     pregunta o respuesta ahí abajo, cámbiala también aquí). -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "¿Cómo se elaboran las fundas artesanales?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Cada funda y recubrimiento se confecciona individualmente a mano en nuestro taller, utilizando materiales resistentes y diseños orientados a proteger y embellecer cada ejemplar."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "¿Puedo comprar un libro o Biblia sin la funda hecha a mano?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sí. Disponemos de opciones de compra para los libros de manera individual, así como la posibilidad de adquirir la funda por separado o en paquete (pack) promocional."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "¿A qué países realizan envíos?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Realizamos envíos con seguimiento a España (península y Baleares), Portugal, Francia, Alemania, Países Bajos y Reino Unido; en el carrito eliges el país y ves el coste exacto. Los tiempos de entrega varían según si el producto se encuentra en stock inmediato o si requiere confección personalizada."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "¿Puedo personalizar una funda con mi nombre o un estampado específico?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sí, ofrecemos opciones de personalización en telas y bordados para pedidos especiales o regalos. Puedes seleccionarlo directamente en la ficha del producto."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "¿Cómo puedo contactar si tengo alguna duda específica?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Puedes escribirnos a libreriamayortesoro@gmail.com (respuesta en menos de 24 horas laborables) o llamarnos al +34 711 27 32 38 para consultas sobre pedidos personalizados y costura."
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<header class="site-header">
+  <div class="container header-top">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">L</span>
+      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+    </a>
+
+    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div class="header-actions">
+      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
+    <div class="container">
+      <ul class="category-list">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
+        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="personalizado.html">Personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
+        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<main id="main-content">
+  <section class="section pb-lg">
+    <div class="container">
+      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
+        <a href="index.html">Inicio</a>
+        <span class="breadcrumb-separator" aria-hidden="true">/</span>
+        <span data-breadcrumb-current>Preguntas frecuentes</span>
+      </nav>
+
+      <div class="section-head mb-0">
+        <div>
+          <span class="eyebrow">Resolvemos tus dudas</span>
+          <h1 class="section-title">Preguntas frecuentes</h1>
+          <p class="section-lede">Todo lo que necesitas saber sobre nuestros envíos, pagos, catálogos y gestión de pedidos.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--muted pt-lg">
+    <div class="container">
+      <div class="content-narrow-grid">
+        
+        <div class="content-card">
+          <h3 class="card-title card-title--tight">¿Cómo se elaboran las fundas artesanales?</h3>
+          <p class="text-block text-block--end">
+            Cada funda y recubrimiento se confecciona individualmente a mano en nuestro taller, utilizando materiales resistentes y diseños orientados a proteger y embellecer cada ejemplar.
+          </p>
+        </div>
+
+        <div class="content-card">
+          <h3 class="card-title card-title--tight">¿Puedo comprar un libro o Biblia sin la funda hecha a mano?</h3>
+          <p class="text-block text-block--end">
+            Sí. Disponemos de opciones de compra para los libros de manera individual, así como la posibilidad de adquirir la funda por separado o en paquete (pack) promocional.
+          </p>
+        </div>
+
+        <div class="content-card">
+          <h3 class="card-title card-title--tight">¿A qué países realizan envíos?</h3>
+          <p class="text-block text-block--end">
+            Realizamos envíos con seguimiento a España (península y Baleares), Portugal, Francia, Alemania, Países Bajos y Reino Unido; en el carrito eliges el país y ves el coste exacto. Los tiempos de entrega varían según si el producto se encuentra en stock inmediato o si requiere confección personalizada.
+          </p>
+        </div>
+
+        <div class="content-card">
+          <h3 class="card-title card-title--tight">¿Puedo personalizar una funda con mi nombre o un estampado específico?</h3>
+          <p class="text-block text-block--end">
+            Sí, ofrecemos opciones de personalización en telas y bordados para pedidos especiales o regalos. Puedes seleccionarlo directamente en la ficha del producto.
+          </p>
+        </div>
+
+        <div class="content-card">
+          <h3 class="card-title card-title--tight">¿Cómo puedo contactar si tengo alguna duda específica?</h3>
+          <p class="text-block text-block--end">
+            Si necesitas asesoramiento personalizado o tienes consultas sobre algún título en concreto, puedes escribirnos directamente a nuestro correo de contacto o número de teléfono: <a href="mailto:libreriamayortesoro@gmail.com" class="link-inline">libreriamayortesoro@gmail.com</a> (Respuesta en menos de 24 horas laborables) / <a href="tel:+34711273238" class="link-inline">+34 711 27 32 38</a> (Atención directa para consultas sobre pedidos personalizados y costura).
+          </p>
+        </div>
+
+      </div>
+
+      <div class="text-align-left">
+        <a href="index.html" class="btn btn--outline">Volver al inicio</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="container">
+    <div class="trust-strip">
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        <div><h4>Envíos a España y Europa</h4><p>Envío ágil a tu casa</p></div>
+      </div>
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <div><h4>Ediciones garantizadas</h4><p>Textos fieles y cuidados</p></div>
+      </div>
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        <div><h4>Atención cercana</h4><p>Te ayudamos a elegir</p></div>
+      </div>
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        <div><h4>Devoluciones sencillas</h4><p>14 días para cambios</p></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
+      <ul class="footer-links">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="personalizado.html">Pedidos personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
+      <ul class="footer-links">
+        <li><a href="seguimiento.html">Seguimiento</a></li>
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links">
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos y condiciones</a>
+      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/cart.js"></script>
+<script src="js/core/gift-options.js"></script>
+<script src="js/core/main.js"></script>
+</body>
+</html>
+````
+
+## File: quienes-somos.html
+````html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="js/core/cookies.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Quiénes somos — Librería tu mayor tesoro</title>
+<meta name="description" content="Conoce la historia, misión y valores de Librería tu mayor tesoro. Literatura cristiana, Biblias y obras de Elena G. White.">
+<link rel="canonical" href="https://libreriatumayortesoro.com/quienes-somos.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Librería tu mayor tesoro">
+<meta property="og:title" content="Quiénes somos — Librería tu mayor tesoro">
+<meta property="og:description" content="Conoce la historia, misión y valores de Librería tu mayor tesoro. Literatura cristiana, Biblias y obras de Elena G. White.">
+<meta property="og:url" content="https://libreriatumayortesoro.com/quienes-somos.html">
+<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Quiénes somos — Librería tu mayor tesoro">
+<meta name="twitter:description" content="Conoce la historia, misión y valores de Librería tu mayor tesoro. Literatura cristiana, Biblias y obras de Elena G. White.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#20304f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<!-- ==========================================================================
+     1. HEADER — buscador + menú de categorías
+     ========================================================================== -->
+<header class="site-header">
+  <div class="container header-top">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">L</span>
+      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+    </a>
+
+    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div class="header-actions">
+      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
+    <div class="container">
+      <ul class="category-list">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
+        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="personalizado.html">Personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
+        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<main id="main-content">
+  <!-- ========================================================================
+       2. CABECERA DE LA PÁGINA (Estilo idéntico a las secciones principales)
+       ======================================================================== -->
+  <section class="section pb-lg">
+    <div class="container">
+      <div class="section-head mb-0">
+        <div>
+          <span class="eyebrow">Nuestra historia y propósito</span>
+          <h1 class="section-title">Quiénes somos</h1>
+          <p class="section-lede">Somos un proyecto dedicado a la difusión de la literatura cristiana y la artesanía textil. Nacemos con el propósito de poner al alcance de cada hogar la Palabra de Dios y los escritos de Elena G. White, acompañados por un trabajo de confección manual único. Cada una de nuestras Biblias y libros puede complementarse con fundas y recubrimientos artesanales, elaborados a mano cuidando cada detalle para ofrecer piezas perdurables que dignifican la lectura de la fe.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       3. CONTENIDO PRINCIPAL: QUIÉNES SOMOS (Uso de tarjetas y rejillas oficiales)
+       ======================================================================== -->
+  <section class="section pt-lg">
+    <div class="container">
+      
+      <!-- Bloque introductorio -->
+      <div class="content-lede">
+        <p class="mb-lg">
+          En <strong>Librería tu mayor tesoro</strong> concebimos la lectura no solo como un hábito cultural, sino como una herramienta fundamental para la edificación personal y comunitaria. Trabajamos cuidadosamente para ofrecer un catálogo enfocado en la fidelidad doctrinal, el estudio profundo de las Escrituras y el bienestar integral.
+        </p>
+        <p>
+          Ponemos a disposición de nuestros lectores ediciones cuidadas de las obras completas de Elena G. White, una amplia variedad de Biblias en distintas versiones y recursos prácticos para el hogar, la salud y la familia.
+        </p>
+      </div>
+
+      <!-- Tarjetas de Misión y Valores (Aprovechando la estructura de .category-grid o .trust-strip) -->
+      <div class="category-grid auto-grid-300">
+        
+        <a href="nuestra-mision.html" class="category-card link-plain">
+          <span class="cat-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5c-1.5-2-4.5-3-8-3V5c3.5 0 6.5 1 8 3"/><path d="M12 20.5c1.5-2 4.5-3 8-3V5c-3.5 0-6.5 1-8 3"/></svg>
+          </span>
+          <h3>Nuestra Misión</h3>
+          <p>Facilitar el acceso a literatura cristiana de alta calidad y contenido doctrinal sólido que inspire, instruya y fortalezca la vida espiritual de cada creyente y su hogar.</p>
+          <span class="cat-count inline-cta-link">Saber más
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </span>
+        </a>
+
+        <a href="nuestro-compromiso.html" class="category-card link-plain">
+          <span class="cat-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </span>
+          <h3>Nuestro Compromiso</h3>
+          <p>Ofrecer una atención cercana y personalizada, garantizando selecciones editoriales cuidadas y un servicio de envío eficiente y transparente en cada pedido.</p>
+          <span class="cat-count inline-cta-link">Saber más
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </span>
+        </a>
+
+    </div>
+
+    </div>
+  </section>
+
+  <!-- Banda de confianza (Mantenida idéntica a la home para conservar la coherencia visual) -->
+  <div class="container">
+    <div class="trust-strip">
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        <div><h4>Envíos a España y Europa</h4><p>Envío ágil a tu casa</p></div>
+      </div>
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <div><h4>Ediciones garantizadas</h4><p>Textos fieles y cuidados</p></div>
+      </div>
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        <div><h4>Atención cercana</h4><p>Te ayudamos a elegir</p></div>
+      </div>
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        <div><h4>Devoluciones sencillas</h4><p>14 días para cambios</p></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ==========================================================================
+     4. FOOTER
+     ========================================================================== -->
+<footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
+      <ul class="footer-links">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="personalizado.html">Pedidos personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
+      <ul class="footer-links">
+        <li><a href="seguimiento.html">Seguimiento</a></li>
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links">
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos y condiciones</a>
+      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/cart.js"></script>
+<script src="js/core/gift-options.js"></script>
+<script src="js/core/main.js"></script>
+</body>
+</html>
+````
+
+## File: terminos.html
+````html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="js/core/cookies.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Términos y condiciones — Librería tu mayor tesoro</title>
+<meta name="description" content="Consulta los términos y condiciones de uso, compra y contratación de servicios en Librería tu mayor tesoro.">
+<link rel="canonical" href="https://libreriatumayortesoro.com/terminos.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Librería tu mayor tesoro">
+<meta property="og:title" content="Términos y condiciones — Librería tu mayor tesoro">
+<meta property="og:description" content="Consulta los términos y condiciones de uso, compra y contratación de servicios en Librería tu mayor tesoro.">
+<meta property="og:url" content="https://libreriatumayortesoro.com/terminos.html">
+<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Términos y condiciones — Librería tu mayor tesoro">
+<meta name="twitter:description" content="Consulta los términos y condiciones de uso, compra y contratación de servicios en Librería tu mayor tesoro.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#20304f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<header class="site-header">
+  <div class="container header-top">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">L</span>
+      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+    </a>
+
+    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div class="header-actions">
+      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
+    <div class="container">
+      <ul class="category-list">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
+        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="personalizado.html">Personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
+        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<main id="main-content">
+  <section class="section pb-lg">
+    <div class="container">
+      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
+        <a href="index.html">Inicio</a>
+        <span class="breadcrumb-separator" aria-hidden="true">/</span>
+        <span data-breadcrumb-current>Términos y condiciones</span>
+      </nav>
+
+      <div class="section-head mb-0">
+        <div>
+          <span class="eyebrow">Marco legal</span>
+          <h1 class="section-title">Términos y condiciones</h1>
+          <p class="section-lede">Conoce las condiciones generales que regulan el uso de nuestra web, el proceso de compra y los compromisos adquiridos.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--muted pt-lg">
+    <div class="container">
+      <div class="content-narrow-section">
+        
+        <div class="content-card content-card--lg">
+          <h3 class="card-title">Condiciones generales de contratación y uso</h3>
+          <p class="text-block">
+            Bienvenido a <strong>Librería tu mayor tesoro</strong>. Al acceder, navegar y utilizar nuestro sitio web o realizar cualquier compra a través del mismo, aceptas quedar vinculado por las presentes condiciones generales. Te recomendamos leer detenidamente cada apartado antes de formalizar cualquier adquisición.
+          </p>
+          <p class="text-block">
+            <strong>Todas las compras de libros, biblias y materiales espirituales</strong> están sujetas a la disponibilidad de stock y a la confirmación del pago. Los precios indicados en la web incluyen los impuestos aplicables legalmente en el territorio nacional, quedando excluidos en su caso los gastos de envío correspondientes, los cuales se detallarán de forma transparente antes de finalizar el proceso de pago.
+          </p>
+          <p class="text-block text-block--end">
+            Si tienes cualquier duda legal o requieres aclaración sobre alguno de nuestros compromisos comerciales, puedes escribirnos directamente a nuestro correo electrónico oficial: 
+            <a href="mailto:libreriamayortesoro@gmail.com" class="link-inline link-inline--strong">libreriamayortesoro@gmail.com</a>.
+          </p>
+        </div>
+
+        <div class="content-card content-card--lg mt-lg">
+          <h3 class="card-title">Aviso legal — Identificación del titular</h3>
+          <p class="text-block">
+            En cumplimiento del deber de información recogido en el artículo 10 de la Ley 34/2002, de 11 de julio, de Servicios de la Sociedad de la Información y de Comercio Electrónico (LSSICE), se informa de los siguientes datos:
+          </p>
+          <ul class="text-block text-block--loose">
+            <li><strong>Titular:</strong> Abel Martínez Barbu</li>
+            <li><strong>NIF:</strong> 21695846S</li>
+            <li><strong>Nombre comercial:</strong> Librería tu mayor tesoro</li>
+            <li><strong>Domicilio:</strong> Alicante, España</li>
+            <li><strong>Correo electrónico:</strong> <a href="mailto:libreriamayortesoro@gmail.com" class="link-inline">libreriamayortesoro@gmail.com</a></li>
+            <li><strong>Teléfono:</strong> +34 711 27 32 38</li>
+          </ul>
+          <p class="text-block text-block--end">
+            La actividad se desarrolla como persona física (autónomo), sin estar dada de alta en el Registro Mercantil.
+          </p>
+        </div>
+
+        <div class="content-card content-card--lg mt-lg">
+          <h3 class="card-title">Legislación aplicable y resolución de conflictos</h3>
+          <p class="text-block">
+            Las presentes condiciones se rigen por la legislación española, en particular por el Real Decreto Legislativo 1/2007 (Texto Refundido de la Ley General para la Defensa de los Consumidores y Usuarios) y la Ley 34/2002 de Servicios de la Sociedad de la Información y de Comercio Electrónico.
+          </p>
+          <p class="text-block text-block--end">
+            Para cualquier controversia que no pueda resolverse de forma amistosa, y sin perjuicio de los derechos que la normativa de consumo reconoce al usuario para acudir a los tribunales de su propio domicilio, ambas partes se someten a los Juzgados y Tribunales de Alicante. Los consumidores europeos también pueden acudir a la <a href="https://ec.europa.eu/consumers/odr/" target="_blank" rel="noopener" class="link-inline">plataforma europea de resolución de litigios en línea</a>.
+          </p>
+        </div>
+
+      </div>
+
+      <div class="content-narrow-left">
+        <a href="index.html" class="btn btn--outline">Volver al inicio</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="container">
+    <div class="trust-strip">
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        <div><h4>Envíos a España y Europa</h4><p>Envío ágil a tu casa</p></div>
+      </div>
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <div><h4>Ediciones garantizadas</h4><p>Textos fieles y cuidados</p></div>
+      </div>
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        <div><h4>Atención cercana</h4><p>Te ayudamos a elegir</p></div>
+      </div>
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        <div><h4>Devoluciones sencillas</h4><p>14 días para cambios</p></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
+      <ul class="footer-links">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="personalizado.html">Pedidos personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
+      <ul class="footer-links">
+        <li><a href="seguimiento.html">Seguimiento</a></li>
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links">
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos y condiciones</a>
+      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/cart.js"></script>
+<script src="js/core/gift-options.js"></script>
+<script src="js/core/main.js"></script>
+</body>
+</html>
+````
+
+## File: trabaja-con-nosotros.html
+````html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="js/core/cookies.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Trabaja con nosotros — Librería tu mayor tesoro</title>
+<meta name="description" content="Únete al equipo de Librería tu mayor tesoro. Envía tu currículum y colabora con nosotros en la difusión de literatura de fe y valores.">
+<link rel="canonical" href="https://libreriatumayortesoro.com/trabaja-con-nosotros.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Librería tu mayor tesoro">
+<meta property="og:title" content="Trabaja con nosotros — Librería tu mayor tesoro">
+<meta property="og:description" content="Únete al equipo de Librería tu mayor tesoro. Envía tu currículum y colabora con nosotros en la difusión de literatura de fe y valores.">
+<meta property="og:url" content="https://libreriatumayortesoro.com/trabaja-con-nosotros.html">
+<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Trabaja con nosotros — Librería tu mayor tesoro">
+<meta name="twitter:description" content="Únete al equipo de Librería tu mayor tesoro. Envía tu currículum y colabora con nosotros en la difusión de literatura de fe y valores.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#20304f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<header class="site-header">
+  <div class="container header-top">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">L</span>
+      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+    </a>
+
+    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div class="header-actions">
+      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
+    <div class="container">
+      <ul class="category-list">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
+        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="personalizado.html">Personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
+        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<main id="main-content">
+  <section class="section pb-lg">
+    <div class="container">
+      <nav class="breadcrumb mb-lg" aria-label="Ruta de navegación">
+        <a href="index.html">Inicio</a>
+        <span class="breadcrumb-separator" aria-hidden="true">/</span>
+        <span data-breadcrumb-current>Trabaja con nosotros</span>
+      </nav>
+
+      <div class="section-head mb-0">
+        <div>
+          <span class="eyebrow">Forma parte de nuestro proyecto</span>
+          <h1 class="section-title">Trabaja con nosotros</h1>
+          <p class="section-lede">¿Te apasiona la literatura, el servicio y compartir recursos de crecimiento espiritual y personal? Nos encantaría conocerte.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--muted pt-lg">
+    <div class="container">
+      <div class="content-narrow-section">
+        
+        <div class="content-card content-card--lg">
+          <h3 class="card-title">Únete a nuestra misión</h3>
+          <p class="text-block">
+            En <strong>Librería tu mayor tesoro</strong> valoramos la dedicación, el trato cercano y el compromiso con los valores cristianos. Si compartes nuestra visión y quieres colaborar, este espacio es para ti.
+          </p>
+          <p class="text-block">
+            Actualmente buscamos colaborar con personas apasionadas por el ministerio de la página impresa, la encuadernación y el arte textil. Si tienes experiencia en costura artesanal, ilustración, distribución de literatura o atención al cliente y deseas poner tus talentos al servicio de este proyecto, nos encantaría conocerte.
+          </p>
+          <p class="text-block text-block--end">
+            Si deseas formar parte de nuestro equipo, puedes enviarnos tu propuesta o currículum a nuestro correo electrónico oficial especificando tu área de especialidad: 
+            <a href="mailto:libreriamayortesoro@gmail.com" class="link-inline link-inline--strong">libreriamayortesoro@gmail.com</a> indicando en el asunto del mensaje <em>"Especialidad - [Tu Nombre y Apellidos]"</em>.
+          </p>
+        </div>
+
+      </div>
+
+      <div class="content-narrow-left">
+        <a href="index.html" class="btn btn--outline">Volver al inicio</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="container">
+    <div class="trust-strip">
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        <div><h4>Envíos a España y Europa</h4><p>Envío ágil a tu casa</p></div>
+      </div>
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <div><h4>Ediciones garantizadas</h4><p>Textos fieles y cuidados</p></div>
+      </div>
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        <div><h4>Atención cercana</h4><p>Te ayudamos a elegir</p></div>
+      </div>
+      <div class="trust-item">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        <div><h4>Devoluciones sencillas</h4><p>14 días para cambios</p></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
+      <ul class="footer-links">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="personalizado.html">Pedidos personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
+      <ul class="footer-links">
+        <li><a href="seguimiento.html">Seguimiento</a></li>
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links">
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -24644,6 +24642,11 @@ service cloud.firestore {
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -24658,356 +24661,48 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
-    </div>
-  </div>
-  <div class="container footer-bottom">
-    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
-      <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
-      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
-    </div>
-  </div>
-</footer>
-
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-<script src="js/core/config.js"></script>
-<script src="js/core/auth.js"></script>
-<script src="js/core/cart.js"></script>
-<script src="js/core/gift-options.js"></script>
-<script src="js/core/main.js"></script>
-</body>
-</html>
-````
-
-## File: quienes-somos.html
-````html
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<script src="js/core/cookies.js" defer></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Quiénes somos — Librería tu mayor tesoro</title>
-<meta name="description" content="Conoce la historia, misión y valores de Librería tu mayor tesoro. Literatura cristiana, Biblias y obras de Elena G. White.">
-<link rel="canonical" href="https://libreriatumayortesoro.com/quienes-somos.html">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Librería tu mayor tesoro">
-<meta property="og:title" content="Quiénes somos — Librería tu mayor tesoro">
-<meta property="og:description" content="Conoce la historia, misión y valores de Librería tu mayor tesoro. Literatura cristiana, Biblias y obras de Elena G. White.">
-<meta property="og:url" content="https://libreriatumayortesoro.com/quienes-somos.html">
-<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Quiénes somos — Librería tu mayor tesoro">
-<meta name="twitter:description" content="Conoce la historia, misión y valores de Librería tu mayor tesoro. Literatura cristiana, Biblias y obras de Elena G. White.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#20304f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
-</head>
-<body>
-
-<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-<!-- ==========================================================================
-     1. HEADER — buscador + menú de categorías
-     ========================================================================== -->
-<header class="site-header">
-  <div class="container header-top">
-    <a href="index.html" class="brand">
-      <span class="brand-mark">L</span>
-      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-    </a>
-
-    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
-      <button type="submit">Buscar</button>
-    </form>
-
-    <div class="header-actions">
-      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </a>
-      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        <span class="cart-count" data-cart-count hidden>0</span>
-      </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
-    <div class="container">
-      <ul class="category-list">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
-        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
-        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
-        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
-        <li><a href="personalizado.html">Personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
-        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
-      </ul>
-    </div>
-  </nav>
-</header>
-
-<main id="main-content">
-  <!-- ========================================================================
-       2. CABECERA DE LA PÁGINA (Estilo idéntico a las secciones principales)
-       ======================================================================== -->
-  <section class="section pb-lg">
-    <div class="container">
-      <div class="section-head mb-0">
-        <div>
-          <span class="eyebrow">Nuestra historia y propósito</span>
-          <h1 class="section-title">Quiénes somos</h1>
-          <p class="section-lede">Somos un proyecto dedicado a la difusión de la literatura cristiana y la artesanía textil. Nacemos con el propósito de poner al alcance de cada hogar la Palabra de Dios y los escritos de Elena G. White, acompañados por un trabajo de confección manual único. Cada una de nuestras Biblias y libros puede complementarse con fundas y recubrimientos artesanales, elaborados a mano cuidando cada detalle para ofrecer piezas perdurables que dignifican la lectura de la fe.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ========================================================================
-       3. CONTENIDO PRINCIPAL: QUIÉNES SOMOS (Uso de tarjetas y rejillas oficiales)
-       ======================================================================== -->
-  <section class="section pt-lg">
-    <div class="container">
-      
-      <!-- Bloque introductorio -->
-      <div class="content-lede">
-        <p class="mb-lg">
-          En <strong>Librería tu mayor tesoro</strong> concebimos la lectura no solo como un hábito cultural, sino como una herramienta fundamental para la edificación personal y comunitaria. Trabajamos cuidadosamente para ofrecer un catálogo enfocado en la fidelidad doctrinal, el estudio profundo de las Escrituras y el bienestar integral.
-        </p>
-        <p>
-          Ponemos a disposición de nuestros lectores ediciones cuidadas de las obras completas de Elena G. White, una amplia variedad de Biblias en distintas versiones y recursos prácticos para el hogar, la salud y la familia.
-        </p>
-      </div>
-
-      <!-- Tarjetas de Misión y Valores (Aprovechando la estructura de .category-grid o .trust-strip) -->
-      <div class="category-grid auto-grid-300">
-        
-        <a href="nuestra-mision.html" class="category-card link-plain">
-          <span class="cat-icon" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5c-1.5-2-4.5-3-8-3V5c3.5 0 6.5 1 8 3"/><path d="M12 20.5c1.5-2 4.5-3 8-3V5c-3.5 0-6.5 1-8 3"/></svg>
-          </span>
-          <h3>Nuestra Misión</h3>
-          <p>Facilitar el acceso a literatura cristiana de alta calidad y contenido doctrinal sólido que inspire, instruya y fortalezca la vida espiritual de cada creyente y su hogar.</p>
-          <span class="cat-count inline-cta-link">Saber más
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-          </span>
-        </a>
-
-        <a href="nuestro-compromiso.html" class="category-card link-plain">
-          <span class="cat-icon" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-          </span>
-          <h3>Nuestro Compromiso</h3>
-          <p>Ofrecer una atención cercana y personalizada, garantizando selecciones editoriales cuidadas y un servicio de envío eficiente y transparente en cada pedido.</p>
-          <span class="cat-count inline-cta-link">Saber más
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-          </span>
-        </a>
-
-    </div>
-
-    </div>
-  </section>
-
-  <!-- Banda de confianza (Mantenida idéntica a la home para conservar la coherencia visual) -->
-  <div class="container">
-    <div class="trust-strip">
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-        <div><h4>Envíos a España y Europa</h4><p>Envío ágil a tu casa</p></div>
-      </div>
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <div><h4>Ediciones garantizadas</h4><p>Textos fieles y cuidados</p></div>
-      </div>
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-        <div><h4>Atención cercana</h4><p>Te ayudamos a elegir</p></div>
-      </div>
-      <div class="trust-item">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-        <div><h4>Devoluciones sencillas</h4><p>14 días para cambios</p></div>
-      </div>
-    </div>
-  </div>
-
-</main>
-
-<!-- ==========================================================================
-     4. FOOTER
-     ========================================================================== -->
-<footer class="site-footer">
-  <div class="container footer-top">
-    <div class="footer-brand">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-      </a>
-      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
-      <div class="footer-social">
-        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
       <ul class="footer-links">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="personalizado.html">Pedidos personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual</a></li>
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
         <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
-      <ul class="footer-links">
-        <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
-        <li><a href="recursos.html">Recursos de lectura</a></li>
-        <li><a href="glosario.html">Glosario de términos</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
-      <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
-        <li><a href="envios.html">Envíos y entregas</a></li>
-        <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -25380,6 +25075,11 @@ service cloud.firestore {
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -25394,77 +25094,48 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -25669,6 +25340,11 @@ service cloud.firestore {
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -25683,77 +25359,48 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -26010,6 +25657,11 @@ service cloud.firestore {
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -26024,77 +25676,48 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -26345,6 +25968,11 @@ service cloud.firestore {
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -26359,77 +25987,48 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -26683,6 +26282,11 @@ service cloud.firestore {
 </main>
 
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -26697,77 +26301,48 @@ service cloud.firestore {
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -27534,6 +27109,11 @@ module.exports = { hasEWPrintOptions, resolverImpresion, getEWPrice, EW_BOOK_DEF
      FOOTER
      ========================================================================== -->
 <footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
   <div class="container footer-top">
     <div class="footer-brand">
       <a href="index.html" class="brand">
@@ -27548,77 +27128,48 @@ module.exports = { hasEWPrintOptions, resolverImpresion, getEWPrice, EW_BOOK_DEF
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
       <ul class="footer-links">
         <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="personalizado.html">Pedidos personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
         <li><a href="recursos.html">Recursos de lectura</a></li>
         <li><a href="glosario.html">Glosario de términos</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
       <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
         <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
-
     <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
       </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
     </div>
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+    <div class="legal-links">
       <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
+      <a href="terminos.html">Términos y condiciones</a>
       <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
@@ -32413,6 +31964,25 @@ body { overflow-x: clip; }
 .shipping-country small { display: block; font-weight: 400; font-size: 0.76rem; color: var(--muted-foreground); }
 .shipping-flag { width: 30px; height: 20px; flex: none; border-radius: 3px; box-shadow: 0 0 0 1px var(--border); }
 .shipping-table-note { font-size: 0.85rem; color: var(--muted-foreground); line-height: 1.6; margin: 0.9rem 0 0; }
+
+/* ---- Pie de página ordenado ---- */
+.site-footer .fc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding-top: 40px; }
+.site-footer .fc-card { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid oklch(1 0 0 / 0.14); border-radius: 12px; overflow-wrap: anywhere; }
+.site-footer .fc-card svg { flex-shrink: 0; color: var(--gold); }
+.site-footer .fc-card > span { display: flex; flex-direction: column; line-height: 1.5; }
+.site-footer .fc-card strong { color: var(--parchment); }
+.site-footer a.fc-card:hover { border-color: var(--gold); background: oklch(1 0 0 / 0.05); }
+.site-footer .footer-top { grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); gap: 32px; }
+.site-footer .footer-heading { display: flex; align-items: center; gap: 8px; font-family: 'Playfair Display', Georgia, serif; font-size: 1.05rem; text-transform: none; letter-spacing: 0; color: var(--parchment); }
+.site-footer .footer-heading svg { flex-shrink: 0; color: var(--gold); }
+.site-footer .footer-links li { margin-bottom: 12px; line-height: 1.4; }
+.site-footer .footer-bottom .legal-links { flex-wrap: wrap; row-gap: 6px; }
+@media (max-width: 1000px) {
+  .site-footer .footer-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .site-footer .footer-brand { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) { .site-footer .fc-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 420px) { .site-footer .footer-top { grid-template-columns: minmax(0, 1fr); } }
 ````
 
 ## File: sitemap.xml
@@ -32424,6 +31994,7 @@ body { overflow-x: clip; }
   <url><loc>https://libreriatumayortesoro.com/como-elegir-tu-primera-biblia.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
   <url><loc>https://libreriatumayortesoro.com/confeccion-manual.html</loc><lastmod>2026-09-23</lastmod><changefreq>monthly</changefreq><priority>0.50</priority></url>
   <url><loc>https://libreriatumayortesoro.com/consejo.html</loc><lastmod>2026-11-22</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/consultar.html</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
   <url><loc>https://libreriatumayortesoro.com/devoluciones.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.50</priority></url>
   <url><loc>https://libreriatumayortesoro.com/envios.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.50</priority></url>
   <url><loc>https://libreriatumayortesoro.com/glosario.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
@@ -34803,6 +34374,11 @@ exports.crearPedido = onCall(OPCIONES_LLAMADA, async (request) => {
       formatoFinal = resuelto.formato + (etiquetaPortada ? " · " + etiquetaPortada : "");
       precioFinal = resuelto.precio;
       edicionBase = resuelto.formato;
+    }
+
+    // Cinturón de seguridad: nunca se acepta un libro sin precio válido.
+    if (!(Number.isFinite(precioFinal) && precioFinal > 0)) {
+      throw new HttpsError("failed-precondition", "«" + libro.title + "» no se puede comprar directamente. Consúltanos la disponibilidad.");
     }
 
     const librosColeccion = LIBROS_POR_COLECCION[item.id] || 0;

@@ -19,6 +19,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
+<style>
+#facPendientes h2{margin-top:28px}.fac-barra{flex-wrap:wrap}.fac-resumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.fac-tabla{width:100%;border-collapse:collapse;font-size:.9rem}.fac-tabla th,.fac-tabla td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--border)}
+.fac-tabla small{display:block;color:#a32020}.fac-tabla .is-reembolsada{opacity:.65}
+@media(max-width:720px){.fac-tabla thead{display:none}.fac-tabla tr,.fac-tabla td{display:block}.fac-tabla tr{border-bottom:2px solid var(--border);padding:8px 0}.fac-tabla td{border:0;padding:3px 0}.fac-tabla td[data-l]::before{content:attr(data-l) ": ";font-weight:600}}
+</style>
 </head>
 <body>
 
@@ -87,6 +93,7 @@
         <button type="button" class="admin-view-tab is-active" data-view-tab="pedidos">Pedidos</button>
         <button type="button" class="admin-view-tab" data-view-tab="resenas">Reseñas <span class="admin-tab-count" id="adminResenasCount" hidden>0</span></button>
         <button type="button" class="admin-view-tab" data-view-tab="estadisticas">Estadísticas</button>
+        <button type="button" class="admin-view-tab" data-view-tab="facturas">Facturas</button>
       </div>
 
       <!-- ==================== VISTA: PEDIDOS ==================== -->
@@ -145,6 +152,21 @@
         </div>
         <div id="adminResenasList" class="admin-orders-list"></div>
         <p class="orders-empty" id="adminResenasEmpty" hidden>No hay reseñas pendientes de moderar.</p>
+      </div>
+
+      <!-- ==================== VISTA: FACTURAS ==================== -->
+      <div id="adminViewFacturas" hidden>
+        <div class="admin-stats-toolbar fac-barra">
+          <label for="facAnio">Año</label><select id="facAnio"></select>
+          <label for="facPeriodo">Periodo</label>
+          <select id="facPeriodo"><option value="">Todo el año</option><option value="T1">1.º trimestre</option><option value="T2">2.º trimestre</option><option value="T3">3.º trimestre</option><option value="T4">4.º trimestre</option><option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option><option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option><option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select>
+          <button type="button" class="btn btn--primary btn--sm" id="facCsv">Exportar a Excel (CSV)</button>
+        </div>
+        <div class="account-stats admin-stats fac-resumen" id="facResumen"></div>
+        <p class="admin-panel-sub">El periodo va por fecha de venta. Las facturas reembolsadas no suman en los totales.</p>
+        <p class="fac-aviso" id="facAviso" hidden></p>
+        <div id="facLista"></div>
+        <div id="facPendientes"></div>
       </div>
 
       <!-- ==================== VISTA: ESTADÍSTICAS ==================== -->
@@ -298,6 +320,7 @@
 <script src="js/admin/admin.js"></script>
 <script src="js/admin/admin-stats.js"></script>
 <script src="js/admin/admin-encargos.js"></script>
+<script src="js/admin/admin-facturas.js"></script>
 <script src="js/core/main.js"></script>
 </body>
 </html>

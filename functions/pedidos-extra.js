@@ -45,8 +45,14 @@ function pdfFactura(p, numero, fecha) {
     try {
       doc.image(path.join(__dirname, "factura-logo.png"), 45, 32, { fit: [140, 115] });
     } catch (e) { console.error("Factura sin logo:", e.message); } // nunca bloquea la factura
+    const dia = (d) => d.toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" });
+    const venta = p.pagoConfirmadoEn || p.confirmadoPorAdminEn || p.createdAt;
+    const fechaVenta = venta && venta.toDate ? venta.toDate() : null;
+
     txt("Factura", 300, 45, 250, { f: "Times-Bold", s: 32, c: AZUL, a: "right" });
     txt("Factura simplificada " + numero + "\nFecha: " + fecha.toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" }) +
+      // Si la venta fue otro día, la factura debe indicar también esa fecha.
+      (fechaVenta && dia(fechaVenta) !== dia(fecha) ? "\nFecha de venta: " + dia(fechaVenta) : "") +
       "\nPedido: " + p.numero + (p.metodoPago ? "\nPago: " + (p.metodoPago === "bizum" ? "Bizum" : "Tarjeta") : ""), 300, 88, 250, { a: "right" });
     doc.rect(45, 160, 505, 2.5).fill(ORO);
 
