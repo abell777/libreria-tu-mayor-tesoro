@@ -6,9 +6,20 @@ window.Cart = (function () {
   var STORAGE_KEY = 'fundamento_cart';
   var PROMO_STORAGE_KEY = 'fundamento_promo';
 
+  // Solo se puede comprar lo que tiene precio real y está a la venta. Protege
+  // también los carritos guardados de antes (líneas a 0 €).
+  function esVendible(item) {
+    if (!item || !(Number(item.price) > 0)) return false;
+    var libro = window.BooksCatalog ? window.BooksCatalog.getById(item.id) : null;
+    if (!libro) return true;
+    if (window.isComingSoon && window.isComingSoon(libro)) return false;
+    var stock = window.stockInfo ? window.stockInfo(libro) : null;
+    return !(stock && stock.estado === 'agotado');
+  }
+
   function getItems() {
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      return (JSON.parse(localStorage.getItem(STORAGE_KEY)) || []).filter(esVendible);
     } catch (e) {
       return [];
     }
@@ -83,6 +94,10 @@ window.Cart = (function () {
   window.cartProductUrl = productUrl;
 
   function addItem(item) {
+    if (!esVendible(item)) {
+      window.location.href = 'consultar.html?id=' + encodeURIComponent((item && item.id) || '');
+      return false;
+    }
     var items = getItems();
     item.giftKey = lineKeyOf(item);
     var existing = items.filter(function (i) { return sameLine(i, item.id, item.format, item.giftKey); })[0];
@@ -93,6 +108,7 @@ window.Cart = (function () {
       items.push(item);
     }
     saveItems(items);
+    return true;
   }
 
   function removeItem(id, format, giftKey) {
@@ -306,7 +322,8 @@ document.addEventListener('DOMContentLoaded', function () {
   // lista de deseos de Mi cuenta, que antes no podía añadir al carrito.
   document.addEventListener('click', function (e) {
     var btn = e.target.closest('.book-card .book-footer .btn');
-    if (!btn) return;
+    // Los enlaces (p. ej. «Consultar») navegan: nunca añaden al carrito.
+    if (!btn || btn.tagName === 'A') return;
     var card = btn.closest('.book-card');
     (function () {
       e.preventDefault();
@@ -331,7 +348,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var formato = libro ? libro.format : 'Estándar';
       if (varias && coverLabel) formato += ' · ' + coverLabel;
 
-      Cart.addItem({
+      var added = Cart.addItem({
         id: id,
         title: title,
         author: author,
@@ -341,6 +358,7 @@ document.addEventListener('DOMContentLoaded', function () {
         cover: coverFile,
         qty: 1
       });
+      if (!added) return;
       flashAdded(btn);
       openCartDrawer();
     })();
@@ -372,7 +390,7 @@ document.addEventListener('DOMContentLoaded', function () {
         imp = mainAddBtn.dataset.imp ? JSON.parse(mainAddBtn.dataset.imp) : null;
       } catch (err) { imp = null; }
 
-      Cart.addItem({
+      var added = Cart.addItem({
         id: mainAddBtn.dataset.id,
         title: mainAddBtn.dataset.title,
         author: mainAddBtn.dataset.author,
@@ -384,6 +402,7 @@ document.addEventListener('DOMContentLoaded', function () {
         cover: mainAddBtn.dataset.cover || getBookImage(mainAddBtn.dataset.title),
         qty: qty
       });
+      if (!added) return;
       flashAdded(mainAddBtn);
       openCartDrawer();
     });

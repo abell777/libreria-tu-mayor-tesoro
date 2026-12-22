@@ -4765,3 +4765,22 @@ body { overflow-x: clip; }
 .shipping-country small { display: block; font-weight: 400; font-size: 0.76rem; color: var(--muted-foreground); }
 .shipping-flag { width: 30px; height: 20px; flex: none; border-radius: 3px; box-shadow: 0 0 0 1px var(--border); }
 .shipping-table-note { font-size: 0.85rem; color: var(--muted-foreground); line-height: 1.6; margin: 0.9rem 0 0; }
+
+/* ---- Pie de página ordenado ---- */
+.site-footer .fc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding-top: 40px; }
+.site-footer .fc-card { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid oklch(1 0 0 / 0.14); border-radius: 12px; overflow-wrap: anywhere; }
+.site-footer .fc-card svg { flex-shrink: 0; color: var(--gold); }
+.site-footer .fc-card > span { display: flex; flex-direction: column; line-height: 1.5; }
+.site-footer .fc-card strong { color: var(--parchment); }
+.site-footer a.fc-card:hover { border-color: var(--gold); background: oklch(1 0 0 / 0.05); }
+.site-footer .footer-top { grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); gap: 32px; }
+.site-footer .footer-heading { display: flex; align-items: center; gap: 8px; font-family: 'Playfair Display', Georgia, serif; font-size: 1.05rem; text-transform: none; letter-spacing: 0; color: var(--parchment); }
+.site-footer .footer-heading svg { flex-shrink: 0; color: var(--gold); }
+.site-footer .footer-links li { margin-bottom: 12px; line-height: 1.4; }
+.site-footer .footer-bottom .legal-links { flex-wrap: wrap; row-gap: 6px; }
+@media (max-width: 1000px) {
+  .site-footer .footer-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .site-footer .footer-brand { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) { .site-footer .fc-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 420px) { .site-footer .footer-top { grid-template-columns: minmax(0, 1fr); } }

@@ -436,10 +436,20 @@
     addBtn.dataset.cover = book.cover;
     if (comingSoon) {
       addBtn.disabled = true;
-      addBtn.textContent = book.avisame ? 'Consultar disponibilidad' : 'Disponible próximamente';
+      addBtn.textContent = 'Disponible próximamente';
     } else if (agotado) {
       addBtn.disabled = true;
       addBtn.textContent = 'Agotado';
+    }
+    // Sin venta directa o agotado: en lugar de comprar, se consulta.
+    if (agotado || (comingSoon && book.avisame)) {
+      addBtn.hidden = true;
+      addBtn.style.display = 'none';
+      var consultar = document.createElement('a');
+      consultar.className = 'btn btn--primary';
+      consultar.href = 'consultar.html?id=' + encodeURIComponent(book.id);
+      consultar.textContent = 'Consultar disponibilidad';
+      addBtn.insertAdjacentElement('afterend', consultar);
     }
   }
 
@@ -840,7 +850,7 @@
       soonNotice.className = 'coming-soon-notice';
       soonNotice.innerHTML = book.avisame
         ? '<strong>Este título no se vende directamente en nuestra tienda.</strong> Escríbenos y te indicamos dónde conseguirlo. ' +
-          '<a href="mailto:libreriamayortesoro@gmail.com?subject=' + encodeURIComponent('Consulta sobre: ' + book.title) + '">Escríbenos para consultarlo</a>'
+          '<a href="consultar.html?id=' + encodeURIComponent(book.id) + '">Rellena el formulario de consulta</a>'
         : '<strong>Edición en preparación.</strong> Este título estará disponible muy pronto en nuestra librería. ' +
           'Añádelo a tu lista de deseos y lo tendrás a mano en cuanto podamos confirmar precio y fecha de envío.';
       infoBlock.insertBefore(soonNotice, actionsEl);
@@ -849,14 +859,15 @@
     if (qtyStepper) {
       Array.prototype.slice.call(qtyStepper.querySelectorAll('button, input')).forEach(function (el) { el.disabled = true; });
     }
-    var buyNow = document.querySelector('.product-actions a.btn--outline');
+    var buyNow = document.querySelector('.product-actions a.btn--outline[href*="carrito"]');
     if (buyNow) {
       buyNow.classList.add('is-disabled-link');
       buyNow.setAttribute('aria-disabled', 'true');
       buyNow.addEventListener('click', function (e) { e.preventDefault(); });
     }
   }
-  var buyNowLink = document.querySelector('.product-actions a.btn--outline');
+  var buyNowLink = document.querySelector('.product-actions a.btn--outline[href*="carrito"]');
+  if ((agotado || comingSoon) && buyNowLink) buyNowLink.style.display = 'none';
   if (agotado && buyNowLink) {
     buyNowLink.classList.add('is-disabled-link');
     buyNowLink.setAttribute('aria-disabled', 'true');

@@ -2,14 +2,16 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
+const path = require("path");
+const ShippingRates = require("./shipping-rates");
 
 // Pega aquí tu enlace de reseñas de Google (Perfil de Empresa → «Pedir reseñas»).
 // Mientras esté vacío, los correos no mencionan Google.
 const RESENA_GOOGLE_URL = "";
-// Datos del emisor. La dirección es opcional en la factura simplificada; nombre y NIF son obligatorios.
+// Datos del emisor. Rellena la dirección: saldrá en la factura.
 const EMISOR = {
   nombre: "Abel Martínez Barbu", comercial: "Librería tu mayor tesoro", nif: "21695846S",
-  direccion: "", // calle, número, CP, Alicante
+  direccion: "", // calle, número, CP y ciudad
   email: "libreriamayortesoro@gmail.com",
 };
 const IVA_LIBROS = 4; // libros y su envío
@@ -33,12 +35,16 @@ function pdfFactura(p, numero, fecha) {
     doc.on("data", (d) => partes.push(d));
     doc.on("end", () => resolve(Buffer.concat(partes)));
     doc.on("error", reject);
+    doc.registerFont("Normal", path.join(__dirname, "fonts", "DejaVuSans.ttf"));
+    doc.registerFont("Negrita", path.join(__dirname, "fonts", "DejaVuSans-Bold.ttf"));
     const AZUL = "#12346b", CLARO = "#eaf3fd", ORO = "#d6a843", GRIS = "#66748c", TEXTO = "#1c2638";
     const envio = p.envio || {};
-    const txt = (t, x, y, w, { f = "Helvetica", s = 10, c = TEXTO, a = "left" } = {}) =>
+    const txt = (t, x, y, w, { f = "Normal", s = 9.5, c = TEXTO, a = "left" } = {}) =>
       doc.font(f).fontSize(s).fillColor(c).text(String(t), x, y, { width: w, align: a });
 
-    doc.image(require("path").join(__dirname, "factura-logo.png"), 45, 32, { fit: [140, 115] });
+    try {
+      doc.image(path.join(__dirname, "factura-logo.png"), 45, 32, { fit: [140, 115] });
+    } catch (e) { console.error("Factura sin logo:", e.message); } // nunca bloquea la factura
     txt("Factura", 300, 45, 250, { f: "Times-Bold", s: 32, c: AZUL, a: "right" });
     txt("Factura simplificada " + numero + "\nFecha: " + fecha.toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" }) +
       "\nPedido: " + p.numero + (p.metodoPago ? "\nPago: " + (p.metodoPago === "bizum" ? "Bizum" : "Tarjeta") : ""), 300, 88, 250, { a: "right" });
@@ -48,14 +54,14 @@ function pdfFactura(p, numero, fecha) {
     txt([EMISOR.comercial, EMISOR.nombre, "NIF " + EMISOR.nif, EMISOR.direccion, EMISOR.email].filter(Boolean).join("\n"), 45, 196, 240);
     const finEmisor = doc.y;
     txt("Cliente", 310, 178, 240, { f: "Times-Bold", s: 13, c: AZUL });
-    txt([envio.nombre || p.clienteNombre, envio.direccion, [envio.cp, envio.ciudad].filter(Boolean).join(" "), envio.pais, p.clienteEmail].filter(Boolean).join("\n"), 310, 196, 240);
+    txt([envio.nombre || p.clienteNombre, envio.direccion, [envio.cp, envio.ciudad].filter(Boolean).join(" "), (ShippingRates.PAISES[envio.pais] || {}).nombre || envio.pais, p.clienteEmail].filter(Boolean).join("\n"), 310, 196, 240);
     let y = Math.max(finEmisor, doc.y) + 22;
 
-    const COLS = [[53, 250, "left"], [305, 40, "right"], [350, 65, "right"], [420, 45, "right"], [470, 72, "right"]];
+    const COLS = [[53, 290, "left"], [350, 40, "right"], [395, 70, "right"], [470, 72, "right"]];
     const fila = (v, yy, o = {}) => v.forEach((t, i) => txt(t, COLS[i][0], yy, COLS[i][1], { ...o, a: COLS[i][2] }));
     const cabecera = () => {
       doc.rect(45, y, 505, 22).fill(AZUL);
-      fila(["Concepto", "Cant.", "Precio", "IVA", "Importe"], y + 7, { f: "Helvetica-Bold", c: "#ffffff" });
+      fila(["Concepto", "Cant.", "Precio", "Importe"], y + 7, { f: "Negrita", c: "#ffffff" });
       y += 22;
     };
     const hueco = (alto) => {
@@ -65,15 +71,17 @@ function pdfFactura(p, numero, fecha) {
     cabecera();
 
     const lineas = (p.items || []).map((it) => ({ ...it, importe: it.precio * it.cantidad, iva: it.esExtra ? IVA_EXTRAS : IVA_LIBROS }));
+    const mixto = new Set(lineas.map((l) => l.iva)).size > 1;
     lineas.forEach((l, i) => {
-      const det = l.formato || "";
-      const h1 = doc.font("Helvetica").fontSize(10).heightOfString(String(l.titulo || ""), { width: 250 });
-      const h2 = det ? doc.fontSize(8.5).heightOfString(det, { width: 250 }) : 0;
+      // El tipo de cada línea solo se indica si la factura mezcla dos tipos.
+      const det = [l.formato, mixto ? "IVA " + l.iva + " %" : ""].filter(Boolean).join(" · ");
+      const h1 = doc.font("Normal").fontSize(9.5).heightOfString(String(l.titulo || ""), { width: 290 });
+      const h2 = det ? doc.fontSize(8.5).heightOfString(det, { width: 290 }) : 0;
       const alto = h1 + h2 + 14;
       if (hueco(alto)) cabecera();
       if (i % 2) doc.rect(45, y, 505, alto).fill(CLARO);
-      fila([l.titulo || "", l.cantidad, eur(l.precio), l.iva + " %", eur(l.importe)], y + 7);
-      if (det) txt(det, 53, y + 7 + h1, 250, { s: 8.5, c: GRIS });
+      fila([l.titulo || "", l.cantidad, eur(l.precio), eur(l.importe)], y + 7);
+      if (det) txt(det, 53, y + 7 + h1, 290, { s: 8.5, c: GRIS });
       y += alto;
       doc.rect(45, y, 505, 0.5).fill("#dbe4f1");
     });
@@ -101,15 +109,13 @@ function pdfFactura(p, numero, fecha) {
     txt("Total", 350, yt + 11, 90, { f: "Times-Bold", s: 16, c: "#ffffff" });
     txt(eur(p.total), 420, yt + 11, 122, { f: "Times-Bold", s: 16, c: "#ffffff", a: "right" });
 
-    const col = (a, b, c, yy, f) => [[a, 53, 45], [b, 100, 90], [c, 195, 70]].forEach(([t, x, w], i) => txt(t, x, yy, w, { f, a: i ? "right" : "left" }));
-    doc.rect(45, y - 4, 228, 20).fill(CLARO);
-    col("IVA", "Base imponible", "Cuota", y + 2, "Helvetica-Bold");
-    tipos.forEach((t, i) => {
-      const base = Math.round(porTipo[t] / (1 + t / 100));
-      col(t + " %", eur(base / 100), eur((porTipo[t] - base) / 100), y + 23 + i * 17);
-    });
+    // IVA: con un solo tipo basta indicarlo; con dos, la ley pide la base de cada uno.
+    const notaIva = tipos.length > 1
+      ? "IVA incluido\n" + tipos.map((t) => t + " % sobre una base de " + eur(Math.round(porTipo[t] / (1 + t / 100)) / 100)).join("\n")
+      : "IVA incluido (" + (tipos[0] || IVA_LIBROS) + " %)";
+    txt(notaIva, 45, y, 280, { s: 9, c: GRIS });
 
-    txt("Precios con IVA incluido. Gracias por tu compra.\nlibreriatumayortesoro.com", 45, 790, 505, { s: 9, c: GRIS, a: "center" });
+    txt("Gracias por tu compra.\nlibreriatumayortesoro.com", 45, 790, 505, { s: 9, c: GRIS, a: "center" });
     doc.end();
   });
 }
@@ -119,35 +125,76 @@ function crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_
   const remitente = () => '"Librería tu mayor tesoro" <' + GMAIL_USER.value().trim() + ">";
   const hola = (p) => "<p>Hola" + (p.clienteNombre ? ", " + escapeHtml(p.clienteNombre) : "") + ":</p>";
 
-  // Numeración correlativa por año. El número se guarda en el pedido, así
-  // que un reintento nunca gasta uno nuevo.
-  async function numerarFactura(ref) {
+  // Asigna el número de factura (correlativo por año) y, si se va a enviar,
+  // "reserva" el envío para que nunca salgan dos correos a la vez. Devuelve
+  // null si no toca hacer nada.
+  async function prepararFactura(ref, paraEnviar) {
     return db.runTransaction(async (tx) => {
       const p = (await tx.get(ref)).data();
-      if (p.facturaNumero) return p.facturaNumero;
-      const anio = new Date().getFullYear();
-      const cont = db.collection("contadores").doc("facturas-" + anio);
-      const n = (((await tx.get(cont)).data() || {}).ultimo || 0) + 1;
-      const numero = "F" + anio + "-" + String(n).padStart(4, "0");
-      tx.set(cont, { ultimo: n });
-      tx.update(ref, { facturaNumero: numero, facturaFecha: FieldValue.serverTimestamp() });
-      return numero;
+      if (!p) return null;
+      if (paraEnviar) {
+        if (!p.pagado || p.reembolsado || p.facturaEnviadaEn) return null;
+        if (p.facturaReclamadaEn && Date.now() - p.facturaReclamadaEn.toMillis() < 10 * 60 * 1000) return null;
+      }
+      const cambios = paraEnviar ? { facturaReclamadaEn: new Date() } : {};
+      let numero = p.facturaNumero;
+      let fecha = p.facturaFecha ? p.facturaFecha.toDate() : null;
+      if (!numero) {
+        if (!p.pagado) return null;
+        fecha = new Date();
+        const anio = fecha.toLocaleDateString("en-CA", { timeZone: "Europe/Madrid" }).slice(0, 4);
+        const cont = db.collection("contadores").doc("facturas-" + anio);
+        const n = (((await tx.get(cont)).data() || {}).ultimo || 0) + 1;
+        numero = "F" + anio + "-" + String(n).padStart(4, "0");
+        tx.set(cont, { ultimo: n });
+        Object.assign(cambios, { facturaNumero: numero, facturaFecha: fecha });
+      }
+      if (Object.keys(cambios).length) tx.update(ref, cambios);
+      return { pedido: p, numero, fecha: fecha || new Date() };
     });
   }
 
+  async function enviarFactura(ref) {
+    const datos = await prepararFactura(ref, true);
+    if (!datos) return;
+    const { pedido: p, numero, fecha } = datos;
+    try {
+      const pdf = await pdfFactura(p, numero, fecha);
+      await crearTransporterGmail().sendMail({
+        from: remitente(),
+        // Sin correo del cliente, la factura llega igualmente a la tienda.
+        to: p.clienteEmail || EMISOR.email,
+        bcc: p.clienteEmail ? EMISOR.email : undefined,
+        subject: "Factura " + numero + " de tu pedido " + p.numero,
+        html: hola(p) + "<p>Te adjuntamos la factura de tu pedido <strong>" + escapeHtml(p.numero) + "</strong>. Gracias por confiar en nosotros.</p>" + boton(SITE_URL + "/cuenta.html#pedidos", "Ver mi pedido"),
+        attachments: [{ filename: "Factura-" + numero + ".pdf", content: pdf }],
+      });
+    } catch (e) {
+      await ref.update({ facturaReclamadaEn: FieldValue.delete() }).catch(() => {});
+      throw e;
+    }
+    await ref.update({ facturaEnviadaEn: FieldValue.serverTimestamp() });
+  }
+
   const facturaAlPagar = onDocumentUpdated({ document: "pedidos/{pedidoId}", secrets }, async (event) => {
-    const antes = event.data.before.data();
-    const p = event.data.after.data();
-    if (!p.pagado || antes.pagado || p.facturaEnviadaEn || !p.clienteEmail) return;
-    const numero = await numerarFactura(event.data.after.ref);
-    const pdf = await pdfFactura(p, numero, new Date());
-    await crearTransporterGmail().sendMail({
-      from: remitente(), to: p.clienteEmail, bcc: EMISOR.email,
-      subject: "Factura " + numero + " de tu pedido " + p.numero,
-      html: hola(p) + "<p>Te adjuntamos la factura de tu pedido <strong>" + escapeHtml(p.numero) + "</strong>. Gracias por confiar en nosotros.</p>" + boton(SITE_URL + "/cuenta.html#pedidos", "Ver mi pedido"),
-      attachments: [{ filename: "Factura-" + numero + ".pdf", content: pdf }],
-    });
-    await event.data.after.ref.update({ facturaEnviadaEn: FieldValue.serverTimestamp() });
+    if (!event.data.after.data().pagado || event.data.before.data().pagado) return;
+    await enviarFactura(event.data.after.ref);
+  });
+
+  // Red de seguridad: si el envío falló (Gmail caído, error puntual...), se
+  // reintenta cada 30 minutos con los pedidos pagados en los últimos 7 días.
+  const reintentarFacturas = onSchedule({ schedule: "every 30 minutes", timeZone: "Europe/Madrid", secrets }, async () => {
+    const desde = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    for (const campo of ["pagoConfirmadoEn", "confirmadoPorAdminEn"]) { // tarjeta y Bizum
+      const snap = await db.collection("pedidos").where(campo, ">=", desde).get();
+      for (const d of snap.docs) {
+        const p = d.data();
+        if (!p.pagado || p.facturaEnviadaEn) continue;
+        try {
+          await enviarFactura(d.ref);
+        } catch (e) { console.error("reintentarFacturas", p.numero, e); }
+      }
+    }
   });
 
   // Un solo recordatorio, a los 5 días de la entrega, si no ha opinado.
@@ -183,12 +230,12 @@ function crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_
     const p = (await db.collection("pedidos").doc(id).get()).data();
     const admin = ["EPkK3ItKBRhA5bNeqs9PKbM0svB3", "RnQM0DI9orPiC66aB1ScrtyBYtA2"].includes(uid);
     if (!p || (p.uid !== uid && !admin)) throw new HttpsError("not-found", "Ese pedido no existe.");
-    if (!p.facturaNumero) throw new HttpsError("failed-precondition", "La factura todavía no está disponible.");
-    const fecha = p.facturaFecha ? p.facturaFecha.toDate() : new Date();
-    const pdf = await pdfFactura(p, p.facturaNumero, fecha);
-    return { nombre: "Factura-" + p.facturaNumero + ".pdf", pdf: pdf.toString("base64") };
+    const datos = await prepararFactura(db.collection("pedidos").doc(id), false);
+    if (!datos) throw new HttpsError("failed-precondition", "La factura estará disponible cuando se confirme el pago.");
+    const pdf = await pdfFactura(datos.pedido, datos.numero, datos.fecha);
+    return { nombre: "Factura-" + datos.numero + ".pdf", pdf: pdf.toString("base64") };
   });
-  return { facturaAlPagar, recordatorioResena, descargarFactura };
+  return { facturaAlPagar, reintentarFacturas, recordatorioResena, descargarFactura };
 }
 
 module.exports = { parrafoGoogle, crearExports, pdfFactura };

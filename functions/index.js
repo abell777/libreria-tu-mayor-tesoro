@@ -2259,6 +2259,11 @@ exports.crearPedido = onCall(OPCIONES_LLAMADA, async (request) => {
       edicionBase = resuelto.formato;
     }
 
+    // Cinturón de seguridad: nunca se acepta un libro sin precio válido.
+    if (!(Number.isFinite(precioFinal) && precioFinal > 0)) {
+      throw new HttpsError("failed-precondition", "«" + libro.title + "» no se puede comprar directamente. Consúltanos la disponibilidad.");
+    }
+
     const librosColeccion = LIBROS_POR_COLECCION[item.id] || 0;
     const esColeccion = librosColeccion > 0;
     numLibros += cantidad * (esColeccion ? librosColeccion : 1);

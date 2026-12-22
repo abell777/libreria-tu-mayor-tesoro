@@ -51,13 +51,10 @@
     var stockBadgeHTML = stock && stock.texto
       ? '<span class="stock-badge stock-badge--' + stock.estado + '">' + escapeHTML(stock.texto) + '</span>'
       : '';
+    var consultarHTML = '<a class="btn btn--outline btn--sm" href="consultar.html?id=' + encodeURIComponent(book.id) + '">Consultar</a>';
     var addBtnHTML = comingSoon
-      ? (book.avisame
-        ? '<a class="btn btn--outline btn--sm" href="mailto:libreriamayortesoro@gmail.com?subject=' + encodeURIComponent('Consulta sobre: ' + book.title) + '">Consultar</a>'
-        : '<button class="btn btn--outline btn--sm" disabled>Próximamente</button>')
-      : (agotado
-        ? '<button class="btn btn--outline btn--sm" disabled>Agotado</button>'
-        : '<button class="btn btn--primary btn--sm">Añadir</button>');
+      ? (book.avisame ? consultarHTML : '<button class="btn btn--outline btn--sm" disabled>Próximamente</button>')
+      : (agotado ? consultarHTML : '<button class="btn btn--primary btn--sm">Añadir</button>');
     var priceHTML = comingSoon
       ? (book.avisame
         ? '<span class="book-price book-price--soon">Consultar<small>Te indicamos dónde conseguirlo</small></span>'

@@ -38,8 +38,13 @@ The content is organized as follows:
 css/
   styles.css
 functions/
+  fonts/
+    DejaVuSans-Bold.ttf
+    DejaVuSans.ttf
+    LICENSE-DejaVu.txt
   .gitignore
   ew-pricing.js
+  factura-logo.png
   index.js
   package.json
   pedidos-extra.js
@@ -112,6 +117,7 @@ google-merchant.xml
 index.html
 nuestra-mision.html
 nuestro-compromiso.html
+organizador.html
 package.json
 personalizado.html
 por-donde-empezar-elena-g-white.html
@@ -140,10 +146,170 @@ trabaja-con-nosotros.html
 
 # Files
 
+## File: functions/fonts/LICENSE-DejaVu.txt
+````
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: DejaVu fonts
+Upstream-Author: Stepan Roh <src@users.sourceforge.net> (original author),
+                  see /usr/share/doc/fonts-dejavu-core/AUTHORS for full list
+Source: https://dejavu-fonts.github.io/
+
+Files: *
+Copyright: Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved. 
+ Bitstream Vera is a trademark of Bitstream, Inc.
+ DejaVu changes are in public domain.
+License: bitstream-vera
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of the fonts accompanying this license ("Fonts") and associated
+ documentation files (the "Font Software"), to reproduce and distribute the
+ Font Software, including without limitation the rights to use, copy, merge,
+ publish, distribute, and/or sell copies of the Font Software, and to permit
+ persons to whom the Font Software is furnished to do so, subject to the
+ following conditions:
+ .
+ The above copyright and trademark notices and this permission notice shall
+ be included in all copies of one or more of the Font Software typefaces.
+ .
+ The Font Software may be modified, altered, or added to, and in particular
+ the designs of glyphs or characters in the Fonts may be modified and
+ additional glyphs or characters may be added to the Fonts, only if the fonts
+ are renamed to names not containing either the words "Bitstream" or the word
+ "Vera".
+ .
+ This License becomes null and void to the extent applicable to Fonts or Font
+ Software that has been modified and is distributed under the "Bitstream
+ Vera" names.
+ .
+ The Font Software may be sold as part of a larger software package but no
+ copy of one or more of the Font Software typefaces may be sold by itself.
+ .
+ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+ OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT,
+ TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL BITSTREAM OR THE GNOME
+ FOUNDATION BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING
+ ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES,
+ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF
+ THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE
+ FONT SOFTWARE.
+ .
+ Except as contained in this notice, the names of Gnome, the Gnome
+ Foundation, and Bitstream Inc., shall not be used in advertising or
+ otherwise to promote the sale, use or other dealings in this Font Software
+ without prior written authorization from the Gnome Foundation or Bitstream
+ Inc., respectively. For further information, contact: fonts at gnome dot
+ org.
+
+Files: debian/*
+Copyright: (C) 2005-2006 Peter Cernak <pce@users.sourceforge.net> 
+           (C) 2006-2011 Davide Viti <zinosat@tiscali.it>
+           (C) 2011-2013 Christian Perrier <bubulle@debian.org>
+           (C) 2013 Fabian Greffrath <fabian+debian@greffrath.com>
+License: GPL-2+
+ This program is free software; you can redistribute it
+ and/or modify it under the terms of the GNU General Public
+ License as published by the Free Software Foundation; either
+ version 2 of the License, or (at your option) any later
+ version.
+ .
+ This program is distributed in the hope that it will be
+ useful, but WITHOUT ANY WARRANTY; without even the implied
+ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
+ PURPOSE.  See the GNU General Public License for more
+ details.
+ .
+ You should have received a copy of the GNU General Public
+ License along with this package; if not, write to the Free
+ Software Foundation, Inc., 51 Franklin St, Fifth Floor,
+ Boston, MA  02110-1301 USA
+ .
+ On Debian systems, the full text of the GNU General Public
+ License version 2 can be found in the file
+ /usr/share/common-licenses/GPL-2'.
+````
+
 ## File: functions/.gitignore
 ````
 node_modules/
 *.local
+````
+
+## File: organizador.html
+````html
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Mi organizador de productos</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:oklch(.31 .05 258);--gold:oklch(.64 .1 78);--soft:oklch(.86 .05 82);--parch:oklch(.97 .015 85);--ink:oklch(.29 .03 70);--mut:oklch(.5 .03 78);--line:oklch(.9 .01 84)}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 'Source Sans 3','Segoe UI',sans-serif;color:var(--ink);background:#fff}
+h1,h2{font-family:'Playfair Display',Georgia,serif;color:var(--navy);margin:0}
+header{background:var(--navy);color:var(--parch);border-bottom:3px solid var(--gold);padding:16px}header h1{color:var(--parch);font-size:1.6rem}
+.w{max-width:1100px;margin:auto}.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+button,select,input,textarea,.file{font:inherit;border:1px solid var(--line);border-radius:.4rem;padding:6px 10px;background:#fff;color:var(--ink)}button,.file{cursor:pointer;font-weight:600}
+#aviso{font-size:.9rem;color:var(--soft)}
+.filtros{position:sticky;top:0;z-index:2;background:var(--parch);border-bottom:1px solid var(--line);padding:8px 16px}.filtros .bar{margin:0}
+#resumen,#ajustes{padding:10px 16px}#resumen{display:flex;flex-wrap:wrap;gap:20px}#resumen b{display:block;font-size:1.35rem;color:var(--navy)}
+main{padding:0 16px 40px}h2{font-size:1.25rem;margin:26px 0 4px;border-bottom:2px solid var(--gold);padding-bottom:4px}
+.p{border-bottom:1px solid var(--line);padding:10px 0}
+.top{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center}.top img{width:44px;height:62px;object-fit:cover;background:var(--parch)}
+.t{font-weight:700}.s{font-size:.87rem;color:var(--mut)}
+.chk{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.chk label{border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:.87rem;cursor:pointer}.chk label:has(:checked){background:var(--navy);color:var(--parch);border-color:var(--navy)}
+.net{text-align:right;white-space:nowrap}.net b{display:block;font-size:1.15rem}.neg{color:#a32020}
+details summary{cursor:pointer;font-size:.9rem;color:var(--navy);margin:6px 0 0 56px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:8px 0 0 56px}.f label{font-size:.85rem;color:var(--mut)}.f input,.f textarea{width:100%;display:block}.f .g{grid-column:1/-1}
+.cuenta{grid-column:1/-1;background:var(--parch);border-radius:.4rem;padding:8px 12px}
+@media(max-width:560px){.top{grid-template-columns:44px 1fr}.net{grid-column:2;text-align:left}.f,details summary{margin-left:0}.filtros{position:static}}
+</style></head><body>
+<header><div class="w"><h1>Mi organizador de productos</h1>
+<div class="bar"><button id="guardar">Guardar copia</button><label class="file">Cargar copia<input id="cargar" type="file" accept=".json" hidden></label><button id="csv">Exportar a Excel (CSV)</button><button id="nuevo">Añadir producto</button></div>
+<p id="aviso"></p></div></header>
+<div class="w" id="resumen"></div>
+<div class="w" id="ajustes"><div class="bar"><label>Comisión de cobro <select id="com"><option value="1.5,0.25">Tarjeta europea: 1,5 % + 0,25 €</option><option value="2.5,0.25">Tarjeta de Reino Unido: 2,5 % + 0,25 €</option><option value="3.25,0.25">Tarjeta internacional: 3,25 % + 0,25 €</option><option value="0,0">Bizum manual: sin comisión</option></select></label><label><input type="checkbox" id="iva"> Restar el IVA de la venta (desmárcalo si estás en recargo de equivalencia)</label></div></div>
+<div class="filtros"><div class="w bar"><input id="q" type="search" placeholder="Buscar título o autor"><select id="cat"></select><select id="sub"></select><select id="est"><option value="">Cualquier estado</option><option value="!po">Sin portada</option><option value="!pd">Sin PDF listo</option><option value="!pr">Sin página de proveedor</option><option value="ok">Todo listo</option><option value="nota">Con nota</option><option value="!co">Sin precio de coste</option><option value="neg">Con pérdidas</option></select><select id="ord"><option value="t">Orden por título</option><option value="g">Más ganancia primero</option><option value="m">Menos ganancia primero</option></select><span id="n" class="s"></span></div></div>
+<main class="w" id="lista"></main>
+<script>
+const BASE=[{"id":"coleccion-tesoros-de-vida","t":"Colección Tesoros de Vida","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica","Vida de Cristo"],"formato":"Colección de 5 libros, tapa blanda A5","venta":79.99,"coste":null,"iva":4,"img":"img/coleccion-tesoros-de-vida.jpg"},{"id":"coleccion-las-bellas-historias-de-la-biblia","t":"Colección Las Bellas Historias de la Biblia","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Colección de 10 tomos, tapa blanda A5","venta":null,"coste":null,"iva":4,"img":"img/coleccion-las-bellas-historias-de-la-biblia.jpg"},{"id":"las-bellas-historias-de-la-biblia-1","t":"Las Bellas Historias de la Biblia, Tomo 1","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-1.jpg"},{"id":"las-bellas-historias-de-la-biblia-2","t":"Las Bellas Historias de la Biblia, Tomo 2","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-2.jpg"},{"id":"las-bellas-historias-de-la-biblia-3","t":"Las Bellas Historias de la Biblia, Tomo 3","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-3.jpg"},{"id":"las-bellas-historias-de-la-biblia-4","t":"Las Bellas Historias de la Biblia, Tomo 4","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-4.jpg"},{"id":"las-bellas-historias-de-la-biblia-5","t":"Las Bellas Historias de la Biblia, Tomo 5","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-5.jpg"},{"id":"las-bellas-historias-de-la-biblia-6","t":"Las Bellas Historias de la Biblia, Tomo 6","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-6.jpg"},{"id":"las-bellas-historias-de-la-biblia-7","t":"Las Bellas Historias de la Biblia, Tomo 7","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-7.jpg"},{"id":"las-bellas-historias-de-la-biblia-8","t":"Las Bellas Historias de la Biblia, Tomo 8","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-8.jpg"},{"id":"las-bellas-historias-de-la-biblia-9","t":"Las Bellas Historias de la Biblia, Tomo 9","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-9.jpg"},{"id":"las-bellas-historias-de-la-biblia-10","t":"Las Bellas Historias de la Biblia, Tomo 10","autor":"Arthur S. Maxwell","cat":"Infantil","subs":["Historia bíblica","Familia y hogar"],"formato":"Tapa blanda, A5","venta":null,"coste":null,"iva":4,"img":"img/las-bellas-historias-de-la-biblia-10.jpg"},{"id":"el-conflicto-de-los-siglos","t":"El Conflicto de los Siglos","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica","Profecía y últimos tiempos"],"formato":"Tapa dura","venta":20.04,"coste":null,"iva":4,"img":"img/el-conflicto-de-los-siglos.jpg"},{"id":"el-deseado-de-todas-las-gentes","t":"El Deseado de Todas las Gentes","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo","Historia bíblica"],"formato":"Tapa blanda, A5","venta":14.7,"coste":null,"iva":4,"img":"img/el-deseado-de-todas-las-gentes.jpg"},{"id":"historia-de-los-patriarcas-y-profetas","t":"Historia de los Patriarcas y Profetas","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica"],"formato":"Edición tapa dura","venta":26.7,"coste":null,"iva":4,"img":"img/historia-de-los-patriarcas-y-profetas.jpg"},{"id":"profetas-y-reyes","t":"Profetas y Reyes","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica"],"formato":"Edición tapa blanda","venta":12.33,"coste":null,"iva":4,"img":"img/profetas-y-reyes.jpg"},{"id":"la-fe-por-la-cual-vivo","t":"La Fe por la Cual Vivo","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-fe-por-la-cual-vivo.jpg"},{"id":"la-educacion","t":"La Educación","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":8.55,"coste":null,"iva":4,"img":"img/la-educacion.jpg"},{"id":"edificacion-del-caracter","t":"Edificación del Carácter","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/edificacion-del-caracter.jpg"},{"id":"hijos-e-hijas-de-dios","t":"Hijos e Hijas de Dios","autor":"Elena G. White","cat":"Elena G. de White","subs":["Familia y hogar"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/hijos-e-hijas-de-dios.jpg"},{"id":"exaltad-a-jesus","t":"Exaltad a Jesús","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/exaltad-a-jesus.jpg"},{"id":"en-los-lugares-celestiales","t":"En los Lugares Celestiales","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/en-los-lugares-celestiales.jpg"},{"id":"fe-y-obras","t":"Fe y Obras","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/fe-y-obras.jpg"},{"id":"el-otro-poder","t":"El Otro Poder","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-otro-poder.jpg"},{"id":"el-ministerio-pastoral","t":"El Ministerio Pastoral","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-ministerio-pastoral.jpg"},{"id":"el-ministerio-de-publicaciones","t":"El Ministerio de Publicaciones","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-ministerio-de-publicaciones.jpg"},{"id":"el-ministerio-de-la-bondad","t":"El Ministerio de la Bondad","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-ministerio-de-la-bondad-tipografica.jpg"},{"id":"el-ministerio-medico","t":"El Ministerio Médico","autor":"Elena G. White","cat":"Elena G. de White","subs":["Salud"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-ministerio-medico.jpg"},{"id":"el-hogar-cristiano","t":"El Hogar Cristiano","autor":"Elena G. White","cat":"Elena G. de White","subs":["Familia y hogar"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-hogar-cristiano.jpg"},{"id":"el-evangelismo","t":"El Evangelismo","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-evangelismo.jpg"},{"id":"el-conflicto-inminente","t":"El Conflicto Inminente","autor":"Elena G. White","cat":"Elena G. de White","subs":["Profecía y últimos tiempos"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-conflicto-inminente.jpg"},{"id":"el-colportor-evangelico","t":"El Colportor Evangélico","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-colportor-evangelico.jpg"},{"id":"dios-nos-cuida","t":"Dios Nos Cuida","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/dios-nos-cuida.jpg"},{"id":"de-la-ciudad-al-campo","t":"De la Ciudad al Campo","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/de-la-ciudad-al-campo.jpg"},{"id":"la-pasion-del-amor","t":"La Pasión del Amor","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":8.51,"coste":null,"iva":4,"img":"img/la-pasion-del-amor.jpg"},{"id":"cristo-nuestro-salvador","t":"Cristo Nuestro Salvador","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":7.43,"coste":null,"iva":4,"img":"img/cristo-nuestro-salvador.jpg"},{"id":"cristo-en-su-santuario","t":"Cristo en Su Santuario","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo","Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/cristo-en-su-santuario.jpg"},{"id":"consejos-sobre-la-mayordomia-cristiana","t":"Consejos sobre la Mayordomía Cristiana","autor":"Elena G. White","cat":"Elena G. de White","subs":["Mayordomía cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/consejos-sobre-la-mayordomia-cristiana.jpg"},{"id":"consejos-sobre-la-obra-de-escuela-sabatica","t":"Consejos sobre la Obra de Escuela Sabática","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/consejos-sobre-la-obra-de-escuela-sabatica.jpg"},{"id":"consejos-para-los-maestros","t":"Consejos para los Maestros","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.15,"coste":null,"iva":4,"img":"img/consejos-para-los-maestros.jpg"},{"id":"alza-tus-ojos","t":"Alza Tus Ojos","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/alza-tus-ojos.jpg"},{"id":"consejos-sobre-la-obra-de-la-escuela-sabatica","t":"Consejos sobre la Obra de la Escuela Sabática","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/consejos-sobre-la-obra-de-la-escuela-sabatica-clasica.jpg"},{"id":"consejos-sobre-mayordomia-cristiana","t":"Consejos sobre Mayordomía Cristiana","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/consejos-sobre-mayordomia-cristiana-clasica.jpg"},{"id":"consejos-para-la-iglesia","t":"Consejos para la Iglesia","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/consejos-para-la-iglesia.jpg"},{"id":"cada-dia-con-dios","t":"Cada Día con Dios","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/cada-dia-con-dios.jpg"},{"id":"creencias-de-los-adventistas-del-septimo-dia","t":"Creencias de los Adventistas del Séptimo Día","autor":"Iglesia Adventista del Séptimo Día","cat":"Doctrina","subs":[],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/creencias-de-los-adventistas-del-septimo-dia.jpg"},{"id":"cristo-justicia-nuestra","t":"Cristo, justicia nuestra","autor":"Arthur G. Daniells","cat":"Doctrina","subs":["Doctrina y fe","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.15,"coste":null,"iva":4,"img":"img/cristo-justicia-nuestra.jpg"},{"id":"cristo-y-su-justicia","t":"Cristo y Su justicia","autor":"E. J. Waggoner","cat":"Doctrina","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.36,"coste":null,"iva":4,"img":"img/cristo-y-su-justicia.jpg"},{"id":"el-progreso-del-peregrino","t":"El progreso del peregrino","autor":"Juan Bunyan","cat":"Doctrina","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.37,"coste":null,"iva":4,"img":"img/el-progreso-del-peregrino.jpg"},{"id":"el-tesoro-de-david","t":"El tesoro de David: Devocional sobre los Salmos","autor":"Charles Spurgeon","cat":"Doctrina","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":16.18,"coste":null,"iva":4,"img":"img/el-tesoro-de-david.jpg"},{"id":"el-libro-de-los-martires","t":"El libro de los mártires","autor":"Juan Fox","cat":"Doctrina","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.2,"coste":null,"iva":4,"img":"img/el-libro-de-los-martires.jpg"},{"id":"daniel-y-el-apocalipsis","t":"Daniel y el Apocalipsis","autor":"Urías Smith","cat":"Doctrina","subs":["Profecía y últimos tiempos","Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.82,"coste":null,"iva":4,"img":"img/daniel-y-el-apocalipsis.jpg"},{"id":"el-santuario-y-su-servicio","t":"El Santuario y su servicio","autor":"M. L. Andreasen","cat":"Doctrina","subs":["Doctrina y fe","Profecía y últimos tiempos"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-santuario-y-su-servicio.jpg"},{"id":"imitacion-de-cristo","t":"Imitación de Cristo","autor":"Tomás de Kempis","cat":"Doctrina","subs":["Vida cristiana","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.81,"coste":null,"iva":4,"img":"img/imitacion-de-cristo.jpg"},{"id":"en-morning-and-evening-readings","t":"Morning and Evening Readings","autor":"Charles Haddon Spurgeon","cat":"En inglés","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":14.4,"coste":null,"iva":4,"img":"img/en-morning-and-evening-readings.jpg"},{"id":"un-viaje-a-lo-sobrenatural","t":"Un Viaje a lo Sobrenatural","autor":"Roger J. Morneau","cat":"Doctrina","subs":["Doctrina y fe","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/un-viaje-a-lo-sobrenatural.jpg"},{"id":"el-buey-adventista","t":"El Buey Adventista","autor":"Bradley Booth","cat":"Doctrina","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-buey-adventista.jpg"},{"id":"un-soldado-sin-descanso","t":"Un Soldado sin Descanso","autor":"Walter C. Utt y Helen Godfrey Pyke","cat":"Doctrina","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/un-soldado-sin-descanso.jpg"},{"id":"a-fin-de-conocerle","t":"A Fin de Conocerle","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/a-fin-de-conocerle.jpg"},{"id":"review-and-herald","t":"Review and Herald","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa dura, 155 x 235 mm","venta":null,"coste":null,"iva":4,"img":"img/review-and-herald.jpg"},{"id":"la-verdad-acerca-de-los-angeles","t":"La Verdad Acerca de los Ángeles","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-verdad-acerca-de-los-angeles.jpg"},{"id":"la-historia-de-la-redencion","t":"La Historia de la Redención","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-historia-de-la-redencion-tipografica.jpg"},{"id":"la-iglesia-remanente","t":"La Iglesia Remanente","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-iglesia-remanente.jpg"},{"id":"la-maravillosa-gracia-de-dios","t":"La Maravillosa Gracia de Dios","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-maravillosa-gracia-de-dios.jpg"},{"id":"la-musica","t":"La Música","autor":"Elena G. White","cat":"Elena G. de White","subs":["Música"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-musica.jpg"},{"id":"la-segunda-venida-y-el-cielo","t":"La Segunda Venida y el Cielo","autor":"Elena G. White","cat":"Elena G. de White","subs":["Profecía y últimos tiempos"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-segunda-venida-y-el-cielo-tipografica.jpg"},{"id":"la-temperancia","t":"La Temperancia","autor":"Elena G. White","cat":"Elena G. de White","subs":["Salud"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-temperancia.jpg"},{"id":"la-unica-esperanza","t":"La Única Esperanza","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-unica-esperanza-tipografica.jpg"},{"id":"la-voz-su-educacion-y-uso-correcto","t":"La Voz, su Educación y Uso Correcto","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-voz-su-educacion-y-uso-correcto.jpg"},{"id":"los-hechos-de-los-apostoles","t":"Los Hechos de los Apóstoles","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica","Ministerio y evangelismo"],"formato":"Tapa dura, 155 x 235 mm","venta":16.9,"coste":null,"iva":4,"img":"img/los-hechos-de-los-apostoles.jpg"},{"id":"palabras-de-vida-del-gran-maestro","t":"Palabras de Vida del Gran Maestro","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":9,"coste":null,"iva":4,"img":"img/palabras-de-vida-del-gran-maestro.jpg"},{"id":"primeros-escritos","t":"Primeros Escritos","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":9.18,"coste":null,"iva":4,"img":"img/primeros-escritos.jpg"},{"id":"testimonios-para-la-iglesia-tomo-2","t":"Testimonios para la Iglesia, Tomo 2","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.2,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-3","t":"Testimonios para la Iglesia, Tomo 3","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.3,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-4","t":"Testimonios para la Iglesia, Tomo 4","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.11,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-6","t":"Testimonios para la Iglesia, Tomo 6","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.33,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-7","t":"Testimonios para la Iglesia, Tomo 7","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":8.98,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-8","t":"Testimonios para la Iglesia, Tomo 8","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":9.3,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-9","t":"Testimonios para la Iglesia, Tomo 9","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":8.69,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"eventos-de-los-ultimos-dias","t":"Eventos de los Últimos Días","autor":"Elena G. White","cat":"Elena G. de White","subs":["Profecía y últimos tiempos"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/eventos-de-los-ultimos-dias.jpg"},{"id":"testimonios-selectos-tomo-i","t":"Testimonios Selectos, Tomo I","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-selectos.jpg"},{"id":"testimonios-selectos-tomo-ii","t":"Testimonios Selectos, Tomo II","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-selectos.jpg"},{"id":"testimonios-selectos-tomo-iii","t":"Testimonios Selectos, Tomo III","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-selectos.jpg"},{"id":"testimonios-selectos-tomo-iv","t":"Testimonios Selectos, Tomo IV","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-selectos.jpg"},{"id":"testimonios-selectos-tomo-v","t":"Testimonios Selectos, Tomo V","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-selectos.jpg"},{"id":"testimonios-para-la-iglesia-tomo-1","t":"Testimonios para la Iglesia, Tomo 1","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.6,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-la-iglesia-tomo-5","t":"Testimonios para la Iglesia, Tomo 5","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.58,"coste":null,"iva":4,"img":"img/testimonios-para-la-iglesia.jpg"},{"id":"testimonios-para-los-ministros","t":"Testimonios para los Ministros","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-para-los-ministros.jpg"},{"id":"testimonios-conducta-sexual-adulterio-divorcio","t":"Testimonios acerca de Conducta Sexual, Adulterio y Divorcio","autor":"Elena G. White","cat":"Elena G. de White","subs":["Familia y hogar","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/testimonios-conducta-sexual-adulterio-divorcio.jpg"},{"id":"sermones-escogidos-1","t":"Sermones Escogidos 1","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/sermones-escogidos.jpg"},{"id":"sermones-escogidos-2","t":"Sermones Escogidos 2","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/sermones-escogidos.jpg"},{"id":"servicio-cristiano","t":"Servicio Cristiano","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/servicio-cristiano.jpg"},{"id":"ser-semejante-a-jesus","t":"Ser Semejante a Jesús","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/ser-semejante-a-jesus.jpg"},{"id":"un-llamado-a-ser-diferente","t":"Un Llamado a Ser Diferente","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/un-llamado-a-ser-diferente.jpg"},{"id":"liderazgo-cristiano","t":"Liderazgo Cristiano","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/liderazgo-cristiano.jpg"},{"id":"maranatha-el-senor-viene","t":"Maranatha, el Señor Viene","autor":"Elena G. White","cat":"Elena G. de White","subs":["Profecía y últimos tiempos","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/maranatha-el-senor-viene.jpg"},{"id":"mensajes-selectos-tomo-i","t":"Mensajes Selectos, Tomo I","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mensajes-selectos.jpg"},{"id":"mensajes-selectos-tomo-ii","t":"Mensajes Selectos, Tomo II","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mensajes-selectos.jpg"},{"id":"mensajes-selectos-tomo-iii","t":"Mensajes Selectos, Tomo III","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mensajes-selectos.jpg"},{"id":"discurso-maestro-de-jesucristo","t":"El Discurso Maestro de Jesucristo","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":7.34,"coste":null,"iva":4,"img":"img/discurso-maestro-de-jesucristo.jpg"},{"id":"el-camino-a-cristo","t":"El Camino a Cristo","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana","Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":6.15,"coste":null,"iva":4,"img":"img/el-camino-a-cristo.jpg"},{"id":"desde-el-corazon","t":"Desde el Corazón","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/desde-el-corazon.jpg"},{"id":"leyes-de-la-salud","t":"Leyes de la Salud","autor":"Elena G. White","cat":"Elena G. de White","subs":["Salud"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/leyes-de-la-salud.jpg"},{"id":"leyes-sobre-el-regimen-alimenticio","t":"Leyes sobre el Régimen Alimenticio","autor":"Elena G. White","cat":"Elena G. de White","subs":["Salud"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/leyes-sobre-el-regimen-alimenticio.jpg"},{"id":"conflicto-y-valor","t":"Conflicto y Valor","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/conflicto-y-valor-tipografica.jpg"},{"id":"conduccion-del-nino","t":"Conducción del Niño","autor":"Elena G. White","cat":"Elena G. de White","subs":["Familia y hogar","Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/conduccion-del-nino.jpg"},{"id":"coleccion-kress","t":"Colección Kress","autor":"Elena G. White","cat":"Elena G. de White","subs":["Salud","Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/coleccion-kress.jpg"},{"id":"cartas-a-jovenes-enamorados","t":"Cartas a Jóvenes Enamorados","autor":"Elena G. White","cat":"Elena G. de White","subs":["Familia y hogar","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/cartas-a-jovenes-enamorados.jpg"},{"id":"hijas-de-dios","t":"Hijas de Dios","autor":"Elena G. White","cat":"Elena G. de White","subs":["Familia y hogar","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/hijas-de-dios.jpg"},{"id":"en-el-desierto-de-la-tentacion","t":"En el Desierto de la Tentación","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/en-el-desierto-de-la-tentacion-tipografica.jpg"},{"id":"el-ministerio-de-curacion","t":"El Ministerio de Curación","autor":"Elena G. White","cat":"Elena G. de White","subs":["Salud","Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":8.46,"coste":null,"iva":4,"img":"img/el-ministerio-de-curacion.jpg"},{"id":"el-cristo-triunfante","t":"El Cristo Triunfante","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida de Cristo","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/el-cristo-triunfante.jpg"},{"id":"la-oracion","t":"La Oración","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana","Devocionales"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/la-oracion-tipografica.jpg"},{"id":"la-educacion-cristiana","t":"La Educación Cristiana","autor":"Elena G. White","cat":"Elena G. de White","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":9.18,"coste":null,"iva":4,"img":"img/la-educacion-cristiana.jpg"},{"id":"joyas-de-los-testimonios-1","t":"Joyas de los Testimonios 1","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/joyas-de-los-testimonios.jpg"},{"id":"joyas-de-los-testimonios-2","t":"Joyas de los Testimonios 2","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/joyas-de-los-testimonios.jpg"},{"id":"joyas-de-los-testimonios-3","t":"Joyas de los Testimonios 3","autor":"Elena G. White","cat":"Elena G. de White","subs":["Doctrina y fe","Profecía y últimos tiempos"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/joyas-de-los-testimonios.jpg"},{"id":"biblia-bilingue-rvr-nkjv-marron","t":"Biblia Bilingüe RVR/NKJV, Marrón","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura entelada, dos tonos","venta":42.49,"coste":null,"iva":4,"img":"img/biblia-bilingue-rvr-nkjv-marron.jpg"},{"id":"biblia-compacta-fucsia-floral-cierre","t":"Biblia Compacta Letra Grande, Fucsia Floral con Cremallera","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa blanda, cierre de cremallera","venta":31.49,"coste":null,"iva":4,"img":"img/biblia-compacta-fucsia-floral-cierre.jpg"},{"id":"biblia-apuntes-rosa-floreada","t":"Biblia de Apuntes Tapa Dura Entelada, Rosa Floreada","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura entelada, con banda elástica","venta":42.49,"coste":null,"iva":4,"img":"img/biblia-apuntes-rosa-floreada.jpg"},{"id":"biblia-apuntes-negro","t":"Biblia de Apuntes Tapa Dura, Negro","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con banda elástica","venta":41.54,"coste":null,"iva":4,"img":"img/biblia-apuntes-negro.jpg"},{"id":"biblia-apuntes-negro-oro","t":"Biblia de Apuntes Tapa Dura, Negro/Oro","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura","venta":38.7,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-apuntes-blanco-negro-floral","t":"Biblia de Apuntes Tapa Dura, Blanco/Negro Floral","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura","venta":37.74,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-apuntes-azul-oscuro-floral","t":"Biblia de Apuntes Tapa Dura, Azul Oscuro Floral","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura","venta":37.7,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-apuntes-azul-celeste-floral","t":"Biblia de Apuntes Tapa Dura, Azul Celeste Floral","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura","venta":37.7,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-apuntes-rosa-floral","t":"Biblia de Apuntes Tapa Dura, Rosa Floral","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura","venta":37.7,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-apuntes-vino-tinto","t":"Biblia de Apuntes Tapa Dura, Vino Tinto","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura","venta":37.7,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-rvr60-cafe","t":"Biblia RVR60 Letra Grande, Café","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, imitación piel","venta":18.74,"coste":null,"iva":4,"img":"img/biblia-rvr60-cafe.jpg"},{"id":"biblia-rvr60-verde-mariposas","t":"Biblia RVR60 Letra Grande, Verde Mariposas","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, imitación piel","venta":18.74,"coste":null,"iva":4,"img":"img/biblia-rvr60-verde-mariposas.jpg"},{"id":"biblia-rvr60-negro","t":"Biblia RVR60 Letra Grande, Negro","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, imitación piel","venta":19.7,"coste":null,"iva":4,"img":"img/biblia-rvr60-negro.jpg"},{"id":"biblia-rvr60-marron","t":"Biblia RVR60 Letra Grande, Marrón","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, imitación piel","venta":19.7,"coste":null,"iva":4,"img":"img/biblia-rvr60-marron.jpg"},{"id":"biblia-rvr60-beige","t":"Biblia RVR60 Letra Grande, Beige","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, imitación piel","venta":18.74,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-rvr60-amarillo-abejas-cierre","t":"Biblia RVR60 Letra Grande, Amarillo Abejas, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-amarillo-abejas-cierre.jpg"},{"id":"biblia-rvr60-verde-olivo-cierre","t":"Biblia RVR60 Letra Grande, Verde Olivo, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-verde-olivo-cierre.jpg"},{"id":"biblia-rvr60-marron-elegante-cierre","t":"Biblia RVR60 Letra Grande, Marrón Elegante, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-marron-elegante-cierre.jpg"},{"id":"biblia-rvr60-cafe-cierre","t":"Biblia RVR60 Letra Grande, Café, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-cafe-cierre.jpg"},{"id":"biblia-rvr60-beige-floral-cierre","t":"Biblia RVR60 Letra Grande, Beige Floral, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-beige-floral-cierre.jpg"},{"id":"biblia-rvr60-morado-flor-dorada-cierre","t":"Biblia RVR60 Letra Grande, Morado con Flor Dorada, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-morado-flor-dorada-cierre.jpg"},{"id":"biblia-rvr60-rosa-floral-cierre","t":"Biblia RVR60 Letra Grande, Rosa Floral, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/portada-proximamente.jpg"},{"id":"biblia-rvr60-negro-cierre","t":"Biblia RVR60 Letra Grande, Negro, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-negro-cierre.jpg"},{"id":"biblia-rvr60-aguila-cierre","t":"Biblia RVR60 Letra Grande, Águila, con Cierre","autor":"Sociedades Bíblicas Unidas","cat":"Biblias","subs":[],"formato":"Tapa dura, con cierre de cremallera","venta":23.49,"coste":null,"iva":4,"img":"img/biblia-rvr60-aguila-cierre.jpg"},{"id":"mensajes-para-los-jovenes","t":"Mensajes para los Jóvenes","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana","Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mensajes-para-los-jovenes.jpg"},{"id":"mente-caracter-y-personalidad-1","t":"Mente, Carácter y Personalidad 1","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana","Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mente-caracter-y-personalidad.jpg"},{"id":"mente-caracter-y-personalidad-2","t":"Mente, Carácter y Personalidad 2","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana","Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mente-caracter-y-personalidad.jpg"},{"id":"mi-vida-hoy","t":"Mi Vida Hoy","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/mi-vida-hoy.jpg"},{"id":"notas-biograficas-de-elena-g-de-white","t":"Notas biográficas de Elena G. de White","autor":"Elena G. White","cat":"Elena G. de White","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":8.85,"coste":null,"iva":4,"img":"img/notas-biograficas-de-elena-g-de-white.jpg"},{"id":"nuestra-elevada-vocacion","t":"Nuestra Elevada Vocación","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/nuestra-elevada-vocacion.jpg"},{"id":"obreros-evangelicos","t":"Obreros Evangélicos","autor":"Elena G. White","cat":"Elena G. de White","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":9.27,"coste":null,"iva":4,"img":"img/obreros-evangelicos.jpg"},{"id":"oscuridad-antes-del-amanecer","t":"Oscuridad antes del Amanecer","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/oscuridad-antes-del-amanecer.jpg"},{"id":"reavivamientos-modernos","t":"Reavivamientos Modernos","autor":"Elena G. White","cat":"Elena G. de White","subs":["Historia bíblica","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/reavivamientos-modernos.jpg"},{"id":"recibireis-poder","t":"Recibiréis Poder","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/recibireis-poder.jpg"},{"id":"reflejemos-a-jesus","t":"Reflejemos a Jesús","autor":"Elena G. White","cat":"Elena G. de White","subs":["Devocionales","Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":null,"coste":null,"iva":4,"img":"img/reflejemos-a-jesus.jpg"},{"id":"en-steps-to-christ","t":"Steps to Christ","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.14,"coste":null,"iva":4,"img":"img/en-steps-to-christ.jpg"},{"id":"en-the-desire-of-ages","t":"The Desire of Ages","autor":"Ellen G. White","cat":"En inglés","subs":["Vida de Cristo","Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":16.91,"coste":null,"iva":4,"img":"img/en-the-desire-of-ages.jpg"},{"id":"en-patriarchs-and-prophets","t":"Patriarchs and Prophets","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":16.31,"coste":null,"iva":4,"img":"img/en-patriarchs-and-prophets.jpg"},{"id":"en-prophets-and-kings","t":"Prophets and Kings","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":16.05,"coste":null,"iva":4,"img":"img/en-prophets-and-kings.jpg"},{"id":"en-the-acts-of-the-apostles","t":"The Acts of the Apostles","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica","Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":15.2,"coste":null,"iva":4,"img":"img/en-the-acts-of-the-apostles.jpg"},{"id":"en-christs-object-lessons","t":"Christ's Object Lessons","autor":"Ellen G. White","cat":"En inglés","subs":["Vida de Cristo","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.41,"coste":null,"iva":4,"img":"img/en-christs-object-lessons.jpg"},{"id":"en-thoughts-from-the-mount-of-blessing","t":"Thoughts from the Mount of Blessing","autor":"Ellen G. White","cat":"En inglés","subs":["Vida de Cristo","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.14,"coste":null,"iva":4,"img":"img/en-thoughts-from-the-mount-of-blessing.jpg"},{"id":"en-the-story-of-jesus","t":"The Story of Jesus","autor":"Ellen G. White","cat":"En inglés","subs":["Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.42,"coste":null,"iva":4,"img":"img/en-the-story-of-jesus.jpg"},{"id":"en-early-writings","t":"Early Writings","autor":"Ellen G. White","cat":"En inglés","subs":["Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.42,"coste":null,"iva":4,"img":"img/en-early-writings.jpg"},{"id":"en-life-sketches-of-ellen-g-white","t":"Life Sketches of Ellen G. White","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.91,"coste":null,"iva":4,"img":"img/en-life-sketches-of-ellen-g-white.jpg"},{"id":"en-christian-experience-and-teachings-of-ellen-g-white","t":"Christian Experience and Teachings of Ellen G. White","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.05,"coste":null,"iva":4,"img":"img/en-christian-experience-and-teachings-of-ellen-g-white.jpg"},{"id":"en-a-sketch-of-the-christian-experience-and-views","t":"A Sketch of the Christian Experience and Views of Ellen G. White","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.39,"coste":null,"iva":4,"img":"img/en-a-sketch-of-the-christian-experience-and-views.jpg"},{"id":"en-spiritual-gifts-vol-2","t":"Spiritual Gifts, Vol. 2","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.42,"coste":null,"iva":4,"img":"img/en-spiritual-gifts-vol-2.jpg"},{"id":"en-an-appeal-to-mothers","t":"An Appeal to Mothers","autor":"Ellen G. White","cat":"En inglés","subs":["Familia y hogar","Salud"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.38,"coste":null,"iva":4,"img":"img/en-an-appeal-to-mothers.jpg"},{"id":"en-an-appeal-to-the-youth","t":"An Appeal to the Youth","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.53,"coste":null,"iva":4,"img":"img/en-an-appeal-to-the-youth.jpg"},{"id":"en-christian-temperance-and-bible-hygiene","t":"Christian Temperance and Bible Hygiene","autor":"Ellen G. White","cat":"En inglés","subs":["Salud"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.22,"coste":null,"iva":4,"img":"img/en-christian-temperance-and-bible-hygiene.jpg"},{"id":"en-christian-education","t":"Christian Education","autor":"Ellen G. White","cat":"En inglés","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":11.95,"coste":null,"iva":4,"img":"img/en-christian-education.jpg"},{"id":"en-education","t":"Education","autor":"Ellen G. White","cat":"En inglés","subs":["Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.46,"coste":null,"iva":4,"img":"img/en-education.jpg"},{"id":"en-counsels-to-parents-teachers-and-students","t":"Counsels to Parents, Teachers, and Students","autor":"Ellen G. White","cat":"En inglés","subs":["Educación","Familia y hogar"],"formato":"Tapa blanda, 148 x 210 mm","venta":14.55,"coste":null,"iva":4,"img":"img/en-counsels-to-parents-teachers-and-students.jpg"},{"id":"en-messages-to-young-people","t":"Messages to Young People","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Educación"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.79,"coste":null,"iva":4,"img":"img/en-messages-to-young-people.jpg"},{"id":"en-manual-for-canvassers","t":"Manual for Canvassers","autor":"Ellen G. White","cat":"En inglés","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.51,"coste":null,"iva":4,"img":"img/en-manual-for-canvassers.jpg"},{"id":"en-the-colporteur-evangelist","t":"The Colporteur Evangelist","autor":"Ellen G. White","cat":"En inglés","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.72,"coste":null,"iva":4,"img":"img/en-the-colporteur-evangelist.jpg"},{"id":"en-historical-sketches-of-the-foreign-missions","t":"Historical Sketches of the Foreign Missions of the Seventh-day Adventists","autor":"Ellen G. White","cat":"En inglés","subs":["Ministerio y evangelismo"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.34,"coste":null,"iva":4,"img":"img/en-historical-sketches-of-the-foreign-missions.jpg"},{"id":"en-the-sanctified-life","t":"The Sanctified Life","autor":"Ellen G. White","cat":"En inglés","subs":["Vida cristiana","Doctrina y fe"],"formato":"Tapa blanda, 148 x 210 mm","venta":10.66,"coste":null,"iva":4,"img":"img/en-the-sanctified-life.jpg"},{"id":"en-sketches-from-the-life-of-paul","t":"Sketches from the Life of Paul","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica","Vida cristiana"],"formato":"Tapa blanda, 148 x 210 mm","venta":12.68,"coste":null,"iva":4,"img":"img/en-sketches-from-the-life-of-paul.jpg"},{"id":"en-the-spirit-of-prophecy-vol-1","t":"The Spirit of Prophecy, Vol. 1","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.35,"coste":null,"iva":4,"img":"img/en-the-spirit-of-prophecy-vol-1.jpg"},{"id":"en-the-spirit-of-prophecy-vol-2","t":"The Spirit of Prophecy, Vol. 2","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica","Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.22,"coste":null,"iva":4,"img":"img/en-the-spirit-of-prophecy-vol-2.jpg"},{"id":"en-the-spirit-of-prophecy-vol-3","t":"The Spirit of Prophecy, Vol. 3","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica","Vida de Cristo"],"formato":"Tapa blanda, 148 x 210 mm","venta":13.17,"coste":null,"iva":4,"img":"img/en-the-spirit-of-prophecy-vol-3.jpg"},{"id":"en-the-spirit-of-prophecy-vol-4","t":"The Spirit of Prophecy, Vol. 4","autor":"Ellen G. White","cat":"En inglés","subs":["Historia bíblica","Profecía y últimos tiempos"],"formato":"Tapa blanda, 148 x 210 mm","venta":14.13,"coste":null,"iva":4,"img":"img/en-the-spirit-of-prophecy-vol-4.jpg"},{"id":"extra-envoltorio","t":"Envoltorio de regalo","autor":"","cat":"Extras de regalo","subs":[],"formato":"","venta":3.5,"coste":null,"iva":21,"img":""},{"id":"extra-dedicatoria","t":"Tarjeta con dedicatoria","autor":"","cat":"Extras de regalo","subs":[],"formato":"","venta":0,"coste":null,"iva":21,"img":""},{"id":"extra-exlibris","t":"Exlibris personalizado","autor":"","cat":"Extras de regalo","subs":[],"formato":"","venta":2.9,"coste":null,"iva":21,"img":""},{"id":"extra-funda","t":"Funda de tela para el libro","autor":"","cat":"Extras de regalo","subs":[],"formato":"","venta":9.9,"coste":null,"iva":21,"img":""}];
+const KEY='lmt-organizador';let st={p:{},extra:[],com:'1.5,0.25',iva:true,copia:null,cambios:0},mem=true;
+try{const g=localStorage.getItem(KEY);if(g)Object.assign(st,JSON.parse(g))}catch(e){mem=false}
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const eur=n=>n==null?'—':n.toFixed(2).replace('.',',')+' €',num=v=>v===''||v==null||isNaN(+v)?null:+v;
+const todos=()=>BASE.concat(st.extra),d=id=>st.p[id]||{};
+function guardarLocal(){st.cambios++;try{localStorage.setItem(KEY,JSON.stringify(st));mem=true}catch(e){mem=false}aviso()}
+function aviso(){$('aviso').textContent=!mem?'Este navegador no está guardando. Descarga una copia antes de cerrar.':'Se guarda solo en este navegador. '+(st.copia?'Última copia: '+st.copia+'. ':'Aún no has guardado ninguna copia. ')+(st.cambios?'Cambios desde entonces: '+st.cambios+'.':'')}
+function calc(x){const e=d(x.id),v=num(e.venta)??x.venta,c=num(e.coste)??x.coste,o=num(e.otros)||0,[pc,fj]=st.com.split(',').map(Number);
+const com=v>0&&pc+fj>0?v*pc/100+fj:0,iva=st.iva&&v?v-v/(1+x.iva/100):0,bruto=c==null||v==null?null:v-c-o;
+return{v,c,o,com,iva,bruto,neto:bruto==null?null:bruto-com-iva}}
+const pr=e=>e.pr||!!e.url;
+const netoHTML=k=>'<span class="s">Te queda</span><b class="'+(k.neto<0?'neg':'')+'">'+eur(k.neto)+'</b><span class="s">Venta '+eur(k.v)+'</span>';
+const cuentaHTML=k=>'Venta '+eur(k.v)+' − coste '+eur(k.c)+(k.o?' − otros '+eur(k.o):'')+' = <b>ganarías '+eur(k.bruto)+'</b><br>Comisión de cobro −'+eur(k.com)+(st.iva?' · IVA −'+eur(k.iva):'')+' → <b>te queda '+eur(k.neto)+'</b>';
+function fila(x){const e=d(x.id),k=calc(x);
+const ch=(c,t,on)=>'<label><input type="checkbox" data-k="'+c+'" '+(on?'checked':'')+'> '+t+'</label>';
+const inp=(c,t,v,tipo='text',g='')=>'<label class="'+g+'">'+t+'<input data-k="'+c+'" type="'+tipo+'" '+(tipo==='number'?'step="0.01" min="0" ':'')+'value="'+esc(v)+'"></label>';
+return '<article class="p" data-id="'+esc(x.id)+'"><div class="top">'+(x.img?'<img loading="lazy" alt="" src="../'+esc(x.img)+'" onerror="this.style.visibility=\'hidden\'">':'<img alt="">')+'<div><div class="t">'+esc(x.t)+'</div><div class="s">'+esc([x.autor,x.formato].filter(Boolean).join(', '))+'</div><div class="chk">'+ch('po','Portada generada',e.po)+ch('pd','PDF listo y corregido',e.pd)+ch('pr','Proveedor apuntado',pr(e))+'</div></div><div class="net">'+netoHTML(k)+'</div></div><details><summary>Precios, proveedor y notas'+(e.nota?' (tiene nota)':'')+'</summary><div class="f">'
++inp('venta','Precio de venta (€)',e.venta??x.venta??'','number')+inp('coste','Lo que pago (€)',e.coste??x.coste??'','number')+inp('otros','Otros gastos (€)',e.otros??'','number')+inp('prov','Nombre del proveedor',e.prov??'')
++inp('url','Página exacta del proveedor',e.url??'','url','g')+(/^https?:\/\//i.test(e.url||'')?'<a class="g" target="_blank" rel="noopener" href="'+esc(e.url)+'">Abrir página del proveedor</a>':'')
++'<label class="g">Mi nota<textarea data-k="nota" rows="2">'+esc(e.nota)+'</textarea></label><div class="cuenta">'+cuentaHTML(k)+'</div></div></details></article>'}
+function filtrados(){const q=$('q').value.toLowerCase(),c=$('cat').value,s=$('sub').value,f=$('est').value,o=$('ord').value;
+return todos().filter(x=>{const e=d(x.id),k=calc(x);return(!q||(x.t+' '+x.autor).toLowerCase().includes(q))&&(!c||x.cat===c)&&(!s||x.subs.includes(s))&&(!f||(f==='!po'?!e.po:f==='!pd'?!e.pd:f==='!pr'?!pr(e):f==='ok'?e.po&&e.pd&&pr(e):f==='nota'?!!e.nota:f==='!co'?k.c==null:k.neto<0))})
+.sort((a,b)=>o==='t'?a.t.localeCompare(b.t,'es',{numeric:true}):(o==='g'?-1:1)*((calc(a).neto??(o==='g'?-1e9:1e9))-(calc(b).neto??(o==='g'?-1e9:1e9))))}
+function resumen(){const a=todos(),c=f=>a.filter(x=>f(d(x.id))).length;$('resumen').innerHTML=[['Portadas',c(e=>e.po)],['PDF listos',c(e=>e.pd)],['Con proveedor',c(pr)],['Todo listo',c(e=>e.po&&e.pd&&pr(e))]].map(([t,n])=>'<div><b>'+n+' de '+a.length+'</b>'+t+'</div>').join('')}
+function pintar(){const l=filtrados(),g={};l.forEach(x=>(g[x.cat]=g[x.cat]||[]).push(x));$('n').textContent=l.length+' productos';
+$('lista').innerHTML=Object.keys(g).sort().map(c=>'<h2>'+esc(c)+' ('+g[c].length+')</h2>'+g[c].map(fila).join('')).join('')||'<p>No hay productos con estos filtros. Cambia o quita alguno.</p>';resumen()}
+function opciones(){const op=(t,a,v)=>{const s=$(t==='cat'?'cat':'sub');s.innerHTML='<option value="">'+v+'</option>'+[...new Set(a)].filter(Boolean).sort().map(x=>'<option>'+esc(x)+'</option>').join('')};op('cat',todos().map(x=>x.cat),'Todas las categorías');op('sub',todos().flatMap(x=>x.subs),'Todos los temas')}
+$('lista').addEventListener('input',ev=>{const k=ev.target.dataset.k;if(!k)return;const art=ev.target.closest('.p'),id=art.dataset.id,x=todos().find(x=>x.id===id),e=st.p[id]=st.p[id]||{};
+e[k]=ev.target.type==='checkbox'?ev.target.checked:ev.target.value;if(k==='pr'&&!e.pr)e.url='';
+if(k==='pr'&&!e.pr)art.querySelector('[data-k=url]').value='';if(k==='url')art.querySelector('[data-k=pr]').checked=pr(e);
+guardarLocal();const c=calc(x);art.querySelector('.net').innerHTML=netoHTML(c);art.querySelector('.cuenta').innerHTML=cuentaHTML(c);resumen()});
+['q','cat','sub','est','ord'].forEach(i=>$(i).addEventListener('input',pintar));
+$('com').value=st.com;$('iva').checked=st.iva;$('com').onchange=e=>{st.com=e.target.value;guardarLocal();pintar()};$('iva').onchange=e=>{st.iva=e.target.checked;guardarLocal();pintar()};
+function bajar(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+const hoy=()=>new Date().toLocaleDateString('sv');
+$('guardar').onclick=()=>{st.copia=hoy();st.cambios=-1;guardarLocal();bajar('copia-organizador-'+hoy()+'.json',JSON.stringify(st),'application/json')};
+$('cargar').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.p||!Array.isArray(j.extra))throw 0;if(!confirm('Se sustituirán los datos actuales por los de la copia. ¿Continuar?'))return;Object.assign(st,j);st.cambios=-1;guardarLocal();location.reload()}catch(x){alert('Ese archivo no es una copia del organizador.')}e.target.value=''};
+$('csv').onclick=()=>{const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v)&&isNaN(v.replace(',','.')))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},n=v=>v==null?'':v.toFixed(2).replace('.',',');
+bajar('productos-'+hoy()+'.csv','\ufeff'+[['Producto','Categoría','Portada','PDF','Proveedor','Página','Venta','Coste','Otros','Ganarías','Comisión','IVA','Te queda','Nota']].concat(todos().map(x=>{const e=d(x.id),k=calc(x),si=v=>v?'Sí':'No';return[x.t,x.cat,si(e.po),si(e.pd),e.prov,e.url,n(k.v),n(k.c),n(k.o),n(k.bruto),n(k.com),n(k.iva),n(k.neto),e.nota]})).map(r=>r.map(q).join(';')).join('\r\n'),'text/csv')};
+$('nuevo').onclick=()=>{const t=prompt('Nombre del producto');if(!t||!t.trim())return;const iva=confirm('¿Es un libro (IVA 4 %)? Cancelar = otro producto (21 %).')?4:21;st.extra.push({id:'mio-'+Date.now(),t:t.trim(),autor:'',cat:'Añadidos por mí',subs:[],formato:'',venta:null,coste:null,iva,img:''});guardarLocal();opciones();pintar()};
+opciones();aviso();pintar();
+</script></body></html>
 ````
 
 ## File: site.webmanifest
@@ -6291,141 +6457,6 @@ Canonical: https://libreriatumayortesoro.com/security.txt
 }
 ````
 
-## File: functions/pedidos-extra.js
-````javascript
-// Recordatorio de reseña y factura en PDF por correo.
-const { onSchedule } = require("firebase-functions/v2/scheduler");
-const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
-
-// Pega aquí tu enlace de reseñas de Google (Perfil de Empresa → «Pedir reseñas»).
-// Mientras esté vacío, los correos no mencionan Google.
-const RESENA_GOOGLE_URL = "";
-// Datos del emisor. La dirección es opcional en la factura simplificada; nombre y NIF son obligatorios.
-const EMISOR = {
-  nombre: "Abel Martínez Barbu", comercial: "Librería tu mayor tesoro", nif: "21695846S",
-  direccion: "", // calle, número, CP, Alicante
-  email: "libreriamayortesoro@gmail.com",
-};
-const IVA_LIBROS = 4; // libros y su envío
-const IVA_EXTRAS = 21; // extras de regalo
-
-function parrafoGoogle() {
-  return RESENA_GOOGLE_URL
-    ? '<p>Si te apetece, tu opinión en Google también ayuda a que otras personas nos conozcan: <a href="' + RESENA_GOOGLE_URL + '">escribir reseña en Google</a>.</p>'
-    : "";
-}
-
-const boton = (url, texto) => '<p style="text-align:center;margin:26px 0"><a href="' + url + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">' + texto + "</a></p>";
-
-const eur = (n) => Number(n || 0).toFixed(2).replace(".", ",") + " €";
-
-function pdfFactura(p, numero, fecha) {
-  const PDFDocument = require("pdfkit");
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 50 });
-    const partes = [];
-    doc.on("data", (d) => partes.push(d));
-    doc.on("end", () => resolve(Buffer.concat(partes)));
-    doc.on("error", reject);
-    const envio = p.envio || {};
-    doc.font("Helvetica-Bold").fontSize(18).text(EMISOR.comercial);
-    doc.font("Helvetica").fontSize(10).text(EMISOR.nombre + " · NIF " + EMISOR.nif);
-    if (EMISOR.direccion) doc.text(EMISOR.direccion);
-    doc.text(EMISOR.email);
-    doc.moveDown().font("Helvetica-Bold").fontSize(13).text("Factura simplificada " + numero);
-    doc.font("Helvetica").fontSize(10).text("Fecha: " + fecha.toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" })).text("Pedido: " + p.numero);
-    doc.moveDown().text("Cliente: " + (envio.nombre || p.clienteNombre || ""));
-    doc.text([envio.direccion, envio.cp, envio.ciudad, envio.pais].filter(Boolean).join(", "));
-    doc.moveDown();
-    const lineas = (p.items || []).map((it) => ({ t: it.cantidad + " × " + it.titulo, importe: it.precio * it.cantidad, iva: it.esExtra ? IVA_EXTRAS : IVA_LIBROS }));
-    const descuento = (p.descuento || 0) + (p.descuentoCantidad || 0);
-    const bruto = lineas.reduce((a, l) => a + l.importe, 0);
-    const porTipo = {};
-    lineas.forEach((l) => {
-      doc.text(l.t + "  (IVA " + l.iva + " %)   " + eur(l.importe));
-      porTipo[l.iva] = (porTipo[l.iva] || 0) + l.importe - (bruto ? descuento * l.importe / bruto : 0);
-    });
-    if (descuento) doc.text("Descuento   -" + eur(descuento));
-    if (p.gastosEnvio) {
-      doc.text("Envío   " + eur(p.gastosEnvio));
-      porTipo[IVA_LIBROS] = (porTipo[IVA_LIBROS] || 0) + p.gastosEnvio;
-    }
-    doc.moveDown();
-    Object.keys(porTipo).forEach((tipo) => {
-      const base = porTipo[tipo] / (1 + tipo / 100);
-      doc.text("Base " + eur(base) + " · IVA " + tipo + " %: " + eur(porTipo[tipo] - base));
-    });
-    doc.moveDown().font("Helvetica-Bold").fontSize(13).text("Total (IVA incluido): " + eur(p.total));
-    doc.end();
-  });
-}
-
-function crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_URL, GMAIL_USER, GMAIL_APP_PASSWORD }) {
-  const secrets = [GMAIL_USER, GMAIL_APP_PASSWORD];
-  const remitente = () => '"Librería tu mayor tesoro" <' + GMAIL_USER.value().trim() + ">";
-  const hola = (p) => "<p>Hola" + (p.clienteNombre ? ", " + escapeHtml(p.clienteNombre) : "") + ":</p>";
-
-  // Numeración correlativa por año. El número se guarda en el pedido, así
-  // que un reintento nunca gasta uno nuevo.
-  async function numerarFactura(ref) {
-    return db.runTransaction(async (tx) => {
-      const p = (await tx.get(ref)).data();
-      if (p.facturaNumero) return p.facturaNumero;
-      const anio = new Date().getFullYear();
-      const cont = db.collection("contadores").doc("facturas-" + anio);
-      const n = (((await tx.get(cont)).data() || {}).ultimo || 0) + 1;
-      const numero = "F" + anio + "-" + String(n).padStart(4, "0");
-      tx.set(cont, { ultimo: n });
-      tx.update(ref, { facturaNumero: numero, facturaFecha: FieldValue.serverTimestamp() });
-      return numero;
-    });
-  }
-
-  const facturaAlPagar = onDocumentUpdated({ document: "pedidos/{pedidoId}", secrets }, async (event) => {
-    const antes = event.data.before.data();
-    const p = event.data.after.data();
-    if (!p.pagado || antes.pagado || p.facturaEnviadaEn || !p.clienteEmail) return;
-    const numero = await numerarFactura(event.data.after.ref);
-    const pdf = await pdfFactura(p, numero, new Date());
-    await crearTransporterGmail().sendMail({
-      from: remitente(), to: p.clienteEmail, bcc: EMISOR.email,
-      subject: "Factura " + numero + " de tu pedido " + p.numero,
-      html: hola(p) + "<p>Te adjuntamos la factura de tu pedido <strong>" + escapeHtml(p.numero) + "</strong>. Gracias por confiar en nosotros.</p>" + boton(SITE_URL + "/cuenta.html#pedidos", "Ver mi pedido"),
-      attachments: [{ filename: "Factura-" + numero + ".pdf", content: pdf }],
-    });
-    await event.data.after.ref.update({ facturaEnviadaEn: FieldValue.serverTimestamp() });
-  });
-
-  // Un solo recordatorio, a los 5 días de la entrega, si no ha opinado.
-  const recordatorioResena = onSchedule({ schedule: "every day 11:00", timeZone: "Europe/Madrid", secrets }, async () => {
-    const dia = 24 * 60 * 60 * 1000;
-    const snap = await db.collection("pedidos")
-      .where("avisoEntregadoEn", ">=", new Date(Date.now() - 20 * dia))
-      .where("avisoEntregadoEn", "<=", new Date(Date.now() - 5 * dia)).get();
-    const transporter = crearTransporterGmail();
-    for (const d of snap.docs) {
-      const p = d.data();
-      if (p.estado !== "entregado" || p.recordatorioResenaEn || !p.clienteEmail) continue;
-      const opinadas = await db.collection("resenas").where("uid", "==", p.uid).limit(1).get();
-      if (!opinadas.empty) continue;
-      try {
-        await transporter.sendMail({
-          from: remitente(), to: p.clienteEmail,
-          subject: "¿Qué tal tu pedido " + p.numero + "?",
-          html: hola(p) + "<p>Hace unos días recibiste tu pedido. Cuando tengas un momento, nos gustaría saber qué te ha parecido. Se tarda un minuto y ayuda mucho a otros lectores.</p>" +
-            boton(SITE_URL + "/cuenta.html#pedidos", "Dejar mi opinión en la web") + parrafoGoogle() +
-            "<p>Si hubo algún problema, responde a este correo y lo resolvemos.</p>",
-        });
-        await d.ref.update({ recordatorioResenaEn: FieldValue.serverTimestamp() });
-      } catch (e) { console.error("recordatorioResena", p.numero, e); }
-    }
-  });
-  return { facturaAlPagar, recordatorioResena };
-}
-
-module.exports = { parrafoGoogle, crearExports, pdfFactura };
-````
-
 ## File: functions/shipping-rates.js
 ````javascript
 // ==========================================================================
@@ -11691,800 +11722,6 @@ window.portadaMiniaturaHTML = function (it, esc) {
 };
 ````
 
-## File: js/pages/account.js
-````javascript
-// ==========================================================================
-// Panel de cuenta: pestañas login/registro, Google, y el panel completo
-// tras iniciar sesión (resumen, pedidos, datos, direcciones, seguridad).
-// ==========================================================================
-(function () {
-  // ---- Pestañas login / registro (sin sesión) -----------------------------
-  var tabs = document.querySelectorAll('[data-auth-tab]');
-  var panels = document.querySelectorAll('.auth-form[data-panel]');
-
-  tabs.forEach(function (tab) {
-    tab.addEventListener('click', function () {
-      tabs.forEach(function (t) { t.classList.remove('is-active'); });
-      tab.classList.add('is-active');
-      var target = tab.getAttribute('data-auth-tab');
-      panels.forEach(function (p) {
-        p.hidden = p.getAttribute('data-panel') !== target;
-      });
-    });
-  });
-
-  function traducirErrorFirebase(err) {
-    var code = err && err.code;
-    var mapa = {
-      'auth/email-already-in-use': 'Ese correo ya tiene una cuenta. Prueba a iniciar sesión.',
-      'auth/invalid-email': 'El correo electrónico no es válido.',
-      'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
-      'auth/wrong-password': 'Contraseña incorrecta.',
-      'auth/user-not-found': 'No existe ninguna cuenta con ese correo.',
-      'auth/invalid-credential': 'Correo o contraseña incorrectos.',
-      'auth/popup-closed-by-user': 'Se cerró la ventana antes de terminar. Inténtalo de nuevo.',
-      'auth/popup-blocked': 'Tu navegador ha bloqueado la ventana emergente. Permítela para esta web e inténtalo de nuevo.',
-      'auth/account-exists-with-different-credential': 'Ya existe una cuenta con ese correo que usa otra forma de acceso (contraseña, Google…). Entra con esa y no tendrás que hacer nada más.',
-      'auth/operation-not-allowed': 'Esta forma de acceso todavía no está activada. Usa otra o escríbenos.',
-      'auth/unauthorized-domain': 'Este dominio no está autorizado para iniciar sesión (Firebase → Authentication → Configuración → Dominios autorizados).',
-      'auth/invalid-action-code': 'Este enlace ya se usó o ha caducado. Pide uno nuevo.',
-      'auth/expired-action-code': 'Este enlace ha caducado. Pide uno nuevo.',
-      'auth/user-disabled': 'Esta cuenta está desactivada. Escríbenos y lo revisamos.',
-      'auth/requires-recent-login': 'Por seguridad, cierra sesión y vuelve a entrar antes de repetir esta acción.',
-      'auth/no-user': 'No hay ninguna sesión activa.',
-      'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos antes de volver a intentarlo.',
-      'auth/network-request-failed': 'No se ha podido conectar. Comprueba tu conexión a internet.'
-    };
-    // Los errores de las Cloud Functions (código de verificación, etc.) ya
-    // traen su mensaje en español.
-    if (code && String(code).indexOf('functions/') === 0 && err.message) return err.message;
-    return mapa[code] || 'Ha ocurrido un error. Inténtalo de nuevo.';
-  }
-
-  function mostrarError(el, err) {
-    if (!el) return;
-    el.textContent = traducirErrorFirebase(err);
-    el.hidden = false;
-  }
-
-  function mostrarExito(el, ms) {
-    if (!el) return;
-    el.hidden = false;
-    setTimeout(function () { el.hidden = true; }, ms || 2500);
-  }
-
-  var loginForm = document.getElementById('loginForm');
-  if (loginForm) {
-    loginForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var fd = new FormData(loginForm);
-      var errorEl = document.getElementById('loginError');
-      errorEl.hidden = true;
-      window.authLogin(fd.get('email'), fd.get('password')).catch(function (err) {
-        mostrarError(errorEl, err);
-      });
-    });
-  }
-
-  // ---- "¿Olvidaste tu contraseña?" ------------------------------------------
-  var forgotBtn = document.getElementById('forgotPasswordBtn');
-  if (forgotBtn && loginForm) {
-    forgotBtn.addEventListener('click', function () {
-      var email = (loginForm.elements.email.value || '').trim();
-      var errorEl = document.getElementById('loginError');
-      var successEl = document.getElementById('resetSuccess');
-      if (errorEl) errorEl.hidden = true;
-      if (!email) {
-        if (errorEl) {
-          errorEl.textContent = 'Escribe tu correo electrónico arriba y vuelve a pulsar el enlace.';
-          errorEl.hidden = false;
-        }
-        loginForm.elements.email.focus();
-        return;
-      }
-      forgotBtn.disabled = true;
-      window.authResetPassword(email).then(function () {
-        mostrarExito(successEl, 6000);
-      }).catch(function (err) {
-        // Por privacidad, Firebase a veces indica que el correo no existe;
-        // no distinguimos ese caso para no revelar qué correos están
-        // registrados en la tienda.
-        if (err && err.code === 'auth/user-not-found') {
-          mostrarExito(successEl, 6000);
-        } else {
-          mostrarError(errorEl, err);
-        }
-      }).then(function () {
-        forgotBtn.disabled = false;
-      });
-    });
-  }
-
-  var registerForm = document.getElementById('registerForm');
-  if (registerForm) {
-    registerForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var fd = new FormData(registerForm);
-      var errorEl = document.getElementById('registerError');
-      errorEl.hidden = true;
-      window.authRegister(fd.get('nombre'), fd.get('email'), fd.get('password')).catch(function (err) {
-        mostrarError(errorEl, err);
-      });
-    });
-  }
-
-  // ---- Otras formas de entrar: Google, Facebook, Apple, Microsoft y enlace por
-  // correo. Solo se muestran las activadas en js/core/config.js ("metodosAcceso").
-  // Ojo: antes esta variable se llamaba igual que el id="authProviders" del
-  // HTML (la caja que envuelve los botones); en algunos navegadores eso
-  // puede hacer que "window.authProviders" apunte al <div> en vez de a la
-  // configuración, dejando el formulario de enlace por correo sin
-  // comportamiento (se ve la caja pero vacía). Con nombres distintos no hay
-  // ambigüedad posible.
-  var proveedoresActivos = window.metodosAcceso || { google: true };
-  var providersBox = document.getElementById('authProviders');
-  var providerError = document.getElementById('providerError');
-  var emailLinkForm = document.getElementById('emailLinkForm');
-  var authTabsBox = document.querySelector('.auth-tabs');
-  var algunProveedor = false;
-
-  var panelPrevio = 'login';
-  function mostrarPaneles(mostrarFormEmailLink) {
-    if (mostrarFormEmailLink) {
-      panels.forEach(function (p) {
-        if (!p.hidden) panelPrevio = p.getAttribute('data-panel');
-        p.hidden = true;
-      });
-    } else {
-      panels.forEach(function (p) { p.hidden = p.getAttribute('data-panel') !== panelPrevio; });
-    }
-    if (authTabsBox) authTabsBox.hidden = mostrarFormEmailLink;
-    if (providersBox) providersBox.hidden = mostrarFormEmailLink || !algunProveedor;
-    if (emailLinkForm) emailLinkForm.hidden = !mostrarFormEmailLink;
-  }
-
-  document.querySelectorAll('[data-provider]').forEach(function (btn) {
-    var nombre = btn.getAttribute('data-provider');
-    if (!proveedoresActivos[nombre]) return;
-    btn.hidden = false;
-    algunProveedor = true;
-    btn.addEventListener('click', function () {
-      if (providerError) providerError.hidden = true;
-      if (nombre === 'emailLink') {
-        var escrito = loginForm ? loginForm.querySelector('input[name="email"]') : null;
-        var campo = emailLinkForm ? emailLinkForm.querySelector('input[name="email"]') : null;
-        if (campo && escrito && escrito.value && !campo.value) campo.value = escrito.value;
-        mostrarPaneles(true);
-        return;
-      }
-      btn.disabled = true;
-      window.authProviderLogin(nombre).catch(function (err) {
-        console.error('Error al iniciar sesión con ' + nombre, err);
-        if (err && err.code === 'auth/cancelled-popup-request') return;
-        mostrarError(providerError, err);
-      }).then(function () { btn.disabled = false; });
-    });
-  });
-  if (providersBox) providersBox.hidden = !algunProveedor;
-
-  if (emailLinkForm) {
-    emailLinkForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var email = emailLinkForm.querySelector('input[name="email"]').value.trim();
-      var errorEl = document.getElementById('emailLinkError');
-      var okEl = document.getElementById('emailLinkSuccess');
-      var boton = emailLinkForm.querySelector('button[type="submit"]');
-      errorEl.hidden = true;
-      okEl.hidden = true;
-      boton.disabled = true;
-      window.authSendEmailLink(email).then(function () {
-        okEl.textContent = 'Te hemos enviado un enlace a ' + email + '. Ábrelo desde este mismo dispositivo para entrar. Si no lo ves, mira en la carpeta de spam.';
-        okEl.hidden = false;
-      }).catch(function (err) {
-        console.error('Error al enviar el enlace', err);
-        mostrarError(errorEl, err);
-      }).then(function () { boton.disabled = false; });
-    });
-    var volver = document.getElementById('emailLinkBack');
-    if (volver) volver.addEventListener('click', function () { mostrarPaneles(false); });
-  }
-
-  // Con acceso por ventana emergente el resultado llega al momento; con la
-  // redirección o el enlace por correo, un posible error llega después de volver
-  // a esta página (ver auth.js).
-  if (window.authGoogleRedirectError) {
-    mostrarError(providerError || document.getElementById('loginError'), window.authGoogleRedirectError);
-    if (providerError) providersBox.hidden = false;
-    window.authGoogleRedirectError = null;
-  }
-  window.onGoogleRedirectError = function (err) {
-    mostrarError(providerError || document.getElementById('loginError'), err);
-    if (providersBox) providersBox.hidden = false;
-  };
-
-  var logoutBtn = document.getElementById('logoutBtn');
-  if (logoutBtn) {
-    logoutBtn.addEventListener('click', function () {
-      window.authLogout();
-    });
-  }
-
-  // ---- Navegación por pestañas del panel de cuenta -------------------------
-  var navBtns = document.querySelectorAll('[data-account-panel]');
-  var accountPanels = document.querySelectorAll('.account-panel[data-panel]');
-  navBtns.forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      navBtns.forEach(function (b) { b.classList.remove('is-active'); });
-      btn.classList.add('is-active');
-      var target = btn.getAttribute('data-account-panel');
-      accountPanels.forEach(function (p) {
-        p.hidden = p.getAttribute('data-panel') !== target;
-        if (p.getAttribute('data-panel') === target) p.classList.add('is-active');
-        else p.classList.remove('is-active');
-      });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-  });
-
-  function capitaliza(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
-
-  function pedidoCardHTML(pedido, docId) {
-    var fecha = pedido.createdAt && pedido.createdAt.toDate
-      ? pedido.createdAt.toDate().toLocaleDateString('es-ES')
-      : '';
-    var items = (pedido.items || []).map(function (it) {
-      // Si el libro sigue en el catálogo, el título lleva al libro (con la
-      // portada que se pidió). Las líneas de extras de regalo no enlazan.
-      var enCatalogo = it.id && String(it.id).indexOf('extra-') !== 0 &&
-        window.BooksCatalog && window.BooksCatalog.getById(it.id);
-      var titulo = enCatalogo
-        ? '<a href="producto.html?id=' + encodeURIComponent(it.id) +
-          (it.portada ? '&portada=' + encodeURIComponent(it.portada) : '') + '">' + escapeHTML(it.titulo) + '</a>'
-        : escapeHTML(it.titulo);
-      return '<li>' + it.cantidad + ' × ' + titulo + (window.portadaMiniaturaHTML ? window.portadaMiniaturaHTML(it, escapeHTML) : '') + '</li>';
-    }).join('');
-    var total = (pedido.total || 0).toFixed(2).replace('.', ',');
-
-    // "He recibido mi pedido": solo tiene sentido ofrecerlo mientras está
-    // en "enviado" y todavía no se ha confirmado. Una vez confirmado, se
-    // deja constancia en vez del botón (ver activarConfirmarRecibido, que
-    // sustituye este bloque por la invitación a valorar nada más pulsarlo).
-    var bloqueRecibido = '';
-    if ((pedido.estado === 'enviado' || pedido.estado === 'en_reparto') && !pedido.confirmadoCliente) {
-      bloqueRecibido = '<div class="order-confirm-receipt" data-confirm-receipt>' +
-        '<button type="button" class="btn btn--outline btn--sm" data-confirmar-recibido>He recibido mi pedido</button>' +
-        '</div>';
-    } else if (pedido.confirmadoCliente) {
-      bloqueRecibido = '<p class="order-date">✓ Marcaste este pedido como recibido</p>';
-    }
-
-    return (
-      '<article class="order-card" data-order-id="' + docId + '">' +
-        '<div class="order-card-head">' +
-          '<span class="order-number">Pedido #' + (pedido.numero || docId.slice(0, 6).toUpperCase()) + '</span>' +
-          '<span class="order-status order-status--' + (pedido.estado || 'pendiente') + '">' + capitaliza(pedido.estado || 'pendiente').replace('_', ' ') + '</span>' +
-        '</div>' +
-        '<p class="order-date">' + fecha + '</p>' +
-        '<ul class="order-items">' + items + '</ul>' +
-        '<p class="order-total">Total: ' + total + '&nbsp;€</p>' +
-        bloqueRecibido +
-      '</article>'
-    );
-  }
-
-  // ---- Confirmar recepción + invitación a valorar (dentro de la web) ----
-  // Se llama una vez por cada tarjeta insertada (lista completa y el
-  // resumen de "Tu último pedido"), pasándole el pedido ya conocido para no
-  // tener que volver a leerlo de Firestore.
-  function activarConfirmarRecibido(article, pedido, docId) {
-    var btn = article.querySelector('[data-confirmar-recibido]');
-    if (!btn) return;
-    btn.addEventListener('click', function () {
-      var user = window.fbAuth ? window.fbAuth.currentUser : null;
-      if (!user || !window.fbDb) return;
-      btn.disabled = true;
-      btn.textContent = 'Guardando…';
-
-      window.fbDb.collection('pedidos').doc(docId).update({
-        confirmadoCliente: true,
-        confirmadoClienteEn: firebase.firestore.FieldValue.serverTimestamp()
-      }).then(function () {
-        var libros = (pedido.items || []).filter(function (it) {
-          return it.id && String(it.id).indexOf('extra-') !== 0 &&
-            window.BooksCatalog && window.BooksCatalog.getById(it.id);
-        });
-        var enlaces = libros.map(function (it) {
-          return '<li><a href="producto.html?id=' + encodeURIComponent(it.id) + '#opiniones">Valorar «' + escapeHTML(it.titulo) + '»</a></li>';
-        }).join('');
-
-        var bloque = article.querySelector('[data-confirm-receipt]');
-        if (bloque) {
-          bloque.outerHTML = '<div class="order-review-invite">' +
-            '<p>¡Gracias por confirmarlo! Si tienes un momento, cuéntanos qué te han parecido estos libros:</p>' +
-            (enlaces ? '<ul>' + enlaces + '</ul>' : '') +
-          '</div>';
-        }
-      }).catch(function (err) {
-        console.error('No se pudo confirmar la recepción del pedido', err);
-        btn.disabled = false;
-        btn.textContent = 'He recibido mi pedido';
-      });
-    });
-  }
-
-  // ---- Carga de pedidos: alimenta "Mis pedidos", "Resumen" y las estadísticas ----
-  function cargarPedidos(uid) {
-    var list = document.getElementById('ordersList');
-    var empty = document.getElementById('ordersEmpty');
-    var lastPreview = document.getElementById('lastOrderPreview');
-    var lastEmpty = document.getElementById('lastOrderEmpty');
-    var statPedidos = document.getElementById('statPedidos');
-    var statTotal = document.getElementById('statTotal');
-    if (!list || !window.fbDb) return;
-
-    window.fbDb.collection('pedidos')
-      .where('uid', '==', uid)
-      .orderBy('createdAt', 'desc')
-      .get()
-      .then(function (snapshot) {
-        list.querySelectorAll('.order-card').forEach(function (n) { n.remove(); });
-        if (lastPreview) lastPreview.innerHTML = '';
-
-        if (snapshot.empty) {
-          if (empty) empty.hidden = false;
-          if (lastEmpty) lastEmpty.hidden = false;
-          if (statPedidos) statPedidos.textContent = '0';
-          if (statTotal) statTotal.textContent = '0,00\u00A0€';
-          return;
-        }
-        if (empty) empty.hidden = true;
-        if (lastEmpty) lastEmpty.hidden = true;
-
-        var totalGastado = 0;
-        var primero = true;
-        snapshot.forEach(function (doc) {
-          var pedido = doc.data();
-          totalGastado += pedido.total || 0;
-
-          list.insertAdjacentHTML('beforeend', pedidoCardHTML(pedido, doc.id));
-          activarConfirmarRecibido(list.lastElementChild, pedido, doc.id);
-
-          if (primero && lastPreview) {
-            lastPreview.insertAdjacentHTML('beforeend', pedidoCardHTML(pedido, doc.id));
-            activarConfirmarRecibido(lastPreview.lastElementChild, pedido, doc.id);
-            primero = false;
-          }
-        });
-
-        if (statPedidos) statPedidos.textContent = String(snapshot.size);
-        if (statTotal) statTotal.textContent = totalGastado.toFixed(2).replace('.', ',') + '\u00A0€';
-      })
-      .catch(function (err) {
-        console.error('Error al cargar los pedidos', err);
-      });
-  }
-
-  // ---- Datos personales -----------------------------------------------------
-  function cargarPerfil(user) {
-    var nombreInput = document.getElementById('datosNombre');
-    var emailInput = document.getElementById('datosEmail');
-    if (emailInput) emailInput.value = user.email || '';
-    if (nombreInput) nombreInput.value = user.displayName || '';
-
-    if (!window.fbDb) return;
-    window.fbDb.collection('usuarios').doc(user.uid).get().then(function (doc) {
-      var data = doc.exists ? doc.data() : {};
-      var telefonoInput = document.getElementById('datosTelefono');
-      if (telefonoInput) telefonoInput.value = data.telefono || '';
-      cargarDirecciones(data.direcciones || []);
-    }).catch(function (err) {
-      console.error('Error al cargar el perfil', err);
-      cargarDirecciones([]);
-    });
-  }
-
-  var datosForm = document.getElementById('datosForm');
-  if (datosForm) {
-    datosForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var user = window.fbAuth ? window.fbAuth.currentUser : null;
-      if (!user) return;
-      var fd = new FormData(datosForm);
-      var nombre = fd.get('nombre');
-      var telefono = fd.get('telefono');
-      var errorEl = document.getElementById('datosError');
-      var successEl = document.getElementById('datosSuccess');
-      errorEl.hidden = true;
-
-      Promise.all([
-        window.authUpdateProfileName(nombre),
-        window.fbDb ? window.fbDb.collection('usuarios').doc(user.uid).set({ nombre: nombre, telefono: telefono }, { merge: true }) : Promise.resolve()
-      ]).then(function () {
-        document.getElementById('accountName').textContent = nombre;
-        document.getElementById('accountNameHead').textContent = nombre;
-        setAvatarInitial(nombre);
-        mostrarExito(successEl);
-      }).catch(function (err) {
-        mostrarError(errorEl, err);
-      });
-    });
-  }
-
-  // ---- Direcciones ------------------------------------------------------------
-  var direccionesActuales = [];
-
-  function guardarDirecciones(uid, direcciones) {
-    return window.fbDb.collection('usuarios').doc(uid).set({ direcciones: direcciones }, { merge: true });
-  }
-
-  var NOMBRES_PAIS = { ES: 'España', PT: 'Portugal', FR: 'Francia', DE: 'Alemania', NL: 'Países Bajos', GB: 'Reino Unido' };
-  function addressCardHTML(dir) {
-    return (
-      '<article class="address-card' + (dir.predeterminada ? ' is-default' : '') + '" data-id="' + escapeHTML(dir.id) + '">' +
-        (dir.predeterminada ? '<span class="address-badge">Predeterminada</span>' : '') +
-        '<p class="address-label">' + escapeHTML(dir.etiqueta) + '</p>' +
-        '<p class="address-details">' + escapeHTML(dir.nombre) + '<br>' + escapeHTML(dir.direccion) + '<br>' + escapeHTML(dir.cp) + ' ' + escapeHTML(dir.ciudad) + '<br>' + escapeHTML(NOMBRES_PAIS[dir.pais] || NOMBRES_PAIS.ES) + '<br>' + escapeHTML(dir.telefono) + '</p>' +
-        '<div class="address-actions">' +
-          '<button type="button" data-edit-address>Editar</button>' +
-          (dir.predeterminada ? '' : '<button type="button" data-set-default>Predeterminada</button>') +
-          '<button type="button" class="address-delete" data-delete-address>Eliminar</button>' +
-        '</div>' +
-      '</article>'
-    );
-  }
-
-  function cargarDirecciones(direcciones) {
-    direccionesActuales = direcciones || [];
-    var list = document.getElementById('addressList');
-    var empty = document.getElementById('addressEmpty');
-    if (!list) return;
-    list.innerHTML = direccionesActuales.map(addressCardHTML).join('');
-    if (empty) empty.hidden = direccionesActuales.length > 0;
-
-    list.querySelectorAll('[data-edit-address]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var id = btn.closest('.address-card').dataset.id;
-        abrirFormularioDireccion(direccionesActuales.filter(function (d) { return d.id === id; })[0]);
-      });
-    });
-    list.querySelectorAll('[data-set-default]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var id = btn.closest('.address-card').dataset.id;
-        var user = window.fbAuth ? window.fbAuth.currentUser : null;
-        if (!user) return;
-        direccionesActuales.forEach(function (d) { d.predeterminada = d.id === id; });
-        guardarDirecciones(user.uid, direccionesActuales).then(function () { cargarDirecciones(direccionesActuales); });
-      });
-    });
-    list.querySelectorAll('[data-delete-address]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var id = btn.closest('.address-card').dataset.id;
-        var user = window.fbAuth ? window.fbAuth.currentUser : null;
-        if (!user || !confirm('¿Eliminar esta dirección guardada?')) return;
-        direccionesActuales = direccionesActuales.filter(function (d) { return d.id !== id; });
-        guardarDirecciones(user.uid, direccionesActuales).then(function () { cargarDirecciones(direccionesActuales); });
-      });
-    });
-  }
-
-  function generarId() {
-    return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  }
-
-  var addressForm = document.getElementById('addressForm');
-  var addAddressBtn = document.getElementById('addAddressBtn');
-  var cancelAddressBtn = document.getElementById('cancelAddressBtn');
-
-  function abrirFormularioDireccion(direccion) {
-    if (!addressForm) return;
-    addressForm.reset();
-    addressForm.hidden = false;
-    addressForm.elements.addressId.value = direccion ? direccion.id : '';
-    if (direccion) {
-      addressForm.elements.etiqueta.value = direccion.etiqueta || '';
-      addressForm.elements.nombre.value = direccion.nombre || '';
-      addressForm.elements.direccion.value = direccion.direccion || '';
-      addressForm.elements.ciudad.value = direccion.ciudad || '';
-      addressForm.elements.cp.value = direccion.cp || '';
-      if (addressForm.elements.pais) addressForm.elements.pais.value = NOMBRES_PAIS[direccion.pais] ? direccion.pais : 'ES';
-      addressForm.elements.telefono.value = direccion.telefono || '';
-      addressForm.elements.predeterminada.checked = !!direccion.predeterminada;
-    }
-    addressForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-
-  if (addAddressBtn) {
-    addAddressBtn.addEventListener('click', function () { abrirFormularioDireccion(null); });
-  }
-  if (cancelAddressBtn) {
-    cancelAddressBtn.addEventListener('click', function () {
-      addressForm.hidden = true;
-      addressForm.reset();
-    });
-  }
-  if (addressForm) {
-    addressForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var user = window.fbAuth ? window.fbAuth.currentUser : null;
-      if (!user || !window.fbDb) return;
-      var fd = new FormData(addressForm);
-      var id = fd.get('addressId') || generarId();
-      var esPredeterminada = fd.get('predeterminada') === 'on';
-      var nueva = {
-        id: id,
-        etiqueta: fd.get('etiqueta'),
-        nombre: fd.get('nombre'),
-        direccion: fd.get('direccion'),
-        ciudad: fd.get('ciudad'),
-        cp: fd.get('cp'),
-        pais: NOMBRES_PAIS[fd.get('pais')] ? fd.get('pais') : 'ES',
-        telefono: fd.get('telefono'),
-        predeterminada: esPredeterminada
-      };
-
-      var siguientes = direccionesActuales.filter(function (d) { return d.id !== id; });
-      if (esPredeterminada) siguientes.forEach(function (d) { d.predeterminada = false; });
-      if (siguientes.length === 0) nueva.predeterminada = true;
-      siguientes.push(nueva);
-
-      guardarDirecciones(user.uid, siguientes).then(function () {
-        cargarDirecciones(siguientes);
-        addressForm.hidden = true;
-        addressForm.reset();
-      }).catch(function (err) {
-        mostrarError(document.getElementById('addressError'), err);
-      });
-    });
-  }
-
-  // ---- Seguridad: cambiar contraseña y eliminar cuenta ----------------------
-  var passwordForm = document.getElementById('passwordForm');
-  if (passwordForm) {
-    passwordForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var fd = new FormData(passwordForm);
-      var errorEl = document.getElementById('passwordError');
-      var successEl = document.getElementById('passwordSuccess');
-      errorEl.hidden = true;
-      window.authChangePassword(fd.get('actual'), fd.get('nueva')).then(function () {
-        passwordForm.reset();
-        mostrarExito(successEl);
-      }).catch(function (err) {
-        mostrarError(errorEl, err);
-      });
-    });
-  }
-
-  var deleteAccountBtn = document.getElementById('deleteAccountBtn');
-  if (deleteAccountBtn) {
-    deleteAccountBtn.addEventListener('click', function () {
-      var user = window.fbAuth ? window.fbAuth.currentUser : null;
-      if (!user) return;
-      if (!confirm('Esta acción es permanente. ¿Seguro que quieres eliminar tu cuenta?')) return;
-
-      // Con contraseña: se pide para confirmar (déjala en blanco si entras
-      // siempre por enlace de correo). Con Google/Facebook/Apple/Microsoft se
-      // confirma en su propia ventana.
-      var password = null;
-      if (window.authHasPassword(user)) {
-        password = prompt('Confirma tu contraseña actual para continuar (déjala en blanco si entras siempre con un enlace por correo):');
-        if (password === null) return;
-      }
-
-      window.authDeleteAccount(password).then(function () {
-        window.location.href = 'index.html';
-      }).catch(function (err) {
-        alert(traducirErrorFirebase(err));
-      });
-    });
-  }
-
-  // ---- Lista de deseos --------------------------------------------------------
-  function fmtPrice(n) { return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-
-  function wishlistCardHTML(book) {
-    return (
-      '<article class="book-card" data-product-id="' + book.id + '">' +
-        '<a href="producto.html?id=' + book.id + '" class="book-cover book-cover--photo">' +
-          '<img src="' + toWebp(book.cover) + '" onerror="this.onerror=null;this.src=\'' + book.cover + '\'" alt="Portada de «' + escapeHTML(book.title) + '», de ' + escapeHTML(book.author) + '" loading="lazy" decoding="async">' +
-        '</a>' +
-        '<button type="button" class="book-fav is-active" data-fav-toggle data-id="' + book.id + '" aria-pressed="true" aria-label="Quitar de mi lista de deseos">' +
-          '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>' +
-        '</button>' +
-        '<div class="book-info">' +
-          '<span class="book-category">' + escapeHTML(book.categoryLabel) + '</span>' +
-          '<h3 class="book-title"><a href="producto.html?id=' + book.id + '">' + escapeHTML(book.title) + '</a></h3>' +
-          '<p class="book-author">' + escapeHTML(book.author) + '</p>' +
-          '<div class="book-footer">' +
-            '<span class="book-price">' + fmtPrice(book.price) + '&nbsp;€<small>' + escapeHTML(book.priceNote) + '</small></span>' +
-            '<button class="btn btn--primary btn--sm" data-add-to-cart data-id="' + book.id + '" data-title="' + escapeHTML(book.title) + '" data-author="' + escapeHTML(book.author) + '" data-price="' + book.price + '" data-format="' + escapeHTML(book.format) + '" data-cover="' + book.cover + '">Añadir</button>' +
-          '</div>' +
-        '</div>' +
-      '</article>'
-    );
-  }
-
-  function renderWishlist() {
-    var grid = document.getElementById('wishlistGrid');
-    var empty = document.getElementById('wishlistEmpty');
-    if (!grid || !window.Wishlist || !window.BooksCatalog) return;
-    var error = window.Wishlist.hasError && window.Wishlist.hasError();
-    if (error) {
-      grid.innerHTML = '';
-      if (empty) {
-        empty.hidden = false;
-        empty.textContent = 'No se ha podido cargar tu lista de deseos (error: ' + error + '). Revisa que las reglas de Firestore permitan LEER la colección "deseos" al propio usuario.';
-      }
-      return;
-    }
-    var books = window.Wishlist.getIds().map(function (id) { return window.BooksCatalog.getById(id); }).filter(Boolean);
-    grid.innerHTML = books.map(wishlistCardHTML).join('');
-    if (empty) {
-      empty.hidden = books.length > 0;
-      empty.textContent = 'Todavía no has guardado ningún libro. Pulsa el corazón de un libro para añadirlo aquí.';
-    }
-  }
-  document.addEventListener('wishlist:change', renderWishlist);
-  renderWishlist();
-
-  // ---- Verificación del correo con código -------------------------------------
-  var verifyForm = document.getElementById('verifyForm');
-  var verifyError = document.getElementById('verifyError');
-  var verifyInfo = document.getElementById('verifyInfo');
-  var verifyResend = document.getElementById('verifyResend');
-  var cuentaAtras = null;
-
-  function bloquearReenvio(segundos) {
-    if (!verifyResend) return;
-    clearInterval(cuentaAtras);
-    var resto = segundos;
-    verifyResend.disabled = true;
-    verifyResend.textContent = 'Reenviar código (' + resto + ' s)';
-    cuentaAtras = setInterval(function () {
-      resto--;
-      if (resto <= 0) {
-        clearInterval(cuentaAtras);
-        verifyResend.disabled = false;
-        verifyResend.textContent = 'Reenviar código';
-      } else {
-        verifyResend.textContent = 'Reenviar código (' + resto + ' s)';
-      }
-    }, 1000);
-  }
-
-  function enviarCodigo(user, avisar) {
-    if (verifyError) verifyError.hidden = true;
-    return window.authSendVerificationCode().then(function () {
-      bloquearReenvio(60);
-      if (verifyInfo) {
-        verifyInfo.textContent = 'Te hemos enviado un código nuevo a ' + user.email + '.';
-        verifyInfo.hidden = !avisar;
-      }
-    }).catch(function (err) {
-      console.error('No se pudo enviar el código', err);
-      mostrarError(verifyError, err);
-    });
-  }
-
-  function prepararVerificacion(user) {
-    var intro = document.getElementById('verifyIntro');
-    if (intro) {
-      intro.textContent = 'Hemos enviado un código de 6 dígitos a ' + user.email +
-        '. Escríbelo aquí para activar tu cuenta: así nos aseguramos de que el correo está bien escrito.';
-    }
-    // Un código automático por cuenta y sesión (al registrarse o al volver a
-    // entrar sin haber verificado). Después, con el botón "Reenviar".
-    var clave = 'verif_enviado_' + user.uid;
-    var yaEnviado = false;
-    try { yaEnviado = !!window.sessionStorage.getItem(clave); } catch (e) {}
-    if (!yaEnviado) {
-      try { window.sessionStorage.setItem(clave, '1'); } catch (e) {}
-      enviarCodigo(user, false);
-    }
-  }
-
-  if (verifyForm) {
-    verifyForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var codigo = verifyForm.querySelector('input[name="codigo"]').value.replace(/\D/g, '');
-      var boton = verifyForm.querySelector('button[type="submit"]');
-      if (verifyError) verifyError.hidden = true;
-      if (verifyInfo) verifyInfo.hidden = true;
-      if (codigo.length !== 6) {
-        mostrarError(verifyError, { code: 'functions/invalid-argument', message: 'El código tiene 6 dígitos.' });
-        return;
-      }
-      boton.disabled = true;
-      window.authVerifyCode(codigo).then(function () {
-        verifyForm.reset();
-        window.onAuthReady(window.fbAuth.currentUser);
-      }).catch(function (err) {
-        console.error('Código incorrecto', err);
-        mostrarError(verifyError, err);
-      }).then(function () { boton.disabled = false; });
-    });
-  }
-  if (verifyResend) {
-    verifyResend.addEventListener('click', function () {
-      var user = window.fbAuth ? window.fbAuth.currentUser : null;
-      if (user) enviarCodigo(user, true);
-    });
-  }
-  var verifyWrong = document.getElementById('verifyWrongEmail');
-  if (verifyWrong) {
-    verifyWrong.addEventListener('click', function () {
-      var user = window.fbAuth ? window.fbAuth.currentUser : null;
-      if (!user) return;
-      if (!confirm('Vamos a borrar esta cuenta sin verificar para que puedas crearla de nuevo con el correo correcto. ¿Continuar?')) return;
-      user.delete().then(function () {
-        window.location.reload();
-      }).catch(function () {
-        // Si Firebase pide un acceso reciente, basta con salir y volver a registrarse.
-        window.authLogout().then(function () { window.location.reload(); });
-      });
-    });
-  }
-  var verifyLogout = document.getElementById('verifyLogout');
-  if (verifyLogout) verifyLogout.addEventListener('click', function () { window.authLogout(); });
-
-  // ---- Estado general del panel ----------------------------------------------
-  function setAvatarInitial(nombre) {
-    var avatar = document.getElementById('accountAvatar');
-    if (avatar) avatar.textContent = (nombre || '?').trim().charAt(0).toUpperCase();
-  }
-
-  window.onAuthReady = function (user) {
-    var loggedOut = document.getElementById('authLoggedOut');
-    var loggedIn = document.getElementById('authLoggedIn');
-    var pageContainer = document.querySelector('.account-page');
-    var verifyBox = document.getElementById('authVerify');
-    if (!loggedOut || !loggedIn) return;
-
-    // Cuenta con correo y contraseña sin verificar: primero el código.
-    if (user && window.authNeedsEmailVerification && window.authNeedsEmailVerification(user)) {
-      loggedOut.hidden = true;
-      loggedIn.hidden = true;
-      if (verifyBox) verifyBox.hidden = false;
-      if (pageContainer) pageContainer.classList.remove('account-page--dashboard');
-      prepararVerificacion(user);
-      return;
-    }
-    if (verifyBox) verifyBox.hidden = true;
-
-    if (user) {
-      loggedOut.hidden = true;
-      loggedIn.hidden = false;
-      if (pageContainer) pageContainer.classList.add('account-page--dashboard');
-
-      var nombre = user.displayName || 'cliente';
-      document.getElementById('accountName').textContent = nombre;
-      document.getElementById('accountNameHead').textContent = nombre;
-      document.getElementById('accountEmail').textContent = user.email || '';
-      setAvatarInitial(nombre);
-
-      var statDesde = document.getElementById('statDesde');
-      if (statDesde && user.metadata && user.metadata.creationTime) {
-        var fechaAlta = new Date(user.metadata.creationTime);
-        statDesde.textContent = fechaAlta.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-      }
-
-      var sinPassword = !window.authHasPassword(user);
-      var passwordBlock = document.getElementById('passwordBlock');
-      var googleNotice = document.getElementById('googleAccountNotice');
-      if (passwordBlock) passwordBlock.hidden = sinPassword;
-      if (googleNotice) googleNotice.hidden = !sinPassword;
-
-      cargarPerfil(user);
-      cargarPedidos(user.uid);
-    } else {
-      loggedOut.hidden = false;
-      loggedIn.hidden = true;
-      if (pageContainer) pageContainer.classList.remove('account-page--dashboard');
-    }
-  };
-})();
-````
-
 ## File: js/pages/seguimiento.js
 ````javascript
 // ==========================================================================
@@ -13402,8 +12639,8 @@ console.log('✔ Web comprobada: ' + htmls.length + ' páginas, sin enlaces roto
   "fecha": "2026-09-20"
  },
  "https://libreriatumayortesoro.com/categoria.html": {
-  "hash": "0a7c599ee672",
-  "fecha": "2026-09-20"
+  "hash": "76cb91300461",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/categoria.html?cat=biblias": {
   "hash": "8adda26e7b8d",
@@ -13566,100 +12803,100 @@ console.log('✔ Web comprobada: ' + htmls.length + ' páginas, sin enlaces roto
   "fecha": "2026-09-20"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-bilingue-rvr-nkjv-marron": {
-  "hash": "9436e4a5c86f",
-  "fecha": "2026-11-22"
+  "hash": "edd4741837ce",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-compacta-fucsia-floral-cierre": {
-  "hash": "c957df90ce9e",
-  "fecha": "2026-11-22"
+  "hash": "7b66e159aae9",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-rosa-floreada": {
-  "hash": "496c97889510",
-  "fecha": "2026-11-22"
+  "hash": "cc35b6c7fba9",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-negro": {
-  "hash": "8405e7817d83",
-  "fecha": "2026-11-22"
+  "hash": "e21c2e06018f",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-negro-oro": {
-  "hash": "45fdd4ea6ae9",
-  "fecha": "2026-11-22"
+  "hash": "3530f1b9c3db",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-blanco-negro-floral": {
-  "hash": "3e78d25ae54e",
-  "fecha": "2026-11-22"
+  "hash": "dbfbbc4d5ff3",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-azul-oscuro-floral": {
-  "hash": "287bb401c5b7",
-  "fecha": "2026-11-22"
+  "hash": "4043dfb923c4",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-azul-celeste-floral": {
-  "hash": "98c152338709",
-  "fecha": "2026-11-22"
+  "hash": "5c6bce0ab17c",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-rosa-floral": {
-  "hash": "965764c51fdd",
-  "fecha": "2026-11-22"
+  "hash": "57c066efc5d4",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-vino-tinto": {
-  "hash": "cd074b992a6c",
-  "fecha": "2026-11-22"
+  "hash": "7a2b42f9bbc2",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-cafe": {
-  "hash": "9c73f8357bd8",
-  "fecha": "2026-11-22"
+  "hash": "87ffe2a51baa",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-verde-mariposas": {
-  "hash": "a1a66547630b",
-  "fecha": "2026-11-22"
+  "hash": "86b345b18440",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-negro": {
-  "hash": "6f6efb312f8c",
-  "fecha": "2026-11-22"
+  "hash": "56e68624f96e",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-marron": {
-  "hash": "ce951e05f8c0",
-  "fecha": "2026-11-22"
+  "hash": "8c6c1af6b2bc",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-beige": {
-  "hash": "1cfa33617e5c",
-  "fecha": "2026-11-22"
+  "hash": "e017eaea3e7b",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-amarillo-abejas-cierre": {
-  "hash": "76b6c8ee2f4a",
-  "fecha": "2026-11-22"
+  "hash": "18b227a6d95f",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-verde-olivo-cierre": {
-  "hash": "f135ec1fb7c8",
-  "fecha": "2026-11-22"
+  "hash": "c27fa9ef10bf",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-marron-elegante-cierre": {
-  "hash": "b14c7bce7ad0",
-  "fecha": "2026-11-22"
+  "hash": "72e461e4d45e",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-cafe-cierre": {
-  "hash": "e0c3beeb544e",
-  "fecha": "2026-11-22"
+  "hash": "5dd899ce4233",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-beige-floral-cierre": {
-  "hash": "6d48ddc52817",
-  "fecha": "2026-11-22"
+  "hash": "8d60e68f1247",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-morado-flor-dorada-cierre": {
-  "hash": "0035ca18ddf4",
-  "fecha": "2026-11-22"
+  "hash": "e7939c4622f5",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-rosa-floral-cierre": {
-  "hash": "d7186ee1e478",
-  "fecha": "2026-11-22"
+  "hash": "1d59ca4be2f1",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-negro-cierre": {
-  "hash": "315c7c4786ef",
-  "fecha": "2026-11-22"
+  "hash": "f9b6a71d7b70",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-aguila-cierre": {
-  "hash": "07d44e74d0ac",
-  "fecha": "2026-11-22"
+  "hash": "330596c8b6fe",
+  "fecha": "2026-12-22"
  },
  "https://libreriatumayortesoro.com/producto.html?id=notas-biograficas-de-elena-g-de-white": {
   "hash": "308d27bd95ac",
@@ -15452,6 +14689,251 @@ service firebase.storage {
 }
 ````
 
+## File: functions/pedidos-extra.js
+````javascript
+// Recordatorio de reseña y factura en PDF por correo.
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
+const path = require("path");
+const ShippingRates = require("./shipping-rates");
+
+// Pega aquí tu enlace de reseñas de Google (Perfil de Empresa → «Pedir reseñas»).
+// Mientras esté vacío, los correos no mencionan Google.
+const RESENA_GOOGLE_URL = "";
+// Datos del emisor. Rellena la dirección: saldrá en la factura.
+const EMISOR = {
+  nombre: "Abel Martínez Barbu", comercial: "Librería tu mayor tesoro", nif: "21695846S",
+  direccion: "", // calle, número, CP y ciudad
+  email: "libreriamayortesoro@gmail.com",
+};
+const IVA_LIBROS = 4; // libros y su envío
+const IVA_EXTRAS = 21; // extras de regalo
+
+function parrafoGoogle() {
+  return RESENA_GOOGLE_URL
+    ? '<p>Si te apetece, tu opinión en Google también ayuda a que otras personas nos conozcan: <a href="' + RESENA_GOOGLE_URL + '">escribir reseña en Google</a>.</p>'
+    : "";
+}
+
+const boton = (url, texto) => '<p style="text-align:center;margin:26px 0"><a href="' + url + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">' + texto + "</a></p>";
+
+const eur = (n) => Number(n || 0).toFixed(2).replace(".", ",") + " €";
+
+function pdfFactura(p, numero, fecha) {
+  const PDFDocument = require("pdfkit");
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: "A4", margin: 0 });
+    const partes = [];
+    doc.on("data", (d) => partes.push(d));
+    doc.on("end", () => resolve(Buffer.concat(partes)));
+    doc.on("error", reject);
+    doc.registerFont("Normal", path.join(__dirname, "fonts", "DejaVuSans.ttf"));
+    doc.registerFont("Negrita", path.join(__dirname, "fonts", "DejaVuSans-Bold.ttf"));
+    const AZUL = "#12346b", CLARO = "#eaf3fd", ORO = "#d6a843", GRIS = "#66748c", TEXTO = "#1c2638";
+    const envio = p.envio || {};
+    const txt = (t, x, y, w, { f = "Normal", s = 9.5, c = TEXTO, a = "left" } = {}) =>
+      doc.font(f).fontSize(s).fillColor(c).text(String(t), x, y, { width: w, align: a });
+
+    try {
+      doc.image(path.join(__dirname, "factura-logo.png"), 45, 32, { fit: [140, 115] });
+    } catch (e) { console.error("Factura sin logo:", e.message); } // nunca bloquea la factura
+    txt("Factura", 300, 45, 250, { f: "Times-Bold", s: 32, c: AZUL, a: "right" });
+    txt("Factura simplificada " + numero + "\nFecha: " + fecha.toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" }) +
+      "\nPedido: " + p.numero + (p.metodoPago ? "\nPago: " + (p.metodoPago === "bizum" ? "Bizum" : "Tarjeta") : ""), 300, 88, 250, { a: "right" });
+    doc.rect(45, 160, 505, 2.5).fill(ORO);
+
+    txt("Emisor", 45, 178, 240, { f: "Times-Bold", s: 13, c: AZUL });
+    txt([EMISOR.comercial, EMISOR.nombre, "NIF " + EMISOR.nif, EMISOR.direccion, EMISOR.email].filter(Boolean).join("\n"), 45, 196, 240);
+    const finEmisor = doc.y;
+    txt("Cliente", 310, 178, 240, { f: "Times-Bold", s: 13, c: AZUL });
+    txt([envio.nombre || p.clienteNombre, envio.direccion, [envio.cp, envio.ciudad].filter(Boolean).join(" "), (ShippingRates.PAISES[envio.pais] || {}).nombre || envio.pais, p.clienteEmail].filter(Boolean).join("\n"), 310, 196, 240);
+    let y = Math.max(finEmisor, doc.y) + 22;
+
+    const COLS = [[53, 290, "left"], [350, 40, "right"], [395, 70, "right"], [470, 72, "right"]];
+    const fila = (v, yy, o = {}) => v.forEach((t, i) => txt(t, COLS[i][0], yy, COLS[i][1], { ...o, a: COLS[i][2] }));
+    const cabecera = () => {
+      doc.rect(45, y, 505, 22).fill(AZUL);
+      fila(["Concepto", "Cant.", "Precio", "Importe"], y + 7, { f: "Negrita", c: "#ffffff" });
+      y += 22;
+    };
+    const hueco = (alto) => {
+      if (y + alto <= 770) return false;
+      doc.addPage(); y = 45; return true;
+    };
+    cabecera();
+
+    const lineas = (p.items || []).map((it) => ({ ...it, importe: it.precio * it.cantidad, iva: it.esExtra ? IVA_EXTRAS : IVA_LIBROS }));
+    const mixto = new Set(lineas.map((l) => l.iva)).size > 1;
+    lineas.forEach((l, i) => {
+      // El tipo de cada línea solo se indica si la factura mezcla dos tipos.
+      const det = [l.formato, mixto ? "IVA " + l.iva + " %" : ""].filter(Boolean).join(" · ");
+      const h1 = doc.font("Normal").fontSize(9.5).heightOfString(String(l.titulo || ""), { width: 290 });
+      const h2 = det ? doc.fontSize(8.5).heightOfString(det, { width: 290 }) : 0;
+      const alto = h1 + h2 + 14;
+      if (hueco(alto)) cabecera();
+      if (i % 2) doc.rect(45, y, 505, alto).fill(CLARO);
+      fila([l.titulo || "", l.cantidad, eur(l.precio), eur(l.importe)], y + 7);
+      if (det) txt(det, 53, y + 7 + h1, 290, { s: 8.5, c: GRIS });
+      y += alto;
+      doc.rect(45, y, 505, 0.5).fill("#dbe4f1");
+    });
+
+    // Importes en céntimos; el desglose de IVA siempre suma exactamente el total cobrado.
+    const descuento = (p.descuento || 0) + (p.descuentoCantidad || 0);
+    const bruto = lineas.reduce((a, l) => a + l.importe, 0);
+    const porTipo = {};
+    lineas.forEach((l) => {
+      porTipo[l.iva] = (porTipo[l.iva] || 0) + Math.round((l.importe - (bruto ? descuento * l.importe / bruto : 0)) * 100);
+    });
+    if (p.gastosEnvio) porTipo[IVA_LIBROS] = (porTipo[IVA_LIBROS] || 0) + Math.round(p.gastosEnvio * 100);
+    const tipos = Object.keys(porTipo);
+    const resto = Math.round(p.total * 100) - tipos.reduce((a, t) => a + porTipo[t], 0);
+    if (tipos.length) porTipo[tipos[0]] += resto;
+
+    hueco(130); y += 18;
+    let yt = y;
+    const total = (a, b) => { txt(a, 350, yt, 100); txt(b, 450, yt, 92, { a: "right" }); yt += 17; };
+    total("Subtotal", eur(bruto));
+    if (descuento) total("Descuento", "-" + eur(descuento));
+    total("Envío", p.gastosEnvio ? eur(p.gastosEnvio) : "Gratis");
+    doc.rect(342, yt + 2, 208, 32).fill(AZUL);
+    doc.rect(342, yt + 34, 208, 2.5).fill(ORO);
+    txt("Total", 350, yt + 11, 90, { f: "Times-Bold", s: 16, c: "#ffffff" });
+    txt(eur(p.total), 420, yt + 11, 122, { f: "Times-Bold", s: 16, c: "#ffffff", a: "right" });
+
+    // IVA: con un solo tipo basta indicarlo; con dos, la ley pide la base de cada uno.
+    const notaIva = tipos.length > 1
+      ? "IVA incluido\n" + tipos.map((t) => t + " % sobre una base de " + eur(Math.round(porTipo[t] / (1 + t / 100)) / 100)).join("\n")
+      : "IVA incluido (" + (tipos[0] || IVA_LIBROS) + " %)";
+    txt(notaIva, 45, y, 280, { s: 9, c: GRIS });
+
+    txt("Gracias por tu compra.\nlibreriatumayortesoro.com", 45, 790, 505, { s: 9, c: GRIS, a: "center" });
+    doc.end();
+  });
+}
+
+function crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_URL, GMAIL_USER, GMAIL_APP_PASSWORD, OPCIONES_LLAMADA }) {
+  const secrets = [GMAIL_USER, GMAIL_APP_PASSWORD];
+  const remitente = () => '"Librería tu mayor tesoro" <' + GMAIL_USER.value().trim() + ">";
+  const hola = (p) => "<p>Hola" + (p.clienteNombre ? ", " + escapeHtml(p.clienteNombre) : "") + ":</p>";
+
+  // Asigna el número de factura (correlativo por año) y, si se va a enviar,
+  // "reserva" el envío para que nunca salgan dos correos a la vez. Devuelve
+  // null si no toca hacer nada.
+  async function prepararFactura(ref, paraEnviar) {
+    return db.runTransaction(async (tx) => {
+      const p = (await tx.get(ref)).data();
+      if (!p) return null;
+      if (paraEnviar) {
+        if (!p.pagado || p.reembolsado || p.facturaEnviadaEn) return null;
+        if (p.facturaReclamadaEn && Date.now() - p.facturaReclamadaEn.toMillis() < 10 * 60 * 1000) return null;
+      }
+      const cambios = paraEnviar ? { facturaReclamadaEn: new Date() } : {};
+      let numero = p.facturaNumero;
+      let fecha = p.facturaFecha ? p.facturaFecha.toDate() : null;
+      if (!numero) {
+        if (!p.pagado) return null;
+        fecha = new Date();
+        const anio = fecha.toLocaleDateString("en-CA", { timeZone: "Europe/Madrid" }).slice(0, 4);
+        const cont = db.collection("contadores").doc("facturas-" + anio);
+        const n = (((await tx.get(cont)).data() || {}).ultimo || 0) + 1;
+        numero = "F" + anio + "-" + String(n).padStart(4, "0");
+        tx.set(cont, { ultimo: n });
+        Object.assign(cambios, { facturaNumero: numero, facturaFecha: fecha });
+      }
+      if (Object.keys(cambios).length) tx.update(ref, cambios);
+      return { pedido: p, numero, fecha: fecha || new Date() };
+    });
+  }
+
+  async function enviarFactura(ref) {
+    const datos = await prepararFactura(ref, true);
+    if (!datos) return;
+    const { pedido: p, numero, fecha } = datos;
+    try {
+      const pdf = await pdfFactura(p, numero, fecha);
+      await crearTransporterGmail().sendMail({
+        from: remitente(),
+        // Sin correo del cliente, la factura llega igualmente a la tienda.
+        to: p.clienteEmail || EMISOR.email,
+        bcc: p.clienteEmail ? EMISOR.email : undefined,
+        subject: "Factura " + numero + " de tu pedido " + p.numero,
+        html: hola(p) + "<p>Te adjuntamos la factura de tu pedido <strong>" + escapeHtml(p.numero) + "</strong>. Gracias por confiar en nosotros.</p>" + boton(SITE_URL + "/cuenta.html#pedidos", "Ver mi pedido"),
+        attachments: [{ filename: "Factura-" + numero + ".pdf", content: pdf }],
+      });
+    } catch (e) {
+      await ref.update({ facturaReclamadaEn: FieldValue.delete() }).catch(() => {});
+      throw e;
+    }
+    await ref.update({ facturaEnviadaEn: FieldValue.serverTimestamp() });
+  }
+
+  const facturaAlPagar = onDocumentUpdated({ document: "pedidos/{pedidoId}", secrets }, async (event) => {
+    if (!event.data.after.data().pagado || event.data.before.data().pagado) return;
+    await enviarFactura(event.data.after.ref);
+  });
+
+  // Red de seguridad: si el envío falló (Gmail caído, error puntual...), se
+  // reintenta cada 30 minutos con los pedidos pagados en los últimos 7 días.
+  const reintentarFacturas = onSchedule({ schedule: "every 30 minutes", timeZone: "Europe/Madrid", secrets }, async () => {
+    const desde = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    for (const campo of ["pagoConfirmadoEn", "confirmadoPorAdminEn"]) { // tarjeta y Bizum
+      const snap = await db.collection("pedidos").where(campo, ">=", desde).get();
+      for (const d of snap.docs) {
+        const p = d.data();
+        if (!p.pagado || p.facturaEnviadaEn) continue;
+        try {
+          await enviarFactura(d.ref);
+        } catch (e) { console.error("reintentarFacturas", p.numero, e); }
+      }
+    }
+  });
+
+  // Un solo recordatorio, a los 5 días de la entrega, si no ha opinado.
+  const recordatorioResena = onSchedule({ schedule: "every day 11:00", timeZone: "Europe/Madrid", secrets }, async () => {
+    const dia = 24 * 60 * 60 * 1000;
+    const snap = await db.collection("pedidos")
+      .where("avisoEntregadoEn", ">=", new Date(Date.now() - 20 * dia))
+      .where("avisoEntregadoEn", "<=", new Date(Date.now() - 5 * dia)).get();
+    const transporter = crearTransporterGmail();
+    for (const d of snap.docs) {
+      const p = d.data();
+      if (p.estado !== "entregado" || p.recordatorioResenaEn || !p.clienteEmail) continue;
+      const opinadas = await db.collection("resenas").where("uid", "==", p.uid).limit(1).get();
+      if (!opinadas.empty) continue;
+      try {
+        await transporter.sendMail({
+          from: remitente(), to: p.clienteEmail,
+          subject: "¿Qué tal tu pedido " + p.numero + "?",
+          html: hola(p) + "<p>Hace unos días recibiste tu pedido. Cuando tengas un momento, nos gustaría saber qué te ha parecido. Se tarda un minuto y ayuda mucho a otros lectores.</p>" +
+            boton(SITE_URL + "/cuenta.html#pedidos", "Dejar mi opinión en la web") + parrafoGoogle() +
+            "<p>Si hubo algún problema, responde a este correo y lo resolvemos.</p>",
+        });
+        await d.ref.update({ recordatorioResenaEn: FieldValue.serverTimestamp() });
+      } catch (e) { console.error("recordatorioResena", p.numero, e); }
+    }
+  });
+  // El cliente (o el admin) descarga su factura desde la web.
+  const descargarFactura = onCall(OPCIONES_LLAMADA, async (request) => {
+    const uid = request.auth && request.auth.uid;
+    const id = request.data && request.data.pedidoId;
+    if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión para descargar la factura.");
+    if (!id || typeof id !== "string") throw new HttpsError("invalid-argument", "Falta el pedido.");
+    const p = (await db.collection("pedidos").doc(id).get()).data();
+    const admin = ["EPkK3ItKBRhA5bNeqs9PKbM0svB3", "RnQM0DI9orPiC66aB1ScrtyBYtA2"].includes(uid);
+    if (!p || (p.uid !== uid && !admin)) throw new HttpsError("not-found", "Ese pedido no existe.");
+    const datos = await prepararFactura(db.collection("pedidos").doc(id), false);
+    if (!datos) throw new HttpsError("failed-precondition", "La factura estará disponible cuando se confirme el pago.");
+    const pdf = await pdfFactura(datos.pedido, datos.numero, datos.fecha);
+    return { nombre: "Factura-" + datos.numero + ".pdf", pdf: pdf.toString("base64") };
+  });
+  return { facturaAlPagar, reintentarFacturas, recordatorioResena, descargarFactura };
+}
+
+module.exports = { parrafoGoogle, crearExports, pdfFactura };
+````
+
 ## File: js/admin/admin.js
 ````javascript
 // ==========================================================================
@@ -15797,6 +15279,820 @@ service firebase.storage {
         : '<p class="admin-denied">Inicia sesión con una cuenta de administrador para continuar. <a href="cuenta.html">Iniciar sesión</a>.</p>';
     }
   });
+})();
+````
+
+## File: js/pages/account.js
+````javascript
+// ==========================================================================
+// Panel de cuenta: pestañas login/registro, Google, y el panel completo
+// tras iniciar sesión (resumen, pedidos, datos, direcciones, seguridad).
+// ==========================================================================
+(function () {
+  // ---- Pestañas login / registro (sin sesión) -----------------------------
+  var tabs = document.querySelectorAll('[data-auth-tab]');
+  var panels = document.querySelectorAll('.auth-form[data-panel]');
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      tabs.forEach(function (t) { t.classList.remove('is-active'); });
+      tab.classList.add('is-active');
+      var target = tab.getAttribute('data-auth-tab');
+      panels.forEach(function (p) {
+        p.hidden = p.getAttribute('data-panel') !== target;
+      });
+    });
+  });
+
+  function traducirErrorFirebase(err) {
+    var code = err && err.code;
+    var mapa = {
+      'auth/email-already-in-use': 'Ese correo ya tiene una cuenta. Prueba a iniciar sesión.',
+      'auth/invalid-email': 'El correo electrónico no es válido.',
+      'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
+      'auth/wrong-password': 'Contraseña incorrecta.',
+      'auth/user-not-found': 'No existe ninguna cuenta con ese correo.',
+      'auth/invalid-credential': 'Correo o contraseña incorrectos.',
+      'auth/popup-closed-by-user': 'Se cerró la ventana antes de terminar. Inténtalo de nuevo.',
+      'auth/popup-blocked': 'Tu navegador ha bloqueado la ventana emergente. Permítela para esta web e inténtalo de nuevo.',
+      'auth/account-exists-with-different-credential': 'Ya existe una cuenta con ese correo que usa otra forma de acceso (contraseña, Google…). Entra con esa y no tendrás que hacer nada más.',
+      'auth/operation-not-allowed': 'Esta forma de acceso todavía no está activada. Usa otra o escríbenos.',
+      'auth/unauthorized-domain': 'Este dominio no está autorizado para iniciar sesión (Firebase → Authentication → Configuración → Dominios autorizados).',
+      'auth/invalid-action-code': 'Este enlace ya se usó o ha caducado. Pide uno nuevo.',
+      'auth/expired-action-code': 'Este enlace ha caducado. Pide uno nuevo.',
+      'auth/user-disabled': 'Esta cuenta está desactivada. Escríbenos y lo revisamos.',
+      'auth/requires-recent-login': 'Por seguridad, cierra sesión y vuelve a entrar antes de repetir esta acción.',
+      'auth/no-user': 'No hay ninguna sesión activa.',
+      'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos antes de volver a intentarlo.',
+      'auth/network-request-failed': 'No se ha podido conectar. Comprueba tu conexión a internet.'
+    };
+    // Los errores de las Cloud Functions (código de verificación, etc.) ya
+    // traen su mensaje en español.
+    if (code && String(code).indexOf('functions/') === 0 && err.message) return err.message;
+    return mapa[code] || 'Ha ocurrido un error. Inténtalo de nuevo.';
+  }
+
+  function mostrarError(el, err) {
+    if (!el) return;
+    el.textContent = traducirErrorFirebase(err);
+    el.hidden = false;
+  }
+
+  function mostrarExito(el, ms) {
+    if (!el) return;
+    el.hidden = false;
+    setTimeout(function () { el.hidden = true; }, ms || 2500);
+  }
+
+  var loginForm = document.getElementById('loginForm');
+  if (loginForm) {
+    loginForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var fd = new FormData(loginForm);
+      var errorEl = document.getElementById('loginError');
+      errorEl.hidden = true;
+      window.authLogin(fd.get('email'), fd.get('password')).catch(function (err) {
+        mostrarError(errorEl, err);
+      });
+    });
+  }
+
+  // ---- "¿Olvidaste tu contraseña?" ------------------------------------------
+  var forgotBtn = document.getElementById('forgotPasswordBtn');
+  if (forgotBtn && loginForm) {
+    forgotBtn.addEventListener('click', function () {
+      var email = (loginForm.elements.email.value || '').trim();
+      var errorEl = document.getElementById('loginError');
+      var successEl = document.getElementById('resetSuccess');
+      if (errorEl) errorEl.hidden = true;
+      if (!email) {
+        if (errorEl) {
+          errorEl.textContent = 'Escribe tu correo electrónico arriba y vuelve a pulsar el enlace.';
+          errorEl.hidden = false;
+        }
+        loginForm.elements.email.focus();
+        return;
+      }
+      forgotBtn.disabled = true;
+      window.authResetPassword(email).then(function () {
+        mostrarExito(successEl, 6000);
+      }).catch(function (err) {
+        // Por privacidad, Firebase a veces indica que el correo no existe;
+        // no distinguimos ese caso para no revelar qué correos están
+        // registrados en la tienda.
+        if (err && err.code === 'auth/user-not-found') {
+          mostrarExito(successEl, 6000);
+        } else {
+          mostrarError(errorEl, err);
+        }
+      }).then(function () {
+        forgotBtn.disabled = false;
+      });
+    });
+  }
+
+  var registerForm = document.getElementById('registerForm');
+  if (registerForm) {
+    registerForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var fd = new FormData(registerForm);
+      var errorEl = document.getElementById('registerError');
+      errorEl.hidden = true;
+      window.authRegister(fd.get('nombre'), fd.get('email'), fd.get('password')).catch(function (err) {
+        mostrarError(errorEl, err);
+      });
+    });
+  }
+
+  // ---- Otras formas de entrar: Google, Facebook, Apple, Microsoft y enlace por
+  // correo. Solo se muestran las activadas en js/core/config.js ("metodosAcceso").
+  // Ojo: antes esta variable se llamaba igual que el id="authProviders" del
+  // HTML (la caja que envuelve los botones); en algunos navegadores eso
+  // puede hacer que "window.authProviders" apunte al <div> en vez de a la
+  // configuración, dejando el formulario de enlace por correo sin
+  // comportamiento (se ve la caja pero vacía). Con nombres distintos no hay
+  // ambigüedad posible.
+  var proveedoresActivos = window.metodosAcceso || { google: true };
+  var providersBox = document.getElementById('authProviders');
+  var providerError = document.getElementById('providerError');
+  var emailLinkForm = document.getElementById('emailLinkForm');
+  var authTabsBox = document.querySelector('.auth-tabs');
+  var algunProveedor = false;
+
+  var panelPrevio = 'login';
+  function mostrarPaneles(mostrarFormEmailLink) {
+    if (mostrarFormEmailLink) {
+      panels.forEach(function (p) {
+        if (!p.hidden) panelPrevio = p.getAttribute('data-panel');
+        p.hidden = true;
+      });
+    } else {
+      panels.forEach(function (p) { p.hidden = p.getAttribute('data-panel') !== panelPrevio; });
+    }
+    if (authTabsBox) authTabsBox.hidden = mostrarFormEmailLink;
+    if (providersBox) providersBox.hidden = mostrarFormEmailLink || !algunProveedor;
+    if (emailLinkForm) emailLinkForm.hidden = !mostrarFormEmailLink;
+  }
+
+  document.querySelectorAll('[data-provider]').forEach(function (btn) {
+    var nombre = btn.getAttribute('data-provider');
+    if (!proveedoresActivos[nombre]) return;
+    btn.hidden = false;
+    algunProveedor = true;
+    btn.addEventListener('click', function () {
+      if (providerError) providerError.hidden = true;
+      if (nombre === 'emailLink') {
+        var escrito = loginForm ? loginForm.querySelector('input[name="email"]') : null;
+        var campo = emailLinkForm ? emailLinkForm.querySelector('input[name="email"]') : null;
+        if (campo && escrito && escrito.value && !campo.value) campo.value = escrito.value;
+        mostrarPaneles(true);
+        return;
+      }
+      btn.disabled = true;
+      window.authProviderLogin(nombre).catch(function (err) {
+        console.error('Error al iniciar sesión con ' + nombre, err);
+        if (err && err.code === 'auth/cancelled-popup-request') return;
+        mostrarError(providerError, err);
+      }).then(function () { btn.disabled = false; });
+    });
+  });
+  if (providersBox) providersBox.hidden = !algunProveedor;
+
+  if (emailLinkForm) {
+    emailLinkForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var email = emailLinkForm.querySelector('input[name="email"]').value.trim();
+      var errorEl = document.getElementById('emailLinkError');
+      var okEl = document.getElementById('emailLinkSuccess');
+      var boton = emailLinkForm.querySelector('button[type="submit"]');
+      errorEl.hidden = true;
+      okEl.hidden = true;
+      boton.disabled = true;
+      window.authSendEmailLink(email).then(function () {
+        okEl.textContent = 'Te hemos enviado un enlace a ' + email + '. Ábrelo desde este mismo dispositivo para entrar. Si no lo ves, mira en la carpeta de spam.';
+        okEl.hidden = false;
+      }).catch(function (err) {
+        console.error('Error al enviar el enlace', err);
+        mostrarError(errorEl, err);
+      }).then(function () { boton.disabled = false; });
+    });
+    var volver = document.getElementById('emailLinkBack');
+    if (volver) volver.addEventListener('click', function () { mostrarPaneles(false); });
+  }
+
+  // Con acceso por ventana emergente el resultado llega al momento; con la
+  // redirección o el enlace por correo, un posible error llega después de volver
+  // a esta página (ver auth.js).
+  if (window.authGoogleRedirectError) {
+    mostrarError(providerError || document.getElementById('loginError'), window.authGoogleRedirectError);
+    if (providerError) providersBox.hidden = false;
+    window.authGoogleRedirectError = null;
+  }
+  window.onGoogleRedirectError = function (err) {
+    mostrarError(providerError || document.getElementById('loginError'), err);
+    if (providersBox) providersBox.hidden = false;
+  };
+
+  var logoutBtn = document.getElementById('logoutBtn');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', function () {
+      window.authLogout();
+    });
+  }
+
+  // ---- Navegación por pestañas del panel de cuenta -------------------------
+  var navBtns = document.querySelectorAll('[data-account-panel]');
+  var accountPanels = document.querySelectorAll('.account-panel[data-panel]');
+  navBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      navBtns.forEach(function (b) { b.classList.remove('is-active'); });
+      btn.classList.add('is-active');
+      var target = btn.getAttribute('data-account-panel');
+      accountPanels.forEach(function (p) {
+        p.hidden = p.getAttribute('data-panel') !== target;
+        if (p.getAttribute('data-panel') === target) p.classList.add('is-active');
+        else p.classList.remove('is-active');
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  function capitaliza(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
+  function pedidoCardHTML(pedido, docId) {
+    var fecha = pedido.createdAt && pedido.createdAt.toDate
+      ? pedido.createdAt.toDate().toLocaleDateString('es-ES')
+      : '';
+    var items = (pedido.items || []).map(function (it) {
+      // Si el libro sigue en el catálogo, el título lleva al libro (con la
+      // portada que se pidió). Las líneas de extras de regalo no enlazan.
+      var enCatalogo = it.id && String(it.id).indexOf('extra-') !== 0 &&
+        window.BooksCatalog && window.BooksCatalog.getById(it.id);
+      var titulo = enCatalogo
+        ? '<a href="producto.html?id=' + encodeURIComponent(it.id) +
+          (it.portada ? '&portada=' + encodeURIComponent(it.portada) : '') + '">' + escapeHTML(it.titulo) + '</a>'
+        : escapeHTML(it.titulo);
+      return '<li>' + it.cantidad + ' × ' + titulo + (window.portadaMiniaturaHTML ? window.portadaMiniaturaHTML(it, escapeHTML) : '') + '</li>';
+    }).join('');
+    var total = (pedido.total || 0).toFixed(2).replace('.', ',');
+
+    // "He recibido mi pedido": solo tiene sentido ofrecerlo mientras está
+    // en "enviado" y todavía no se ha confirmado. Una vez confirmado, se
+    // deja constancia en vez del botón (ver activarConfirmarRecibido, que
+    // sustituye este bloque por la invitación a valorar nada más pulsarlo).
+    var bloqueRecibido = '';
+    if ((pedido.estado === 'enviado' || pedido.estado === 'en_reparto') && !pedido.confirmadoCliente) {
+      bloqueRecibido = '<div class="order-confirm-receipt" data-confirm-receipt>' +
+        '<button type="button" class="btn btn--outline btn--sm" data-confirmar-recibido>He recibido mi pedido</button>' +
+        '</div>';
+    } else if (pedido.confirmadoCliente) {
+      bloqueRecibido = '<p class="order-date">✓ Marcaste este pedido como recibido</p>';
+    }
+
+    return (
+      '<article class="order-card" data-order-id="' + docId + '">' +
+        '<div class="order-card-head">' +
+          '<span class="order-number">Pedido #' + (pedido.numero || docId.slice(0, 6).toUpperCase()) + '</span>' +
+          '<span class="order-status order-status--' + (pedido.estado || 'pendiente') + '">' + capitaliza(pedido.estado || 'pendiente').replace('_', ' ') + '</span>' +
+        '</div>' +
+        '<p class="order-date">' + fecha + '</p>' +
+        '<ul class="order-items">' + items + '</ul>' +
+        '<p class="order-total">Total: ' + total + '&nbsp;€</p>' +
+        bloqueRecibido +
+        (pedido.facturaNumero || pedido.pagado ? '<button type="button" class="btn btn--outline btn--sm" data-factura="' + docId + '">Descargar factura</button>' : '') +
+      '</article>'
+    );
+  }
+
+  // ---- Confirmar recepción + invitación a valorar (dentro de la web) ----
+  // Se llama una vez por cada tarjeta insertada (lista completa y el
+  // resumen de "Tu último pedido"), pasándole el pedido ya conocido para no
+  // tener que volver a leerlo de Firestore.
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-factura]');
+    if (!b) return;
+    b.disabled = true;
+    b.textContent = 'Preparando…';
+    firebase.functions().httpsCallable('descargarFactura')({ pedidoId: b.getAttribute('data-factura') }).then(function (r) {
+      var a = document.createElement('a');
+      a.href = 'data:application/pdf;base64,' + r.data.pdf;
+      a.download = r.data.nombre;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      b.textContent = 'Descargar factura';
+    }).catch(function (err) {
+      console.error('No se pudo descargar la factura', err);
+      b.textContent = 'No se pudo descargar. Reintentar';
+    }).then(function () { b.disabled = false; });
+  });
+
+  function activarConfirmarRecibido(article, pedido, docId) {
+    var btn = article.querySelector('[data-confirmar-recibido]');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var user = window.fbAuth ? window.fbAuth.currentUser : null;
+      if (!user || !window.fbDb) return;
+      btn.disabled = true;
+      btn.textContent = 'Guardando…';
+
+      window.fbDb.collection('pedidos').doc(docId).update({
+        confirmadoCliente: true,
+        confirmadoClienteEn: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function () {
+        var libros = (pedido.items || []).filter(function (it) {
+          return it.id && String(it.id).indexOf('extra-') !== 0 &&
+            window.BooksCatalog && window.BooksCatalog.getById(it.id);
+        });
+        var enlaces = libros.map(function (it) {
+          return '<li><a href="producto.html?id=' + encodeURIComponent(it.id) + '#opiniones">Valorar «' + escapeHTML(it.titulo) + '»</a></li>';
+        }).join('');
+
+        var bloque = article.querySelector('[data-confirm-receipt]');
+        if (bloque) {
+          bloque.outerHTML = '<div class="order-review-invite">' +
+            '<p>¡Gracias por confirmarlo! Si tienes un momento, cuéntanos qué te han parecido estos libros:</p>' +
+            (enlaces ? '<ul>' + enlaces + '</ul>' : '') +
+          '</div>';
+        }
+      }).catch(function (err) {
+        console.error('No se pudo confirmar la recepción del pedido', err);
+        btn.disabled = false;
+        btn.textContent = 'He recibido mi pedido';
+      });
+    });
+  }
+
+  // ---- Carga de pedidos: alimenta "Mis pedidos", "Resumen" y las estadísticas ----
+  function cargarPedidos(uid) {
+    var list = document.getElementById('ordersList');
+    var empty = document.getElementById('ordersEmpty');
+    var lastPreview = document.getElementById('lastOrderPreview');
+    var lastEmpty = document.getElementById('lastOrderEmpty');
+    var statPedidos = document.getElementById('statPedidos');
+    var statTotal = document.getElementById('statTotal');
+    if (!list || !window.fbDb) return;
+
+    window.fbDb.collection('pedidos')
+      .where('uid', '==', uid)
+      .orderBy('createdAt', 'desc')
+      .get()
+      .then(function (snapshot) {
+        list.querySelectorAll('.order-card').forEach(function (n) { n.remove(); });
+        if (lastPreview) lastPreview.innerHTML = '';
+
+        if (snapshot.empty) {
+          if (empty) empty.hidden = false;
+          if (lastEmpty) lastEmpty.hidden = false;
+          if (statPedidos) statPedidos.textContent = '0';
+          if (statTotal) statTotal.textContent = '0,00\u00A0€';
+          return;
+        }
+        if (empty) empty.hidden = true;
+        if (lastEmpty) lastEmpty.hidden = true;
+
+        var totalGastado = 0;
+        var primero = true;
+        snapshot.forEach(function (doc) {
+          var pedido = doc.data();
+          totalGastado += pedido.total || 0;
+
+          list.insertAdjacentHTML('beforeend', pedidoCardHTML(pedido, doc.id));
+          activarConfirmarRecibido(list.lastElementChild, pedido, doc.id);
+
+          if (primero && lastPreview) {
+            lastPreview.insertAdjacentHTML('beforeend', pedidoCardHTML(pedido, doc.id));
+            activarConfirmarRecibido(lastPreview.lastElementChild, pedido, doc.id);
+            primero = false;
+          }
+        });
+
+        if (statPedidos) statPedidos.textContent = String(snapshot.size);
+        if (statTotal) statTotal.textContent = totalGastado.toFixed(2).replace('.', ',') + '\u00A0€';
+      })
+      .catch(function (err) {
+        console.error('Error al cargar los pedidos', err);
+      });
+  }
+
+  // ---- Datos personales -----------------------------------------------------
+  function cargarPerfil(user) {
+    var nombreInput = document.getElementById('datosNombre');
+    var emailInput = document.getElementById('datosEmail');
+    if (emailInput) emailInput.value = user.email || '';
+    if (nombreInput) nombreInput.value = user.displayName || '';
+
+    if (!window.fbDb) return;
+    window.fbDb.collection('usuarios').doc(user.uid).get().then(function (doc) {
+      var data = doc.exists ? doc.data() : {};
+      var telefonoInput = document.getElementById('datosTelefono');
+      if (telefonoInput) telefonoInput.value = data.telefono || '';
+      cargarDirecciones(data.direcciones || []);
+    }).catch(function (err) {
+      console.error('Error al cargar el perfil', err);
+      cargarDirecciones([]);
+    });
+  }
+
+  var datosForm = document.getElementById('datosForm');
+  if (datosForm) {
+    datosForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var user = window.fbAuth ? window.fbAuth.currentUser : null;
+      if (!user) return;
+      var fd = new FormData(datosForm);
+      var nombre = fd.get('nombre');
+      var telefono = fd.get('telefono');
+      var errorEl = document.getElementById('datosError');
+      var successEl = document.getElementById('datosSuccess');
+      errorEl.hidden = true;
+
+      Promise.all([
+        window.authUpdateProfileName(nombre),
+        window.fbDb ? window.fbDb.collection('usuarios').doc(user.uid).set({ nombre: nombre, telefono: telefono }, { merge: true }) : Promise.resolve()
+      ]).then(function () {
+        document.getElementById('accountName').textContent = nombre;
+        document.getElementById('accountNameHead').textContent = nombre;
+        setAvatarInitial(nombre);
+        mostrarExito(successEl);
+      }).catch(function (err) {
+        mostrarError(errorEl, err);
+      });
+    });
+  }
+
+  // ---- Direcciones ------------------------------------------------------------
+  var direccionesActuales = [];
+
+  function guardarDirecciones(uid, direcciones) {
+    return window.fbDb.collection('usuarios').doc(uid).set({ direcciones: direcciones }, { merge: true });
+  }
+
+  var NOMBRES_PAIS = { ES: 'España', PT: 'Portugal', FR: 'Francia', DE: 'Alemania', NL: 'Países Bajos', GB: 'Reino Unido' };
+  function addressCardHTML(dir) {
+    return (
+      '<article class="address-card' + (dir.predeterminada ? ' is-default' : '') + '" data-id="' + escapeHTML(dir.id) + '">' +
+        (dir.predeterminada ? '<span class="address-badge">Predeterminada</span>' : '') +
+        '<p class="address-label">' + escapeHTML(dir.etiqueta) + '</p>' +
+        '<p class="address-details">' + escapeHTML(dir.nombre) + '<br>' + escapeHTML(dir.direccion) + '<br>' + escapeHTML(dir.cp) + ' ' + escapeHTML(dir.ciudad) + '<br>' + escapeHTML(NOMBRES_PAIS[dir.pais] || NOMBRES_PAIS.ES) + '<br>' + escapeHTML(dir.telefono) + '</p>' +
+        '<div class="address-actions">' +
+          '<button type="button" data-edit-address>Editar</button>' +
+          (dir.predeterminada ? '' : '<button type="button" data-set-default>Predeterminada</button>') +
+          '<button type="button" class="address-delete" data-delete-address>Eliminar</button>' +
+        '</div>' +
+      '</article>'
+    );
+  }
+
+  function cargarDirecciones(direcciones) {
+    direccionesActuales = direcciones || [];
+    var list = document.getElementById('addressList');
+    var empty = document.getElementById('addressEmpty');
+    if (!list) return;
+    list.innerHTML = direccionesActuales.map(addressCardHTML).join('');
+    if (empty) empty.hidden = direccionesActuales.length > 0;
+
+    list.querySelectorAll('[data-edit-address]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.closest('.address-card').dataset.id;
+        abrirFormularioDireccion(direccionesActuales.filter(function (d) { return d.id === id; })[0]);
+      });
+    });
+    list.querySelectorAll('[data-set-default]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.closest('.address-card').dataset.id;
+        var user = window.fbAuth ? window.fbAuth.currentUser : null;
+        if (!user) return;
+        direccionesActuales.forEach(function (d) { d.predeterminada = d.id === id; });
+        guardarDirecciones(user.uid, direccionesActuales).then(function () { cargarDirecciones(direccionesActuales); });
+      });
+    });
+    list.querySelectorAll('[data-delete-address]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.closest('.address-card').dataset.id;
+        var user = window.fbAuth ? window.fbAuth.currentUser : null;
+        if (!user || !confirm('¿Eliminar esta dirección guardada?')) return;
+        direccionesActuales = direccionesActuales.filter(function (d) { return d.id !== id; });
+        guardarDirecciones(user.uid, direccionesActuales).then(function () { cargarDirecciones(direccionesActuales); });
+      });
+    });
+  }
+
+  function generarId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  var addressForm = document.getElementById('addressForm');
+  var addAddressBtn = document.getElementById('addAddressBtn');
+  var cancelAddressBtn = document.getElementById('cancelAddressBtn');
+
+  function abrirFormularioDireccion(direccion) {
+    if (!addressForm) return;
+    addressForm.reset();
+    addressForm.hidden = false;
+    addressForm.elements.addressId.value = direccion ? direccion.id : '';
+    if (direccion) {
+      addressForm.elements.etiqueta.value = direccion.etiqueta || '';
+      addressForm.elements.nombre.value = direccion.nombre || '';
+      addressForm.elements.direccion.value = direccion.direccion || '';
+      addressForm.elements.ciudad.value = direccion.ciudad || '';
+      addressForm.elements.cp.value = direccion.cp || '';
+      if (addressForm.elements.pais) addressForm.elements.pais.value = NOMBRES_PAIS[direccion.pais] ? direccion.pais : 'ES';
+      addressForm.elements.telefono.value = direccion.telefono || '';
+      addressForm.elements.predeterminada.checked = !!direccion.predeterminada;
+    }
+    addressForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  if (addAddressBtn) {
+    addAddressBtn.addEventListener('click', function () { abrirFormularioDireccion(null); });
+  }
+  if (cancelAddressBtn) {
+    cancelAddressBtn.addEventListener('click', function () {
+      addressForm.hidden = true;
+      addressForm.reset();
+    });
+  }
+  if (addressForm) {
+    addressForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var user = window.fbAuth ? window.fbAuth.currentUser : null;
+      if (!user || !window.fbDb) return;
+      var fd = new FormData(addressForm);
+      var id = fd.get('addressId') || generarId();
+      var esPredeterminada = fd.get('predeterminada') === 'on';
+      var nueva = {
+        id: id,
+        etiqueta: fd.get('etiqueta'),
+        nombre: fd.get('nombre'),
+        direccion: fd.get('direccion'),
+        ciudad: fd.get('ciudad'),
+        cp: fd.get('cp'),
+        pais: NOMBRES_PAIS[fd.get('pais')] ? fd.get('pais') : 'ES',
+        telefono: fd.get('telefono'),
+        predeterminada: esPredeterminada
+      };
+
+      var siguientes = direccionesActuales.filter(function (d) { return d.id !== id; });
+      if (esPredeterminada) siguientes.forEach(function (d) { d.predeterminada = false; });
+      if (siguientes.length === 0) nueva.predeterminada = true;
+      siguientes.push(nueva);
+
+      guardarDirecciones(user.uid, siguientes).then(function () {
+        cargarDirecciones(siguientes);
+        addressForm.hidden = true;
+        addressForm.reset();
+      }).catch(function (err) {
+        mostrarError(document.getElementById('addressError'), err);
+      });
+    });
+  }
+
+  // ---- Seguridad: cambiar contraseña y eliminar cuenta ----------------------
+  var passwordForm = document.getElementById('passwordForm');
+  if (passwordForm) {
+    passwordForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var fd = new FormData(passwordForm);
+      var errorEl = document.getElementById('passwordError');
+      var successEl = document.getElementById('passwordSuccess');
+      errorEl.hidden = true;
+      window.authChangePassword(fd.get('actual'), fd.get('nueva')).then(function () {
+        passwordForm.reset();
+        mostrarExito(successEl);
+      }).catch(function (err) {
+        mostrarError(errorEl, err);
+      });
+    });
+  }
+
+  var deleteAccountBtn = document.getElementById('deleteAccountBtn');
+  if (deleteAccountBtn) {
+    deleteAccountBtn.addEventListener('click', function () {
+      var user = window.fbAuth ? window.fbAuth.currentUser : null;
+      if (!user) return;
+      if (!confirm('Esta acción es permanente. ¿Seguro que quieres eliminar tu cuenta?')) return;
+
+      // Con contraseña: se pide para confirmar (déjala en blanco si entras
+      // siempre por enlace de correo). Con Google/Facebook/Apple/Microsoft se
+      // confirma en su propia ventana.
+      var password = null;
+      if (window.authHasPassword(user)) {
+        password = prompt('Confirma tu contraseña actual para continuar (déjala en blanco si entras siempre con un enlace por correo):');
+        if (password === null) return;
+      }
+
+      window.authDeleteAccount(password).then(function () {
+        window.location.href = 'index.html';
+      }).catch(function (err) {
+        alert(traducirErrorFirebase(err));
+      });
+    });
+  }
+
+  // ---- Lista de deseos --------------------------------------------------------
+  function fmtPrice(n) { return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  function wishlistCardHTML(book) {
+    return (
+      '<article class="book-card" data-product-id="' + book.id + '">' +
+        '<a href="producto.html?id=' + book.id + '" class="book-cover book-cover--photo">' +
+          '<img src="' + toWebp(book.cover) + '" onerror="this.onerror=null;this.src=\'' + book.cover + '\'" alt="Portada de «' + escapeHTML(book.title) + '», de ' + escapeHTML(book.author) + '" loading="lazy" decoding="async">' +
+        '</a>' +
+        '<button type="button" class="book-fav is-active" data-fav-toggle data-id="' + book.id + '" aria-pressed="true" aria-label="Quitar de mi lista de deseos">' +
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>' +
+        '</button>' +
+        '<div class="book-info">' +
+          '<span class="book-category">' + escapeHTML(book.categoryLabel) + '</span>' +
+          '<h3 class="book-title"><a href="producto.html?id=' + book.id + '">' + escapeHTML(book.title) + '</a></h3>' +
+          '<p class="book-author">' + escapeHTML(book.author) + '</p>' +
+          '<div class="book-footer">' +
+            '<span class="book-price">' + fmtPrice(book.price) + '&nbsp;€<small>' + escapeHTML(book.priceNote) + '</small></span>' +
+            '<button class="btn btn--primary btn--sm" data-add-to-cart data-id="' + book.id + '" data-title="' + escapeHTML(book.title) + '" data-author="' + escapeHTML(book.author) + '" data-price="' + book.price + '" data-format="' + escapeHTML(book.format) + '" data-cover="' + book.cover + '">Añadir</button>' +
+          '</div>' +
+        '</div>' +
+      '</article>'
+    );
+  }
+
+  function renderWishlist() {
+    var grid = document.getElementById('wishlistGrid');
+    var empty = document.getElementById('wishlistEmpty');
+    if (!grid || !window.Wishlist || !window.BooksCatalog) return;
+    var error = window.Wishlist.hasError && window.Wishlist.hasError();
+    if (error) {
+      grid.innerHTML = '';
+      if (empty) {
+        empty.hidden = false;
+        empty.textContent = 'No se ha podido cargar tu lista de deseos (error: ' + error + '). Revisa que las reglas de Firestore permitan LEER la colección "deseos" al propio usuario.';
+      }
+      return;
+    }
+    var books = window.Wishlist.getIds().map(function (id) { return window.BooksCatalog.getById(id); }).filter(Boolean);
+    grid.innerHTML = books.map(wishlistCardHTML).join('');
+    if (empty) {
+      empty.hidden = books.length > 0;
+      empty.textContent = 'Todavía no has guardado ningún libro. Pulsa el corazón de un libro para añadirlo aquí.';
+    }
+  }
+  document.addEventListener('wishlist:change', renderWishlist);
+  renderWishlist();
+
+  // ---- Verificación del correo con código -------------------------------------
+  var verifyForm = document.getElementById('verifyForm');
+  var verifyError = document.getElementById('verifyError');
+  var verifyInfo = document.getElementById('verifyInfo');
+  var verifyResend = document.getElementById('verifyResend');
+  var cuentaAtras = null;
+
+  function bloquearReenvio(segundos) {
+    if (!verifyResend) return;
+    clearInterval(cuentaAtras);
+    var resto = segundos;
+    verifyResend.disabled = true;
+    verifyResend.textContent = 'Reenviar código (' + resto + ' s)';
+    cuentaAtras = setInterval(function () {
+      resto--;
+      if (resto <= 0) {
+        clearInterval(cuentaAtras);
+        verifyResend.disabled = false;
+        verifyResend.textContent = 'Reenviar código';
+      } else {
+        verifyResend.textContent = 'Reenviar código (' + resto + ' s)';
+      }
+    }, 1000);
+  }
+
+  function enviarCodigo(user, avisar) {
+    if (verifyError) verifyError.hidden = true;
+    return window.authSendVerificationCode().then(function () {
+      bloquearReenvio(60);
+      if (verifyInfo) {
+        verifyInfo.textContent = 'Te hemos enviado un código nuevo a ' + user.email + '.';
+        verifyInfo.hidden = !avisar;
+      }
+    }).catch(function (err) {
+      console.error('No se pudo enviar el código', err);
+      mostrarError(verifyError, err);
+    });
+  }
+
+  function prepararVerificacion(user) {
+    var intro = document.getElementById('verifyIntro');
+    if (intro) {
+      intro.textContent = 'Hemos enviado un código de 6 dígitos a ' + user.email +
+        '. Escríbelo aquí para activar tu cuenta: así nos aseguramos de que el correo está bien escrito.';
+    }
+    // Un código automático por cuenta y sesión (al registrarse o al volver a
+    // entrar sin haber verificado). Después, con el botón "Reenviar".
+    var clave = 'verif_enviado_' + user.uid;
+    var yaEnviado = false;
+    try { yaEnviado = !!window.sessionStorage.getItem(clave); } catch (e) {}
+    if (!yaEnviado) {
+      try { window.sessionStorage.setItem(clave, '1'); } catch (e) {}
+      enviarCodigo(user, false);
+    }
+  }
+
+  if (verifyForm) {
+    verifyForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var codigo = verifyForm.querySelector('input[name="codigo"]').value.replace(/\D/g, '');
+      var boton = verifyForm.querySelector('button[type="submit"]');
+      if (verifyError) verifyError.hidden = true;
+      if (verifyInfo) verifyInfo.hidden = true;
+      if (codigo.length !== 6) {
+        mostrarError(verifyError, { code: 'functions/invalid-argument', message: 'El código tiene 6 dígitos.' });
+        return;
+      }
+      boton.disabled = true;
+      window.authVerifyCode(codigo).then(function () {
+        verifyForm.reset();
+        window.onAuthReady(window.fbAuth.currentUser);
+      }).catch(function (err) {
+        console.error('Código incorrecto', err);
+        mostrarError(verifyError, err);
+      }).then(function () { boton.disabled = false; });
+    });
+  }
+  if (verifyResend) {
+    verifyResend.addEventListener('click', function () {
+      var user = window.fbAuth ? window.fbAuth.currentUser : null;
+      if (user) enviarCodigo(user, true);
+    });
+  }
+  var verifyWrong = document.getElementById('verifyWrongEmail');
+  if (verifyWrong) {
+    verifyWrong.addEventListener('click', function () {
+      var user = window.fbAuth ? window.fbAuth.currentUser : null;
+      if (!user) return;
+      if (!confirm('Vamos a borrar esta cuenta sin verificar para que puedas crearla de nuevo con el correo correcto. ¿Continuar?')) return;
+      user.delete().then(function () {
+        window.location.reload();
+      }).catch(function () {
+        // Si Firebase pide un acceso reciente, basta con salir y volver a registrarse.
+        window.authLogout().then(function () { window.location.reload(); });
+      });
+    });
+  }
+  var verifyLogout = document.getElementById('verifyLogout');
+  if (verifyLogout) verifyLogout.addEventListener('click', function () { window.authLogout(); });
+
+  // ---- Estado general del panel ----------------------------------------------
+  function setAvatarInitial(nombre) {
+    var avatar = document.getElementById('accountAvatar');
+    if (avatar) avatar.textContent = (nombre || '?').trim().charAt(0).toUpperCase();
+  }
+
+  window.onAuthReady = function (user) {
+    var loggedOut = document.getElementById('authLoggedOut');
+    var loggedIn = document.getElementById('authLoggedIn');
+    var pageContainer = document.querySelector('.account-page');
+    var verifyBox = document.getElementById('authVerify');
+    if (!loggedOut || !loggedIn) return;
+
+    // Cuenta con correo y contraseña sin verificar: primero el código.
+    if (user && window.authNeedsEmailVerification && window.authNeedsEmailVerification(user)) {
+      loggedOut.hidden = true;
+      loggedIn.hidden = true;
+      if (verifyBox) verifyBox.hidden = false;
+      if (pageContainer) pageContainer.classList.remove('account-page--dashboard');
+      prepararVerificacion(user);
+      return;
+    }
+    if (verifyBox) verifyBox.hidden = true;
+
+    if (user) {
+      loggedOut.hidden = true;
+      loggedIn.hidden = false;
+      if (pageContainer) pageContainer.classList.add('account-page--dashboard');
+
+      var nombre = user.displayName || 'cliente';
+      document.getElementById('accountName').textContent = nombre;
+      document.getElementById('accountNameHead').textContent = nombre;
+      document.getElementById('accountEmail').textContent = user.email || '';
+      setAvatarInitial(nombre);
+
+      var statDesde = document.getElementById('statDesde');
+      if (statDesde && user.metadata && user.metadata.creationTime) {
+        var fechaAlta = new Date(user.metadata.creationTime);
+        statDesde.textContent = fechaAlta.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+      }
+
+      var sinPassword = !window.authHasPassword(user);
+      var passwordBlock = document.getElementById('passwordBlock');
+      var googleNotice = document.getElementById('googleAccountNotice');
+      if (passwordBlock) passwordBlock.hidden = sinPassword;
+      if (googleNotice) googleNotice.hidden = !sinPassword;
+
+      cargarPerfil(user);
+      cargarPedidos(user.uid);
+    } else {
+      loggedOut.hidden = false;
+      loggedIn.hidden = true;
+      if (pageContainer) pageContainer.classList.remove('account-page--dashboard');
+    }
+  };
 })();
 ````
 
@@ -20393,6 +20689,393 @@ service cloud.firestore {
 </html>
 ````
 
+## File: personalizado.html
+````html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="js/core/cookies.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="index, follow">
+<title>Pedido personalizado — Librería tu mayor tesoro</title>
+<meta name="description" content="Encarga tu libro personalizado: elige título, tamaño y acabado, sube tu propia imagen de portada y te enviamos el diseño y el precio final por correo.">
+<link rel="canonical" href="https://libreriatumayortesoro.com/personalizado.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Librería tu mayor tesoro">
+<meta property="og:title" content="Pedido personalizado — Librería tu mayor tesoro">
+<meta property="og:description" content="Encarga tu libro personalizado: elige título, tamaño y acabado, sube tu propia imagen de portada y te enviamos el diseño y el precio final por correo.">
+<meta property="og:url" content="https://libreriatumayortesoro.com/personalizado.html">
+<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pedido personalizado — Librería tu mayor tesoro">
+<meta name="twitter:description" content="Encarga tu libro personalizado: elige título, tamaño y acabado, sube tu propia imagen de portada y te enviamos el diseño y el precio final por correo.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#20304f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<header class="site-header">
+  <div class="container header-top">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">L</span>
+      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+    </a>
+
+    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div class="header-actions">
+      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
+    <div class="container">
+      <ul class="category-list">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
+        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="personalizado.html">Personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
+        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<main id="main-content">
+  <div class="container custom-page">
+    <nav class="breadcrumb" aria-label="Ruta de navegación">
+      <a href="index.html">Inicio</a>
+      <span>/</span>
+      <span class="breadcrumb-current">Pedido personalizado</span>
+    </nav>
+
+    <header class="custom-hero">
+      <span class="eyebrow">Encargos a medida</span>
+      <h1 class="section-title">Pide tu libro personalizado</h1>
+      <p class="custom-intro">Elige el título que quieras, dinos cómo lo imaginas y súbenos la imagen que quieres en la portada. Nosotros montamos el diseño, lo revisamos contigo y te enviamos por correo la portada final con el precio cerrado. Solo pagas si te convence.</p>
+    </header>
+
+    <ol class="custom-steps">
+      <li>
+        <span class="custom-step-num">1</span>
+        <h2>Rellena el formulario</h2>
+        <p>Título, encuadernación, tamaño, acabado y la imagen que quieres en la cubierta.</p>
+      </li>
+      <li>
+        <span class="custom-step-num">2</span>
+        <h2>Lo ponemos en revisión</h2>
+        <p>Preparamos a mano el diseño de la portada con tu imagen y calculamos el precio exacto.</p>
+      </li>
+      <li>
+        <span class="custom-step-num">3</span>
+        <h2>Te lo enseñamos por correo</h2>
+        <p>Recibes la portada final y el precio cerrado. Si te gusta, confirmas y lo producimos.</p>
+      </li>
+    </ol>
+
+    <!-- ---- Aviso: hace falta iniciar sesión ---- -->
+    <div class="custom-login-notice" id="customLoginNotice" hidden>
+      <h2 class="account-subheading">Inicia sesión para hacer tu encargo</h2>
+      <p>Necesitamos tu cuenta para guardar la imagen de la portada y poder escribirte con el diseño y el precio final.</p>
+      <a class="btn btn--primary" href="cuenta.html">Iniciar sesión o crear cuenta</a>
+    </div>
+
+    <div class="custom-layout" id="customFormWrap" hidden>
+      <form id="customForm" class="account-form custom-form" novalidate>
+        <section class="custom-block">
+          <h2 class="account-subheading">1. El libro</h2>
+          <label>Título
+            <select name="libro" id="customBookSelect" required></select>
+          </label>
+          <label id="customOtherTitleWrap" hidden>Dinos qué título quieres
+            <input type="text" name="otroTitulo" id="customOtherTitle" placeholder="Título y, si lo sabes, autor o editorial">
+          </label>
+          <div class="account-form-row">
+            <label>Cantidad
+              <input type="number" name="cantidad" id="customCantidad" value="1" min="1" max="50" required>
+            </label>
+            <label>Encuadernación
+              <select name="encuadernacion" required>
+                <option value="Tapa blanda">Tapa blanda</option>
+                <option value="Tapa dura">Tapa dura</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="custom-block">
+          <h2 class="account-subheading">2. Cómo lo quieres</h2>
+          <div class="account-form-row">
+            <label>Tamaño
+              <select name="tamano" id="customTamano" required>
+                <option value="A5 (15 × 21 cm)">A5 (15 × 21 cm)</option>
+                <option value="Bolsillo (11 × 18 cm)">Bolsillo (11 × 18 cm)</option>
+                <option value="A4 (21 × 29,7 cm)">A4 (21 × 29,7 cm)</option>
+                <option value="otro">Otro (lo indico abajo)</option>
+              </select>
+            </label>
+            <label id="customOtherSizeWrap" hidden>Tamaño que necesitas
+              <input type="text" name="otroTamano" placeholder="Por ejemplo, 17 × 24 cm">
+            </label>
+          </div>
+          <div class="account-form-row">
+            <label>Acabado de cubierta
+              <select name="acabado" required>
+                <option value="Brillo">Brillo</option>
+                <option value="Mate">Mate</option>
+                <option value="Soft touch">Soft touch</option>
+              </select>
+            </label>
+            <label>Papel interior
+              <select name="papel" required>
+                <option value="Offset blanco">Offset blanco</option>
+                <option value="Crema (ahuesado)">Crema (ahuesado)</option>
+                <option value="Blanco semibrillante">Blanco semibrillante</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="custom-block">
+          <h2 class="account-subheading">3. Tu portada</h2>
+          <p class="custom-help">Sube la imagen que quieres en la cubierta (JPG, PNG o WEBP). No hace falta que esté montada ni recortada: del diseño nos encargamos nosotros. Cuanta más resolución, mejor quedará impresa.</p>
+          <div class="custom-upload">
+            <input type="file" id="customCover" name="portada" accept="image/jpeg,image/png,image/webp" required>
+            <div class="custom-preview" id="customPreview" hidden>
+              <img id="customPreviewImg" alt="Vista previa de la imagen que has subido">
+              <div>
+                <p class="custom-preview-name" id="customPreviewName"></p>
+                <button type="button" class="btn btn--outline btn--sm" id="customRemoveImg">Quitar imagen</button>
+              </div>
+            </div>
+          </div>
+          <label><span>Texto que quieres en la portada <span class="custom-optional">(opcional)</span></span>
+            <input type="text" name="textoPortada" maxlength="120" placeholder="Nombre, dedicatoria breve, versículo…">
+          </label>
+        </section>
+
+        <section class="custom-block">
+          <h2 class="account-subheading">4. Tus datos</h2>
+          <div class="account-form-row">
+            <label>Nombre y apellidos
+              <input type="text" name="nombre" id="customNombre" required autocomplete="name">
+            </label>
+            <label>Correo electrónico
+              <input type="email" name="email" id="customEmail" required autocomplete="email">
+            </label>
+          </div>
+          <label><span>Teléfono <span class="custom-optional">(opcional)</span></span>
+            <input type="tel" name="telefono" id="customTelefono" autocomplete="tel">
+          </label>
+          <label><span>Notas para nosotros <span class="custom-optional">(opcional)</span></span>
+            <textarea name="notas" rows="4" maxlength="800" placeholder="Fecha para la que lo necesitas, colores que prefieres, cualquier detalle…"></textarea>
+          </label>
+          <label class="checkbox-label"><input type="checkbox" name="privacidad" id="customPrivacidad" required> <span>He leído y acepto la <a href="privacidad.html" class="link-inline">política de privacidad</a>.</span></label>
+        </section>
+
+        <!-- Presupuesto al instante: desactivado por ahora (ver js/pages/personalizado.js) -->
+        <div class="custom-quote" id="customQuote" hidden>
+          <span class="custom-quote-label">Precio estimado</span>
+          <span class="custom-quote-value" id="customQuoteValue">—</span>
+          <p class="custom-quote-note">Estimación orientativa. Confirmaremos el precio final con la portada montada.</p>
+        </div>
+
+        <p class="auth-error" id="customError" role="alert" hidden></p>
+        <div class="custom-progress" id="customProgress" hidden>
+          <div class="custom-progress-bar"><span id="customProgressBar"></span></div>
+          <p class="custom-help" id="customProgressText">Subiendo tu imagen…</p>
+        </div>
+
+        <div class="account-form-actions custom-actions">
+          <button type="submit" class="btn btn--primary" id="customSubmit">Enviar solicitud</button>
+          <p class="custom-help">Enviar la solicitud no es una compra: no se te cobra nada todavía.</p>
+        </div>
+      </form>
+
+      <aside class="custom-aside">
+        <div class="custom-aside-card">
+          <h2 class="account-subheading">Cómo funciona el precio</h2>
+          <p>El precio depende del título, la encuadernación, el tamaño, el acabado y el número de ejemplares. Por eso lo calculamos a mano con tu portada ya montada y te lo enviamos por correo antes de cobrar nada.</p>
+          <p>Respondemos normalmente en menos de 48 horas laborables.</p>
+        </div>
+        <div class="custom-aside-card">
+          <h2 class="account-subheading">Tus solicitudes</h2>
+          <div id="customList" class="custom-list"></div>
+          <p class="reviews-empty" id="customListEmpty">Todavía no has enviado ninguna solicitud.</p>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Mensaje de confirmación tras enviar -->
+    <div class="custom-done" id="customDone" hidden>
+      <span class="custom-done-icon" aria-hidden="true">✓</span>
+      <h2 class="section-title">Solicitud recibida</h2>
+      <p>Tu encargo ha quedado <strong>en revisión</strong>. Vamos a montar la portada con tu imagen y te escribiremos a <span id="customDoneEmail"></span> con el diseño final y el precio cerrado, para que decidas si quieres seguir adelante con el pedido.</p>
+      <div class="custom-done-actions">
+        <button type="button" class="btn btn--outline" id="customAnotherBtn">Hacer otra solicitud</button>
+        <a class="btn btn--primary" href="categoria.html">Seguir viendo libros</a>
+      </div>
+    </div>
+
+    <!-- ---- Trabajo manual (próximamente) ---- -->
+    <section class="custom-handmade" aria-labelledby="customHandmadeTitle">
+      <div class="custom-handmade-media">
+        <img src="img/confeccion-manual-portada.webp" onerror="this.onerror=null;this.src='img/confeccion-manual-portada.jpg'" alt="Manos confeccionando un libro a mano, con hilo, papel kraft y ramitas de eucalipto" loading="lazy" decoding="async">
+      </div>
+      <div class="custom-handmade-body">
+        <span class="eyebrow">Trabajo hecho a mano</span>
+        <h2 class="section-title" id="customHandmadeTitle">Confección manual</h2>
+        <p>Piezas confeccionadas y acabadas a mano, con el mismo cuidado con el que envolvemos cada pedido: Biblias con recubrimientos artesanales y otros detalles hechos uno a uno.</p>
+        <div class="coming-soon-notice">
+          <strong>Próximamente.</strong> Esta sección todavía no está activa: aún no se pueden encargar piezas hechas a mano.
+        </div>
+        <a class="btn btn--outline" href="confeccion-manual.html">Conocer la sección</a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Tienda</h5>
+      <ul class="footer-links">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="personalizado.html">Pedidos personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Tu pedido</h5>
+      <ul class="footer-links">
+        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Contacto</h5>
+      <ul class="footer-contact">
+        <li>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Alicante, España
+        </li>
+        <li>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
+          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
+        </li>
+        <li>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
+        </li>
+        <li>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer-contact-banner">
+    <div class="container">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
+      <a href="quienes-somos.html">Quiénes somos</a>
+      <a href="nuestra-mision.html">Nuestra misión</a>
+      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
+      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos</a>
+      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-storage-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/cart.js"></script>
+<script src="js/core/gift-options.js"></script>
+<script src="js/data/books-data.js"></script>
+<script src="js/core/wishlist.js"></script>
+<script src="js/pages/personalizado.js"></script>
+<script src="js/core/search.js"></script>
+<script src="js/core/main.js"></script>
+</body>
+</html>
+````
+
 ## File: por-donde-empezar-elena-g-white.html
 ````html
 <!DOCTYPE html>
@@ -21797,393 +22480,6 @@ service cloud.firestore {
 <script src="js/core/auth.js"></script>
 <script src="js/core/cart.js"></script>
 <script src="js/core/gift-options.js"></script>
-<script src="js/core/main.js"></script>
-</body>
-</html>
-````
-
-## File: personalizado.html
-````html
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<script src="js/core/cookies.js" defer></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="robots" content="index, follow">
-<title>Pedido personalizado — Librería tu mayor tesoro</title>
-<meta name="description" content="Encarga tu libro personalizado: elige título, tamaño y acabado, sube tu propia imagen de portada y te enviamos el diseño y el precio final por correo.">
-<link rel="canonical" href="https://libreriatumayortesoro.com/personalizado.html">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Librería tu mayor tesoro">
-<meta property="og:title" content="Pedido personalizado — Librería tu mayor tesoro">
-<meta property="og:description" content="Encarga tu libro personalizado: elige título, tamaño y acabado, sube tu propia imagen de portada y te enviamos el diseño y el precio final por correo.">
-<meta property="og:url" content="https://libreriatumayortesoro.com/personalizado.html">
-<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Pedido personalizado — Librería tu mayor tesoro">
-<meta name="twitter:description" content="Encarga tu libro personalizado: elige título, tamaño y acabado, sube tu propia imagen de portada y te enviamos el diseño y el precio final por correo.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#20304f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
-</head>
-<body>
-
-<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-<header class="site-header">
-  <div class="container header-top">
-    <a href="index.html" class="brand">
-      <span class="brand-mark">L</span>
-      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-    </a>
-
-    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
-      <button type="submit">Buscar</button>
-    </form>
-
-    <div class="header-actions">
-      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </a>
-      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        <span class="cart-count" data-cart-count hidden>0</span>
-      </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
-    <div class="container">
-      <ul class="category-list">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
-        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
-        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
-        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
-        <li><a href="personalizado.html">Personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
-        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
-      </ul>
-    </div>
-  </nav>
-</header>
-
-<main id="main-content">
-  <div class="container custom-page">
-    <nav class="breadcrumb" aria-label="Ruta de navegación">
-      <a href="index.html">Inicio</a>
-      <span>/</span>
-      <span class="breadcrumb-current">Pedido personalizado</span>
-    </nav>
-
-    <header class="custom-hero">
-      <span class="eyebrow">Encargos a medida</span>
-      <h1 class="section-title">Pide tu libro personalizado</h1>
-      <p class="custom-intro">Elige el título que quieras, dinos cómo lo imaginas y súbenos la imagen que quieres en la portada. Nosotros montamos el diseño, lo revisamos contigo y te enviamos por correo la portada final con el precio cerrado. Solo pagas si te convence.</p>
-    </header>
-
-    <ol class="custom-steps">
-      <li>
-        <span class="custom-step-num">1</span>
-        <h2>Rellena el formulario</h2>
-        <p>Título, encuadernación, tamaño, acabado y la imagen que quieres en la cubierta.</p>
-      </li>
-      <li>
-        <span class="custom-step-num">2</span>
-        <h2>Lo ponemos en revisión</h2>
-        <p>Preparamos a mano el diseño de la portada con tu imagen y calculamos el precio exacto.</p>
-      </li>
-      <li>
-        <span class="custom-step-num">3</span>
-        <h2>Te lo enseñamos por correo</h2>
-        <p>Recibes la portada final y el precio cerrado. Si te gusta, confirmas y lo producimos.</p>
-      </li>
-    </ol>
-
-    <!-- ---- Aviso: hace falta iniciar sesión ---- -->
-    <div class="custom-login-notice" id="customLoginNotice" hidden>
-      <h2 class="account-subheading">Inicia sesión para hacer tu encargo</h2>
-      <p>Necesitamos tu cuenta para guardar la imagen de la portada y poder escribirte con el diseño y el precio final.</p>
-      <a class="btn btn--primary" href="cuenta.html">Iniciar sesión o crear cuenta</a>
-    </div>
-
-    <div class="custom-layout" id="customFormWrap" hidden>
-      <form id="customForm" class="account-form custom-form" novalidate>
-        <section class="custom-block">
-          <h2 class="account-subheading">1. El libro</h2>
-          <label>Título
-            <select name="libro" id="customBookSelect" required></select>
-          </label>
-          <label id="customOtherTitleWrap" hidden>Dinos qué título quieres
-            <input type="text" name="otroTitulo" id="customOtherTitle" placeholder="Título y, si lo sabes, autor o editorial">
-          </label>
-          <div class="account-form-row">
-            <label>Cantidad
-              <input type="number" name="cantidad" id="customCantidad" value="1" min="1" max="50" required>
-            </label>
-            <label>Encuadernación
-              <select name="encuadernacion" required>
-                <option value="Tapa blanda">Tapa blanda</option>
-                <option value="Tapa dura">Tapa dura</option>
-              </select>
-            </label>
-          </div>
-        </section>
-
-        <section class="custom-block">
-          <h2 class="account-subheading">2. Cómo lo quieres</h2>
-          <div class="account-form-row">
-            <label>Tamaño
-              <select name="tamano" id="customTamano" required>
-                <option value="A5 (15 × 21 cm)">A5 (15 × 21 cm)</option>
-                <option value="Bolsillo (11 × 18 cm)">Bolsillo (11 × 18 cm)</option>
-                <option value="A4 (21 × 29,7 cm)">A4 (21 × 29,7 cm)</option>
-                <option value="otro">Otro (lo indico abajo)</option>
-              </select>
-            </label>
-            <label id="customOtherSizeWrap" hidden>Tamaño que necesitas
-              <input type="text" name="otroTamano" placeholder="Por ejemplo, 17 × 24 cm">
-            </label>
-          </div>
-          <div class="account-form-row">
-            <label>Acabado de cubierta
-              <select name="acabado" required>
-                <option value="Brillo">Brillo</option>
-                <option value="Mate">Mate</option>
-                <option value="Soft touch">Soft touch</option>
-              </select>
-            </label>
-            <label>Papel interior
-              <select name="papel" required>
-                <option value="Offset blanco">Offset blanco</option>
-                <option value="Crema (ahuesado)">Crema (ahuesado)</option>
-                <option value="Blanco semibrillante">Blanco semibrillante</option>
-              </select>
-            </label>
-          </div>
-        </section>
-
-        <section class="custom-block">
-          <h2 class="account-subheading">3. Tu portada</h2>
-          <p class="custom-help">Sube la imagen que quieres en la cubierta (JPG, PNG o WEBP). No hace falta que esté montada ni recortada: del diseño nos encargamos nosotros. Cuanta más resolución, mejor quedará impresa.</p>
-          <div class="custom-upload">
-            <input type="file" id="customCover" name="portada" accept="image/jpeg,image/png,image/webp" required>
-            <div class="custom-preview" id="customPreview" hidden>
-              <img id="customPreviewImg" alt="Vista previa de la imagen que has subido">
-              <div>
-                <p class="custom-preview-name" id="customPreviewName"></p>
-                <button type="button" class="btn btn--outline btn--sm" id="customRemoveImg">Quitar imagen</button>
-              </div>
-            </div>
-          </div>
-          <label><span>Texto que quieres en la portada <span class="custom-optional">(opcional)</span></span>
-            <input type="text" name="textoPortada" maxlength="120" placeholder="Nombre, dedicatoria breve, versículo…">
-          </label>
-        </section>
-
-        <section class="custom-block">
-          <h2 class="account-subheading">4. Tus datos</h2>
-          <div class="account-form-row">
-            <label>Nombre y apellidos
-              <input type="text" name="nombre" id="customNombre" required autocomplete="name">
-            </label>
-            <label>Correo electrónico
-              <input type="email" name="email" id="customEmail" required autocomplete="email">
-            </label>
-          </div>
-          <label><span>Teléfono <span class="custom-optional">(opcional)</span></span>
-            <input type="tel" name="telefono" id="customTelefono" autocomplete="tel">
-          </label>
-          <label><span>Notas para nosotros <span class="custom-optional">(opcional)</span></span>
-            <textarea name="notas" rows="4" maxlength="800" placeholder="Fecha para la que lo necesitas, colores que prefieres, cualquier detalle…"></textarea>
-          </label>
-          <label class="checkbox-label"><input type="checkbox" name="privacidad" id="customPrivacidad" required> <span>He leído y acepto la <a href="privacidad.html" class="link-inline">política de privacidad</a>.</span></label>
-        </section>
-
-        <!-- Presupuesto al instante: desactivado por ahora (ver js/pages/personalizado.js) -->
-        <div class="custom-quote" id="customQuote" hidden>
-          <span class="custom-quote-label">Precio estimado</span>
-          <span class="custom-quote-value" id="customQuoteValue">—</span>
-          <p class="custom-quote-note">Estimación orientativa. Confirmaremos el precio final con la portada montada.</p>
-        </div>
-
-        <p class="auth-error" id="customError" role="alert" hidden></p>
-        <div class="custom-progress" id="customProgress" hidden>
-          <div class="custom-progress-bar"><span id="customProgressBar"></span></div>
-          <p class="custom-help" id="customProgressText">Subiendo tu imagen…</p>
-        </div>
-
-        <div class="account-form-actions custom-actions">
-          <button type="submit" class="btn btn--primary" id="customSubmit">Enviar solicitud</button>
-          <p class="custom-help">Enviar la solicitud no es una compra: no se te cobra nada todavía.</p>
-        </div>
-      </form>
-
-      <aside class="custom-aside">
-        <div class="custom-aside-card">
-          <h2 class="account-subheading">Cómo funciona el precio</h2>
-          <p>El precio depende del título, la encuadernación, el tamaño, el acabado y el número de ejemplares. Por eso lo calculamos a mano con tu portada ya montada y te lo enviamos por correo antes de cobrar nada.</p>
-          <p>Respondemos normalmente en menos de 48 horas laborables.</p>
-        </div>
-        <div class="custom-aside-card">
-          <h2 class="account-subheading">Tus solicitudes</h2>
-          <div id="customList" class="custom-list"></div>
-          <p class="reviews-empty" id="customListEmpty">Todavía no has enviado ninguna solicitud.</p>
-        </div>
-      </aside>
-    </div>
-
-    <!-- Mensaje de confirmación tras enviar -->
-    <div class="custom-done" id="customDone" hidden>
-      <span class="custom-done-icon" aria-hidden="true">✓</span>
-      <h2 class="section-title">Solicitud recibida</h2>
-      <p>Tu encargo ha quedado <strong>en revisión</strong>. Vamos a montar la portada con tu imagen y te escribiremos a <span id="customDoneEmail"></span> con el diseño final y el precio cerrado, para que decidas si quieres seguir adelante con el pedido.</p>
-      <div class="custom-done-actions">
-        <button type="button" class="btn btn--outline" id="customAnotherBtn">Hacer otra solicitud</button>
-        <a class="btn btn--primary" href="categoria.html">Seguir viendo libros</a>
-      </div>
-    </div>
-
-    <!-- ---- Trabajo manual (próximamente) ---- -->
-    <section class="custom-handmade" aria-labelledby="customHandmadeTitle">
-      <div class="custom-handmade-media">
-        <img src="img/confeccion-manual-portada.webp" onerror="this.onerror=null;this.src='img/confeccion-manual-portada.jpg'" alt="Manos confeccionando un libro a mano, con hilo, papel kraft y ramitas de eucalipto" loading="lazy" decoding="async">
-      </div>
-      <div class="custom-handmade-body">
-        <span class="eyebrow">Trabajo hecho a mano</span>
-        <h2 class="section-title" id="customHandmadeTitle">Confección manual</h2>
-        <p>Piezas confeccionadas y acabadas a mano, con el mismo cuidado con el que envolvemos cada pedido: Biblias con recubrimientos artesanales y otros detalles hechos uno a uno.</p>
-        <div class="coming-soon-notice">
-          <strong>Próximamente.</strong> Esta sección todavía no está activa: aún no se pueden encargar piezas hechas a mano.
-        </div>
-        <a class="btn btn--outline" href="confeccion-manual.html">Conocer la sección</a>
-      </div>
-    </section>
-  </div>
-</main>
-
-<footer class="site-footer">
-  <div class="container footer-top">
-    <div class="footer-brand">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-      </a>
-      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
-      <div class="footer-social">
-        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
-      <ul class="footer-links">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="personalizado.html">Pedidos personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
-      <ul class="footer-links">
-        <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
-        <li><a href="recursos.html">Recursos de lectura</a></li>
-        <li><a href="glosario.html">Glosario de términos</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
-      <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
-        <li><a href="envios.html">Envíos y entregas</a></li>
-        <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
-    </div>
-  </div>
-  <div class="container footer-bottom">
-    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
-      <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
-      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
-    </div>
-  </div>
-</footer>
-
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-storage-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-<script src="js/core/config.js"></script>
-<script src="js/core/auth.js"></script>
-<script src="js/core/cart.js"></script>
-<script src="js/core/gift-options.js"></script>
-<script src="js/data/books-data.js"></script>
-<script src="js/core/wishlist.js"></script>
-<script src="js/pages/personalizado.js"></script>
-<script src="js/core/search.js"></script>
 <script src="js/core/main.js"></script>
 </body>
 </html>
@@ -32147,7 +32443,7 @@ body { overflow-x: clip; }
   <url><loc>https://libreriatumayortesoro.com/recursos.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
   <url><loc>https://libreriatumayortesoro.com/terminos.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.30</priority></url>
   <url><loc>https://libreriatumayortesoro.com/trabaja-con-nosotros.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.30</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/categoria.html</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.90</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/categoria.html</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.90</priority></url>
   <url><loc>https://libreriatumayortesoro.com/categoria.html?cat=biblias</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
   <url><loc>https://libreriatumayortesoro.com/categoria.html?cat=elena-white</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
   <url><loc>https://libreriatumayortesoro.com/categoria.html?cat=doctrina</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
@@ -32188,30 +32484,30 @@ body { overflow-x: clip; }
   <url><loc>https://libreriatumayortesoro.com/producto.html?id=el-camino-a-cristo</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/el-camino-a-cristo.jpg</image:loc><image:title>El Camino a Cristo — Elena G. White</image:title></image:image></url>
   <url><loc>https://libreriatumayortesoro.com/producto.html?id=el-ministerio-de-curacion</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/el-ministerio-de-curacion.jpg</image:loc><image:title>El Ministerio de Curación — Elena G. White</image:title></image:image></url>
   <url><loc>https://libreriatumayortesoro.com/producto.html?id=la-educacion-cristiana</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/la-educacion-cristiana.jpg</image:loc><image:title>La Educación Cristiana — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-bilingue-rvr-nkjv-marron</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-bilingue-rvr-nkjv-marron.jpg</image:loc><image:title>Biblia Bilingüe RVR/NKJV, Marrón — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-compacta-fucsia-floral-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-compacta-fucsia-floral-cierre.jpg</image:loc><image:title>Biblia Compacta Letra Grande, Fucsia Floral con Cremallera — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-rosa-floreada</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-apuntes-rosa-floreada.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura Entelada, Rosa Floreada — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-negro</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-apuntes-negro.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Negro — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-negro-oro</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Negro/Oro — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-blanco-negro-floral</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Blanco/Negro Floral — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-azul-oscuro-floral</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Azul Oscuro Floral — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-azul-celeste-floral</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Azul Celeste Floral — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-rosa-floral</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Rosa Floral — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-vino-tinto</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Vino Tinto — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-cafe</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-cafe.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Café — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-verde-mariposas</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-verde-mariposas.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Verde Mariposas — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-negro</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-negro.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Negro — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-marron</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-marron.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Marrón — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-beige</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Beige — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-amarillo-abejas-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-amarillo-abejas-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Amarillo Abejas, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-verde-olivo-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-verde-olivo-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Verde Olivo, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-marron-elegante-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-marron-elegante-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Marrón Elegante, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-cafe-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-cafe-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Café, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-beige-floral-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-beige-floral-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Beige Floral, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-morado-flor-dorada-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-morado-flor-dorada-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Morado con Flor Dorada, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-rosa-floral-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Rosa Floral, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-negro-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-negro-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Negro, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-aguila-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-aguila-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Águila, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-bilingue-rvr-nkjv-marron</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-bilingue-rvr-nkjv-marron.jpg</image:loc><image:title>Biblia Bilingüe RVR/NKJV, Marrón — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-compacta-fucsia-floral-cierre</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-compacta-fucsia-floral-cierre.jpg</image:loc><image:title>Biblia Compacta Letra Grande, Fucsia Floral con Cremallera — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-rosa-floreada</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-apuntes-rosa-floreada.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura Entelada, Rosa Floreada — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-negro</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-apuntes-negro.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Negro — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-negro-oro</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Negro/Oro — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-blanco-negro-floral</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Blanco/Negro Floral — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-azul-oscuro-floral</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Azul Oscuro Floral — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-azul-celeste-floral</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Azul Celeste Floral — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-rosa-floral</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Rosa Floral — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-vino-tinto</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Vino Tinto — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-cafe</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-cafe.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Café — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-verde-mariposas</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-verde-mariposas.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Verde Mariposas — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-negro</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-negro.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Negro — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-marron</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-marron.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Marrón — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-beige</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Beige — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-amarillo-abejas-cierre</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-amarillo-abejas-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Amarillo Abejas, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-verde-olivo-cierre</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-verde-olivo-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Verde Olivo, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-marron-elegante-cierre</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-marron-elegante-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Marrón Elegante, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-cafe-cierre</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-cafe-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Café, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-beige-floral-cierre</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-beige-floral-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Beige Floral, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-morado-flor-dorada-cierre</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-morado-flor-dorada-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Morado con Flor Dorada, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-rosa-floral-cierre</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Rosa Floral, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-negro-cierre</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-negro-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Negro, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-aguila-cierre</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-aguila-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Águila, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
   <url><loc>https://libreriatumayortesoro.com/producto.html?id=notas-biograficas-de-elena-g-de-white</loc><lastmod>2026-09-29</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/notas-biograficas-de-elena-g-de-white.jpg</image:loc><image:title>Notas biográficas de Elena G. de White — Elena G. White</image:title></image:image></url>
   <url><loc>https://libreriatumayortesoro.com/producto.html?id=obreros-evangelicos</loc><lastmod>2026-09-29</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/obreros-evangelicos.jpg</image:loc><image:title>Obreros Evangélicos — Elena G. White</image:title></image:image></url>
   <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-steps-to-christ</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-steps-to-christ.jpg</image:loc><image:title>Steps to Christ — Ellen G. White</image:title></image:image></url>
@@ -36173,5 +36469,5 @@ exports.verificarCodigoCorreo = onCall(OPCIONES_LLAMADA, async (request) => {
 
 // ---- Reseñas y facturas (ver pedidos-extra.js) ----
 const { parrafoGoogle, crearExports } = require("./pedidos-extra");
-Object.assign(exports, crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_URL, GMAIL_USER, GMAIL_APP_PASSWORD }));
+Object.assign(exports, crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_URL, GMAIL_USER, GMAIL_APP_PASSWORD, OPCIONES_LLAMADA }));
 ````

@@ -273,7 +273,7 @@
         '<ul class="order-items">' + items + '</ul>' +
         '<p class="order-total">Total: ' + total + '&nbsp;€</p>' +
         bloqueRecibido +
-        (pedido.facturaNumero ? '<button type="button" class="btn btn--outline btn--sm" data-factura="' + docId + '">Descargar factura</button>' : '') +
+        (pedido.facturaNumero || pedido.pagado ? '<button type="button" class="btn btn--outline btn--sm" data-factura="' + docId + '">Descargar factura</button>' : '') +
       '</article>'
     );
   }
@@ -621,8 +621,8 @@
           '<h3 class="book-title"><a href="producto.html?id=' + book.id + '">' + escapeHTML(book.title) + '</a></h3>' +
           '<p class="book-author">' + escapeHTML(book.author) + '</p>' +
           '<div class="book-footer">' +
-            '<span class="book-price">' + fmtPrice(book.price) + '&nbsp;€<small>' + escapeHTML(book.priceNote) + '</small></span>' +
-            '<button class="btn btn--primary btn--sm" data-add-to-cart data-id="' + book.id + '" data-title="' + escapeHTML(book.title) + '" data-author="' + escapeHTML(book.author) + '" data-price="' + book.price + '" data-format="' + escapeHTML(book.format) + '" data-cover="' + book.cover + '">Añadir</button>' +
+            (window.isComingSoon(book) ? '<span class="book-price book-price--soon">Consultar</span>' : '<span class="book-price">' + fmtPrice(book.price) + '&nbsp;€<small>' + escapeHTML(book.priceNote) + '</small></span>') +
+            (window.isComingSoon(book) ? '<a class="btn btn--outline btn--sm" href="consultar.html?id=' + encodeURIComponent(book.id) + '">Consultar</a>' : '<button class="btn btn--primary btn--sm" data-add-to-cart data-id="' + book.id + '" data-title="' + escapeHTML(book.title) + '" data-author="' + escapeHTML(book.author) + '" data-price="' + book.price + '" data-format="' + escapeHTML(book.format) + '" data-cover="' + book.cover + '">Añadir</button>') +
           '</div>' +
         '</div>' +
       '</article>'
