@@ -42,6 +42,7 @@ functions/
   ew-pricing.js
   index.js
   package.json
+  pedidos-extra.js
   seo.js
   shipping-rates.js
   shipping.js
@@ -145,6 +146,137 @@ node_modules/
 *.local
 ````
 
+## File: functions/pedidos-extra.js
+````javascript
+// Recordatorio de reseña y factura en PDF por correo.
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
+
+// Pega aquí tu enlace de reseñas de Google (Perfil de Empresa → «Pedir reseñas»).
+// Mientras esté vacío, los correos no mencionan Google.
+const RESENA_GOOGLE_URL = "";
+// Datos del emisor. Completa la dirección: con ella vacía NO se envían facturas.
+const EMISOR = {
+  nombre: "Abel Martínez Barbu", comercial: "Librería tu mayor tesoro", nif: "21695846S",
+  direccion: "", // calle, número, CP, Alicante
+  email: "libreriamayortesoro@gmail.com",
+};
+const IVA_LIBROS = 4; // libros y su envío
+const IVA_EXTRAS = 21; // extras de regalo
+
+function parrafoGoogle() {
+  return RESENA_GOOGLE_URL
+    ? '<p>Si te apetece, tu opinión en Google también ayuda a que otras personas nos conozcan: <a href="' + RESENA_GOOGLE_URL + '">escribir reseña en Google</a>.</p>'
+    : "";
+}
+
+const eur = (n) => Number(n || 0).toFixed(2).replace(".", ",") + " €";
+
+function pdfFactura(p, numero, fecha) {
+  const PDFDocument = require("pdfkit");
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: "A4", margin: 50 });
+    const partes = [];
+    doc.on("data", (d) => partes.push(d));
+    doc.on("end", () => resolve(Buffer.concat(partes)));
+    doc.on("error", reject);
+    const envio = p.envio || {};
+    doc.font("Helvetica-Bold").fontSize(18).text(EMISOR.comercial);
+    doc.font("Helvetica").fontSize(10).text(EMISOR.nombre + " · NIF " + EMISOR.nif).text(EMISOR.direccion).text(EMISOR.email);
+    doc.moveDown().font("Helvetica-Bold").fontSize(13).text("Factura simplificada " + numero);
+    doc.font("Helvetica").fontSize(10).text("Fecha: " + fecha.toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" })).text("Pedido: " + p.numero);
+    doc.moveDown().text("Cliente: " + (envio.nombre || p.clienteNombre || ""));
+    doc.text([envio.direccion, envio.cp, envio.ciudad, envio.pais].filter(Boolean).join(", "));
+    doc.moveDown();
+    const lineas = (p.items || []).map((it) => ({ t: it.cantidad + " × " + it.titulo, importe: it.precio * it.cantidad, iva: it.esExtra ? IVA_EXTRAS : IVA_LIBROS }));
+    const descuento = (p.descuento || 0) + (p.descuentoCantidad || 0);
+    const bruto = lineas.reduce((a, l) => a + l.importe, 0);
+    const porTipo = {};
+    lineas.forEach((l) => {
+      doc.text(l.t + "  (IVA " + l.iva + " %)   " + eur(l.importe));
+      porTipo[l.iva] = (porTipo[l.iva] || 0) + l.importe - (bruto ? descuento * l.importe / bruto : 0);
+    });
+    if (descuento) doc.text("Descuento   -" + eur(descuento));
+    if (p.gastosEnvio) {
+      doc.text("Envío   " + eur(p.gastosEnvio));
+      porTipo[IVA_LIBROS] = (porTipo[IVA_LIBROS] || 0) + p.gastosEnvio;
+    }
+    doc.moveDown();
+    Object.keys(porTipo).forEach((tipo) => {
+      const base = porTipo[tipo] / (1 + tipo / 100);
+      doc.text("Base " + eur(base) + " · IVA " + tipo + " %: " + eur(porTipo[tipo] - base));
+    });
+    doc.moveDown().font("Helvetica-Bold").fontSize(13).text("Total (IVA incluido): " + eur(p.total));
+    doc.end();
+  });
+}
+
+function crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_URL, GMAIL_USER, GMAIL_APP_PASSWORD }) {
+  const secrets = [GMAIL_USER, GMAIL_APP_PASSWORD];
+  const remitente = () => '"Librería tu mayor tesoro" <' + GMAIL_USER.value().trim() + ">";
+  const hola = (p) => "<p>Hola" + (p.clienteNombre ? ", " + escapeHtml(p.clienteNombre) : "") + ":</p>";
+
+  // Numeración correlativa por año. El número se guarda en el pedido, así
+  // que un reintento nunca gasta uno nuevo.
+  async function numerarFactura(ref) {
+    return db.runTransaction(async (tx) => {
+      const p = (await tx.get(ref)).data();
+      if (p.facturaNumero) return p.facturaNumero;
+      const anio = new Date().getFullYear();
+      const cont = db.collection("contadores").doc("facturas-" + anio);
+      const n = (((await tx.get(cont)).data() || {}).ultimo || 0) + 1;
+      const numero = "F" + anio + "-" + String(n).padStart(4, "0");
+      tx.set(cont, { ultimo: n });
+      tx.update(ref, { facturaNumero: numero, facturaFecha: FieldValue.serverTimestamp() });
+      return numero;
+    });
+  }
+
+  const facturaAlPagar = onDocumentUpdated({ document: "pedidos/{pedidoId}", secrets }, async (event) => {
+    const antes = event.data.before.data();
+    const p = event.data.after.data();
+    if (!p.pagado || antes.pagado || p.facturaEnviadaEn || !p.clienteEmail || !EMISOR.direccion) return;
+    const numero = await numerarFactura(event.data.after.ref);
+    const pdf = await pdfFactura(p, numero, new Date());
+    await crearTransporterGmail().sendMail({
+      from: remitente(), to: p.clienteEmail, bcc: EMISOR.email,
+      subject: "Factura " + numero + " de tu pedido " + p.numero,
+      html: hola(p) + "<p>Te adjuntamos la factura de tu pedido <strong>" + escapeHtml(p.numero) + "</strong>. Gracias por confiar en nosotros.</p>",
+      attachments: [{ filename: "Factura-" + numero + ".pdf", content: pdf }],
+    });
+    await event.data.after.ref.update({ facturaEnviadaEn: FieldValue.serverTimestamp() });
+  });
+
+  // Un solo recordatorio, a los 5 días de la entrega, si no ha opinado.
+  const recordatorioResena = onSchedule({ schedule: "every day 11:00", timeZone: "Europe/Madrid", secrets }, async () => {
+    const dia = 24 * 60 * 60 * 1000;
+    const snap = await db.collection("pedidos")
+      .where("avisoEntregadoEn", ">=", new Date(Date.now() - 20 * dia))
+      .where("avisoEntregadoEn", "<=", new Date(Date.now() - 5 * dia)).get();
+    const transporter = crearTransporterGmail();
+    for (const d of snap.docs) {
+      const p = d.data();
+      if (p.estado !== "entregado" || p.recordatorioResenaEn || !p.clienteEmail) continue;
+      const opinadas = await db.collection("resenas").where("uid", "==", p.uid).limit(1).get();
+      if (!opinadas.empty) continue;
+      try {
+        await transporter.sendMail({
+          from: remitente(), to: p.clienteEmail,
+          subject: "¿Qué tal tu pedido " + p.numero + "?",
+          html: hola(p) + "<p>Hace unos días recibiste tu pedido. Cuando tengas un momento, nos gustaría saber qué te ha parecido. Se tarda un minuto y ayuda mucho a otros lectores.</p>" +
+            '<p><a href="' + SITE_URL + '/cuenta.html#pedidos">Dejar mi opinión en la web</a></p>' + parrafoGoogle() +
+            "<p>Si hubo algún problema, responde a este correo y lo resolvemos.</p>",
+        });
+        await d.ref.update({ recordatorioResenaEn: FieldValue.serverTimestamp() });
+      } catch (e) { console.error("recordatorioResena", p.numero, e); }
+    }
+  });
+  return { facturaAlPagar, recordatorioResena };
+}
+
+module.exports = { parrafoGoogle, crearExports, pdfFactura };
+````
+
 ## File: site.webmanifest
 ````
 {
@@ -188,6 +320,7 @@ node_modules/
     "firebase-admin": "^14.4.0",
     "firebase-functions": "^7.4.0",
     "nodemailer": "^10.0.10",
+    "pdfkit": "^0.17.2",
     "stripe": "^17.4.0"
   }
 }
@@ -1780,97 +1913,6 @@ function closeCartDrawer() {
   if (cartDrawerEl) cartDrawerEl.classList.remove('is-open');
   document.body.classList.remove('no-scroll');
 }
-````
-
-## File: js/core/config.js
-````javascript
-// ==========================================================================
-// CONFIGURACIÓN — sustituye estos valores por los de TU propio proyecto
-// ==========================================================================
-// No pasa nada por dejar esta información en el código: son claves públicas
-// pensadas para usarse en el navegador (la seguridad real la dan las reglas
-// de Firestore y la verificación de dominio, no el secreto de esta clave).
-
-// 1) Firebase → Configuración del proyecto → Tus apps → SDK de Firebase
-var firebaseConfig = {
-  apiKey: "AIzaSyDGOeVoojBP6LHv3prtvuC2c8N_vy3uVRA",
-  // IMPORTANTE (inicio de sesión con Google y otros proveedores): el dominio
-  // de autenticación debe ser el MISMO que el de la web. Si es otro (como
-  // "...firebaseapp.com" mientras la web está en libreriatumayortesoro.com),
-  // los navegadores actuales (Chrome, Safari, Firefox) bloquean el almacenamiento
-  // que comparte con la web y el inicio de sesión "vuelve" sin haberse hecho,
-  // sin dar ningún error. Por eso aquí se usa el dominio desde el que se visita
-  // la web. Para que funcione hay que dar de alta una vez, en Google Cloud,
-  // https://TU-DOMINIO/__/auth/handler (ver las instrucciones que te di).
-  // En local, en web.app o en firebaseapp.com se sigue usando el de siempre.
-  authDomain: /(^|\.)libreriatumayortesoro\.com$/.test(window.location.hostname)
-    ? window.location.hostname
-    : "libreria-tu-mayor-tesoro.firebaseapp.com",
-  projectId: "libreria-tu-mayor-tesoro",
-  storageBucket: "libreria-tu-mayor-tesoro.firebasestorage.app",
-  messagingSenderId: "405006984944",
-  appId: "1:405006984944:web:5529e946c4984932520435"
-};
-
-// 2) EmailJS → Account → General (Public Key) y Email Services / Email Templates
-var emailjsConfig = {
-  publicKey: "Z8d0FXpZong8v6zMg",
-  serviceId: "service_35rkith",
-  customerTemplateId: "template_q9dhnch",
-  ownerTemplateId: "template_iai6flh",
-  ownerEmail: "libreriamayortesoro@gmail.com"
-};
-
-// 3) App Check (opcional, pero muy recomendable) — protege tus funciones y
-// tu base de datos de bots y scripts automáticos que intenten llamarlas
-// sin pasar por tu web de verdad (spam de pedidos, fuerza bruta, etc.).
-// Pasos para activarlo:
-//   a) Firebase Console → Compilación → App Check → Apps → tu app web →
-//      "Registrar" → proveedor "reCAPTCHA Enterprise" → te da una clave de sitio.
-//   b) Pega esa clave aquí abajo, entre las comillas.
-//   c) Sube los cambios y espera a ver tráfico verificado en el panel de
-//      App Check (columna "Solicitudes verificadas") durante uno o dos días.
-//   d) SOLO cuando veas que la mayoría del tráfico ya llega verificado,
-//      activa la aplicación forzosa ("Enforce") en App Check para
-//      Firestore, Storage y Functions. Hazlo en ese orden y no antes,
-//      o corres el riesgo de bloquear a clientes reales por error.
-// Mientras esta clave esté vacía, App Check simplemente no se activa y la
-// web sigue funcionando exactamente igual que ahora.
-var APPCHECK_SITE_KEY = "6LdUPcotAAAAAETPbh8wVT_FdklB1r_xCkNkQfSh";
-
-// 4) Panel de administración (admin.html) — UID(s) de Firebase Authentication
-// que pueden entrar a gestionar los pedidos. Consíguelo en:
-// Firebase Console → Authentication → Users → columna "User UID" (copia el
-// de la cuenta con la que quieras administrar la tienda) y pégalo aquí.
-// Puedes añadir varios UIDs separados por comas si más de una persona
-// gestiona los pedidos.
-var ADMIN_UIDS = [
-  "EPkK3ItKBRhA5bNeqs9PKbM0svB3"
-];
-
-// 4) Formas de iniciar sesión que se muestran en "Mi cuenta".
-// Además del correo con contraseña, que siempre está. Pon "true" solo en las que
-// ya hayas activado en Firebase → Authentication → Método de acceso:
-//   google     → ya activado
-//   emailLink  → "Enlace por correo": entrar sin contraseña. Se activa en Firebase
-//                → Authentication → Método de acceso → Correo electrónico/contraseña
-//                → marca "Vínculo de correo electrónico (acceso sin contraseña)".
-//   facebook   → requiere crear una app en developers.facebook.com
-//   apple      → requiere cuenta de Apple Developer (99 $/año)
-//   microsoft  → requiere registrar una app en Microsoft Entra (gratis)
-var metodosAcceso = {
-  google: true,
-  emailLink: true,
-  facebook: false,
-  apple: false,
-  microsoft: false
-};
-
-// 5) Verificación del correo con código. Las cuentas con correo y contraseña
-// creadas a partir de esta fecha deben verificar su correo (código de 6 dígitos)
-// antes de comprar. Las anteriores no se bloquean. Debe coincidir con
-// VERIFICACION_OBLIGATORIA_DESDE en functions/index.js.
-var VERIFICACION_OBLIGATORIA_DESDE = Date.parse('2026-09-21T00:00:00Z');
 ````
 
 ## File: js/core/cookies.js
@@ -5796,7 +5838,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 39.49,
+    price: 42.49,
     format: 'Tapa dura entelada, dos tonos',
     formatSlug: 'tapa-dura',
     priceNote: 'Envío incluido',
@@ -5817,7 +5859,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 28.49,
+    price: 31.49,
     format: 'Tapa blanda, cierre de cremallera',
     formatSlug: 'tapa-dura',
     priceNote: 'Envío incluido',
@@ -5839,7 +5881,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 39.49,
+    price: 42.49,
     format: 'Tapa dura entelada, con banda elástica',
     formatSlug: 'tapa-dura',
     priceNote: 'Envío incluido',
@@ -5860,7 +5902,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 38.54,
+    price: 41.54,
     format: 'Tapa dura, con banda elástica',
     formatSlug: 'tapa-dura',
     priceNote: 'Envío incluido',
@@ -5881,7 +5923,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 35.70,
+    price: 38.70,
     format: 'Tapa dura',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -5901,7 +5943,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 34.74,
+    price: 37.74,
     format: 'Tapa dura',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -5921,7 +5963,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 34.70,
+    price: 37.70,
     format: 'Tapa dura',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -5941,7 +5983,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 34.70,
+    price: 37.70,
     format: 'Tapa dura',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -5961,7 +6003,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 34.70,
+    price: 37.70,
     format: 'Tapa dura',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -5981,7 +6023,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 34.70,
+    price: 37.70,
     format: 'Tapa dura',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -6001,7 +6043,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 15.74,
+    price: 18.74,
     format: 'Tapa dura, imitación piel',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -6022,7 +6064,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 15.74,
+    price: 18.74,
     format: 'Tapa dura, imitación piel',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -6043,7 +6085,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 16.70,
+    price: 19.70,
     format: 'Tapa dura, imitación piel',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -6064,7 +6106,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 16.70,
+    price: 19.70,
     format: 'Tapa dura, imitación piel',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -6085,7 +6127,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 15.74,
+    price: 18.74,
     format: 'Tapa dura, imitación piel',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -6106,7 +6148,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 20.49,
+    price: 23.49,
     format: 'Tapa dura, con cierre de cremallera',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -6127,7 +6169,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 20.49,
+    price: 23.49,
     format: 'Tapa dura, con cierre de cremallera',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -6148,7 +6190,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 20.49,
+    price: 23.49,
     format: 'Tapa dura, con cierre de cremallera',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -6169,7 +6211,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 20.49,
+    price: 23.49,
     format: 'Tapa dura, con cierre de cremallera',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -6190,7 +6232,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 20.49,
+    price: 23.49,
     format: 'Tapa dura, con cierre de cremallera',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -6211,7 +6253,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 20.49,
+    price: 23.49,
     format: 'Tapa dura, con cierre de cremallera',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -6232,7 +6274,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 20.49,
+    price: 23.49,
     format: 'Tapa dura, con cierre de cremallera',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -6253,7 +6295,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 20.49,
+    price: 23.49,
     format: 'Tapa dura, con cierre de cremallera',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -6274,7 +6316,7 @@ window.BOOKS = [
     authorSlug: 'sociedades-biblicas-unidas',
     category: 'biblias',
     categoryLabel: 'Biblias',
-    price: 20.49,
+    price: 23.49,
     format: 'Tapa dura, con cierre de cremallera',
     formatSlug: 'tapa-dura',
     priceNote: 'IVA incluido',
@@ -8131,7 +8173,7 @@ window.EW_BOOK_DEFAULTS['coleccion-tesoros-de-vida'] = {
     // deja constancia en vez del botón (ver activarConfirmarRecibido, que
     // sustituye este bloque por la invitación a valorar nada más pulsarlo).
     var bloqueRecibido = '';
-    if (pedido.estado === 'enviado' && !pedido.confirmadoCliente) {
+    if ((pedido.estado === 'enviado' || pedido.estado === 'en_reparto') && !pedido.confirmadoCliente) {
       bloqueRecibido = '<div class="order-confirm-receipt" data-confirm-receipt>' +
         '<button type="button" class="btn btn--outline btn--sm" data-confirmar-recibido>He recibido mi pedido</button>' +
         '</div>';
@@ -8143,7 +8185,7 @@ window.EW_BOOK_DEFAULTS['coleccion-tesoros-de-vida'] = {
       '<article class="order-card" data-order-id="' + docId + '">' +
         '<div class="order-card-head">' +
           '<span class="order-number">Pedido #' + (pedido.numero || docId.slice(0, 6).toUpperCase()) + '</span>' +
-          '<span class="order-status order-status--' + (pedido.estado || 'pendiente') + '">' + capitaliza(pedido.estado || 'pendiente') + '</span>' +
+          '<span class="order-status order-status--' + (pedido.estado || 'pendiente') + '">' + capitaliza(pedido.estado || 'pendiente').replace('_', ' ') + '</span>' +
         '</div>' +
         '<p class="order-date">' + fecha + '</p>' +
         '<ul class="order-items">' + items + '</ul>' +
@@ -11181,6 +11223,7 @@ window.CoverCarousel = (function () {
   var ESTADOS = {
     pendiente: 'Pedido recibido',
     enviado: 'Enviado',
+    en_reparto: 'En reparto',
     entregado: 'Entregado'
   };
 
@@ -11249,7 +11292,7 @@ window.CoverCarousel = (function () {
     pagoEl.textContent = pedido.pagado ? 'Pagado' : 'Pago pendiente';
     pagoEl.className = 'pay-badge pay-badge--' + (pedido.pagado ? 'ok' : 'pendiente');
 
-    var ORDEN = ['pendiente', 'enviado', 'entregado'];
+    var ORDEN = ['pendiente', 'enviado', 'en_reparto', 'entregado'];
     var actual = ORDEN.indexOf(pedido.estado);
     document.querySelectorAll('#trackingSteps li').forEach(function (li) {
       var i = ORDEN.indexOf(li.getAttribute('data-step'));
@@ -11828,8 +11871,8 @@ if (sinBloque.length) console.log('⚠️  Sin bloque que sustituir: ' + sinBloq
   "fecha": "2026-09-20"
  },
  "https://libreriatumayortesoro.com/privacidad.html": {
-  "hash": "fe4178d33419",
-  "fecha": "2026-09-20"
+  "hash": "61bece688d9b",
+  "fecha": "2026-12-21"
  },
  "https://libreriatumayortesoro.com/que-es-el-camino-a-cristo.html": {
   "hash": "7ead4917ea87",
@@ -13140,7 +13183,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-bilingue-rvr-nkjv-marron</link>
       <g:image_link>https://libreriatumayortesoro.com/img/biblia-bilingue-rvr-nkjv-marron.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>39.49 EUR</g:price>
+      <g:price>42.49 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13155,7 +13198,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-compacta-fucsia-floral-cierre</link>
       <g:image_link>https://libreriatumayortesoro.com/img/biblia-compacta-fucsia-floral-cierre.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>28.49 EUR</g:price>
+      <g:price>31.49 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13170,7 +13213,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-rosa-floreada</link>
       <g:image_link>https://libreriatumayortesoro.com/img/biblia-apuntes-rosa-floreada.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>39.49 EUR</g:price>
+      <g:price>42.49 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13185,7 +13228,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-negro</link>
       <g:image_link>https://libreriatumayortesoro.com/img/biblia-apuntes-negro.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>38.54 EUR</g:price>
+      <g:price>41.54 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13200,7 +13243,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-negro-oro</link>
       <g:image_link>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>35.70 EUR</g:price>
+      <g:price>38.70 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13215,7 +13258,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-blanco-negro-floral</link>
       <g:image_link>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>34.74 EUR</g:price>
+      <g:price>37.74 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13230,7 +13273,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-azul-oscuro-floral</link>
       <g:image_link>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>34.70 EUR</g:price>
+      <g:price>37.70 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13245,7 +13288,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-azul-celeste-floral</link>
       <g:image_link>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>34.70 EUR</g:price>
+      <g:price>37.70 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13260,7 +13303,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-rosa-floral</link>
       <g:image_link>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>34.70 EUR</g:price>
+      <g:price>37.70 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13275,7 +13318,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-vino-tinto</link>
       <g:image_link>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>34.70 EUR</g:price>
+      <g:price>37.70 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13290,7 +13333,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-cafe</link>
       <g:image_link>https://libreriatumayortesoro.com/img/biblia-rvr60-cafe.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>15.74 EUR</g:price>
+      <g:price>18.74 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13305,7 +13348,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-verde-mariposas</link>
       <g:image_link>https://libreriatumayortesoro.com/img/biblia-rvr60-verde-mariposas.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>15.74 EUR</g:price>
+      <g:price>18.74 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13320,7 +13363,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-negro</link>
       <g:image_link>https://libreriatumayortesoro.com/img/biblia-rvr60-negro.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>16.70 EUR</g:price>
+      <g:price>19.70 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13335,7 +13378,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-marron</link>
       <g:image_link>https://libreriatumayortesoro.com/img/biblia-rvr60-marron.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>16.70 EUR</g:price>
+      <g:price>19.70 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13350,7 +13393,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-beige</link>
       <g:image_link>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>15.74 EUR</g:price>
+      <g:price>18.74 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13365,7 +13408,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-amarillo-abejas-cierre</link>
       <g:image_link>https://libreriatumayortesoro.com/img/biblia-rvr60-amarillo-abejas-cierre.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>20.49 EUR</g:price>
+      <g:price>23.49 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13380,7 +13423,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-verde-olivo-cierre</link>
       <g:image_link>https://libreriatumayortesoro.com/img/biblia-rvr60-verde-olivo-cierre.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>20.49 EUR</g:price>
+      <g:price>23.49 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13395,7 +13438,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-marron-elegante-cierre</link>
       <g:image_link>https://libreriatumayortesoro.com/img/biblia-rvr60-marron-elegante-cierre.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>20.49 EUR</g:price>
+      <g:price>23.49 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13410,7 +13453,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-cafe-cierre</link>
       <g:image_link>https://libreriatumayortesoro.com/img/biblia-rvr60-cafe-cierre.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>20.49 EUR</g:price>
+      <g:price>23.49 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13425,7 +13468,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-beige-floral-cierre</link>
       <g:image_link>https://libreriatumayortesoro.com/img/biblia-rvr60-beige-floral-cierre.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>20.49 EUR</g:price>
+      <g:price>23.49 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13440,7 +13483,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-morado-flor-dorada-cierre</link>
       <g:image_link>https://libreriatumayortesoro.com/img/biblia-rvr60-morado-flor-dorada-cierre.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>20.49 EUR</g:price>
+      <g:price>23.49 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13455,7 +13498,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-rosa-floral-cierre</link>
       <g:image_link>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>20.49 EUR</g:price>
+      <g:price>23.49 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13470,7 +13513,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-negro-cierre</link>
       <g:image_link>https://libreriatumayortesoro.com/img/biblia-rvr60-negro-cierre.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>20.49 EUR</g:price>
+      <g:price>23.49 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13485,7 +13528,7 @@ insert_final_newline = true
       <link>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-aguila-cierre</link>
       <g:image_link>https://libreriatumayortesoro.com/img/biblia-rvr60-aguila-cierre.jpg</g:image_link>
       <g:availability>in_stock</g:availability>
-      <g:price>20.49 EUR</g:price>
+      <g:price>23.49 EUR</g:price>
       <g:condition>new</g:condition>
       <g:brand>Sociedades Bíblicas Unidas</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
@@ -13995,66 +14038,6 @@ Preferred-Languages: es, en
 Canonical: https://libreriatumayortesoro.com/security.txt
 ````
 
-## File: storage.rules
-````
-rules_version = '2';
-
-// ==========================================================================
-// Reglas de Firebase Storage
-// --------------------------------------------------------------------------
-// Aquí solo se guardan las imágenes que los clientes suben para la portada
-// de sus pedidos personalizados (personalizado.html). Cada cliente escribe
-// únicamente dentro de su propia carpeta, con un límite de tamaño y solo
-// imágenes, para que nadie pueda usar el almacenamiento como disco gratis.
-// ==========================================================================
-service firebase.storage {
-  match /b/{bucket}/o {
-
-    function isAdmin() {
-      // 👉 Los mismos UID que en firestore.rules y en js/config.js
-      return request.auth != null && request.auth.uid in [
-        'EPkK3ItKBRhA5bNeqs9PKbM0svB3'
-      ];
-    }
-
-    match /encargos/{uid}/{archivo} {
-      allow read: if request.auth != null &&
-        (request.auth.uid == uid || isAdmin());
-
-      allow create: if request.auth != null &&
-        request.auth.uid == uid &&
-        request.resource.size < 8 * 1024 * 1024 &&
-        request.resource.contentType.matches('image/(jpeg|png|webp)');
-
-      // Una vez subida, la imagen no se modifica ni se borra desde la web
-      // (así queda constancia de lo que pidió el cliente).
-      allow update, delete: if false;
-    }
-
-    // Fotos que los clientes añaden a sus opiniones sobre un libro
-    // (producto.html, pestaña "Opiniones"). Cada persona escribe solo
-    // dentro de su propia carpeta; una vez subida no se puede modificar,
-    // solo se sube una nueva si borra la opinión y deja otra. Son públicas
-    // de lectura porque se muestran a cualquiera en la ficha del libro.
-    match /resenas/{productId}/{uid}/{archivo} {
-      allow read: if true;
-
-      allow create: if request.auth != null &&
-        request.auth.uid == uid &&
-        request.resource.size < 8 * 1024 * 1024 &&
-        request.resource.contentType.matches('image/(jpeg|png|webp)');
-
-      allow update, delete: if false;
-    }
-
-    // Todo lo demás, cerrado.
-    match /{allPaths=**} {
-      allow read, write: if false;
-    }
-  }
-}
-````
-
 ## File: functions/shipping-rates.js
 ````javascript
 // ==========================================================================
@@ -14374,6 +14357,24 @@ service firebase.storage {
   }
 
   // ---- Renderizado ----------------------------------------------------------
+  // Enlaces wa.me con el mensaje ya escrito: tú lo revisas y pulsas enviar.
+  var RESENA_GOOGLE_URL = ''; // el mismo enlace que en functions/pedidos-extra.js
+  function botonesWhatsApp(pedido) {
+    var envio = pedido.envio || {};
+    var tel = String(envio.telefono || '').replace(/[^\d+]/g, '').replace(/^00/, '+');
+    if (!tel) return '<p class="admin-order-line">Sin teléfono para WhatsApp</p>';
+    if (tel.charAt(0) === '+') tel = tel.slice(1);
+    else if ((envio.pais || 'ES') === 'ES' && tel.length === 9) tel = '34' + tel;
+    var hola = 'Hola' + (pedido.clienteNombre ? ', ' + pedido.clienteNombre : '') + '. Te escribimos de Librería tu mayor tesoro. ';
+    function boton(texto, mensaje) {
+      return '<a class="btn btn--outline btn--sm" target="_blank" rel="noopener" href="https://wa.me/' + tel +
+        '?text=' + encodeURIComponent(hola + mensaje) + '">' + texto + '</a>';
+    }
+    return boton('WhatsApp: en reparto', 'Tu pedido ' + pedido.numero + ' está en reparto. Conviene que haya alguien en casa para recogerlo.') +
+      boton('WhatsApp: pedir reseña', 'Esperamos que tu pedido ' + pedido.numero + ' haya llegado bien. Si tienes un momento, nos ayudaría mucho tu opinión en la web: https://libreriatumayortesoro.com/cuenta.html#pedidos' +
+        (RESENA_GOOGLE_URL ? ' y en Google: ' + RESENA_GOOGLE_URL : '') + ' Muchas gracias.');
+  }
+
   function pedidoAdminHTML(pedido) {
     var fecha = pedido.createdAt && pedido.createdAt.toDate
       ? pedido.createdAt.toDate().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -14392,7 +14393,7 @@ service firebase.storage {
           '<span class="admin-order-total">' + fmtEUR(pedido.total) + '</span>' +
           '<span class="pay-badge pay-badge--' + (pedido.pagado ? 'ok' : 'pendiente') + '">' + (pedido.pagado ? 'Pagado' : 'Pago pendiente') + '</span>' +
           '<span class="admin-order-metodo">' + (pedido.metodoPago === 'bizum' ? 'Bizum' : 'Tarjeta') + '</span>' +
-          '<span class="order-status order-status--' + escapeHTML(pedido.estado) + '">' + capitaliza(pedido.estado) + '</span>' +
+          '<span class="order-status order-status--' + escapeHTML(pedido.estado) + '">' + capitaliza(pedido.estado).replace('_', ' ') + '</span>' +
         '</summary>' +
         '<div class="admin-order-body">' +
           '<div class="admin-order-col">' +
@@ -14411,12 +14412,14 @@ service firebase.storage {
               '<select data-estado-select data-id="' + pedido._id + '">' +
                 '<option value="pendiente"' + (pedido.estado === 'pendiente' ? ' selected' : '') + '>Pendiente</option>' +
                 '<option value="enviado"' + (pedido.estado === 'enviado' ? ' selected' : '') + '>Enviado</option>' +
+                '<option value="en_reparto"' + (pedido.estado === 'en_reparto' ? ' selected' : '') + '>En reparto</option>' +
                 '<option value="entregado"' + (pedido.estado === 'entregado' ? ' selected' : '') + '>Entregado</option>' +
               '</select>' +
             '</label>' +
             (pedido.metodoPago === 'bizum' && !pedido.pagado
               ? '<button type="button" class="btn btn--outline btn--sm" data-marcar-pagado data-id="' + pedido._id + '">Marcar pago Bizum recibido</button>'
               : '') +
+            botonesWhatsApp(pedido) +
             '<span class="admin-save-flash" data-save-flash hidden>Guardado ✓</span>' +
           '</div>' +
         '</div>' +
@@ -14590,7 +14593,7 @@ service firebase.storage {
         var pedido = pedidosCache.filter(function (p) { return p._id === id; })[0];
         if (pedido) pedido.estado = nuevoEstado;
         badge.className = 'order-status order-status--' + nuevoEstado;
-        badge.textContent = capitaliza(nuevoEstado);
+        badge.textContent = capitaliza(nuevoEstado).replace('_', ' ');
         actualizarEstadisticas();
         window.dispatchEvent(new CustomEvent('admin-pedidos-cargados', { detail: pedidosCache }));
         if (flash) {
@@ -14673,6 +14676,98 @@ service firebase.storage {
     }
   });
 })();
+````
+
+## File: js/core/config.js
+````javascript
+// ==========================================================================
+// CONFIGURACIÓN — sustituye estos valores por los de TU propio proyecto
+// ==========================================================================
+// No pasa nada por dejar esta información en el código: son claves públicas
+// pensadas para usarse en el navegador (la seguridad real la dan las reglas
+// de Firestore y la verificación de dominio, no el secreto de esta clave).
+
+// 1) Firebase → Configuración del proyecto → Tus apps → SDK de Firebase
+var firebaseConfig = {
+  apiKey: "AIzaSyDGOeVoojBP6LHv3prtvuC2c8N_vy3uVRA",
+  // IMPORTANTE (inicio de sesión con Google y otros proveedores): el dominio
+  // de autenticación debe ser el MISMO que el de la web. Si es otro (como
+  // "...firebaseapp.com" mientras la web está en libreriatumayortesoro.com),
+  // los navegadores actuales (Chrome, Safari, Firefox) bloquean el almacenamiento
+  // que comparte con la web y el inicio de sesión "vuelve" sin haberse hecho,
+  // sin dar ningún error. Por eso aquí se usa el dominio desde el que se visita
+  // la web. Para que funcione hay que dar de alta una vez, en Google Cloud,
+  // https://TU-DOMINIO/__/auth/handler (ver las instrucciones que te di).
+  // En local, en web.app o en firebaseapp.com se sigue usando el de siempre.
+  authDomain: /(^|\.)libreriatumayortesoro\.com$/.test(window.location.hostname)
+    ? window.location.hostname
+    : "libreria-tu-mayor-tesoro.firebaseapp.com",
+  projectId: "libreria-tu-mayor-tesoro",
+  storageBucket: "libreria-tu-mayor-tesoro.firebasestorage.app",
+  messagingSenderId: "405006984944",
+  appId: "1:405006984944:web:5529e946c4984932520435"
+};
+
+// 2) EmailJS → Account → General (Public Key) y Email Services / Email Templates
+var emailjsConfig = {
+  publicKey: "Z8d0FXpZong8v6zMg",
+  serviceId: "service_35rkith",
+  customerTemplateId: "template_q9dhnch",
+  ownerTemplateId: "template_iai6flh",
+  ownerEmail: "libreriamayortesoro@gmail.com"
+};
+
+// 3) App Check (opcional, pero muy recomendable) — protege tus funciones y
+// tu base de datos de bots y scripts automáticos que intenten llamarlas
+// sin pasar por tu web de verdad (spam de pedidos, fuerza bruta, etc.).
+// Pasos para activarlo:
+//   a) Firebase Console → Compilación → App Check → Apps → tu app web →
+//      "Registrar" → proveedor "reCAPTCHA Enterprise" → te da una clave de sitio.
+//   b) Pega esa clave aquí abajo, entre las comillas.
+//   c) Sube los cambios y espera a ver tráfico verificado en el panel de
+//      App Check (columna "Solicitudes verificadas") durante uno o dos días.
+//   d) SOLO cuando veas que la mayoría del tráfico ya llega verificado,
+//      activa la aplicación forzosa ("Enforce") en App Check para
+//      Firestore, Storage y Functions. Hazlo en ese orden y no antes,
+//      o corres el riesgo de bloquear a clientes reales por error.
+// Mientras esta clave esté vacía, App Check simplemente no se activa y la
+// web sigue funcionando exactamente igual que ahora.
+var APPCHECK_SITE_KEY = "6LdUPcotAAAAAETPbh8wVT_FdklB1r_xCkNkQfSh";
+
+// 4) Panel de administración (admin.html) — UID(s) de Firebase Authentication
+// que pueden entrar a gestionar los pedidos. Consíguelo en:
+// Firebase Console → Authentication → Users → columna "User UID" (copia el
+// de la cuenta con la que quieras administrar la tienda) y pégalo aquí.
+// Puedes añadir varios UIDs separados por comas si más de una persona
+// gestiona los pedidos.
+var ADMIN_UIDS = [
+  "EPkK3ItKBRhA5bNeqs9PKbM0svB3",
+  "RnQM0DI9orPiC66aB1ScrtyBYtA2"
+];
+
+// 4) Formas de iniciar sesión que se muestran en "Mi cuenta".
+// Además del correo con contraseña, que siempre está. Pon "true" solo en las que
+// ya hayas activado en Firebase → Authentication → Método de acceso:
+//   google     → ya activado
+//   emailLink  → "Enlace por correo": entrar sin contraseña. Se activa en Firebase
+//                → Authentication → Método de acceso → Correo electrónico/contraseña
+//                → marca "Vínculo de correo electrónico (acceso sin contraseña)".
+//   facebook   → requiere crear una app en developers.facebook.com
+//   apple      → requiere cuenta de Apple Developer (99 $/año)
+//   microsoft  → requiere registrar una app en Microsoft Entra (gratis)
+var metodosAcceso = {
+  google: true,
+  emailLink: true,
+  facebook: false,
+  apple: false,
+  microsoft: false
+};
+
+// 5) Verificación del correo con código. Las cuentas con correo y contraseña
+// creadas a partir de esta fecha deben verificar su correo (código de 6 dígitos)
+// antes de comprar. Las anteriores no se bloquean. Debe coincidir con
+// VERIFICACION_OBLIGATORIA_DESDE en functions/index.js.
+var VERIFICACION_OBLIGATORIA_DESDE = Date.parse('2026-09-21T00:00:00Z');
 ````
 
 ## File: js/pages/shop.js
@@ -15636,6 +15731,67 @@ portadas-clasicas/
     "deploy": "firebase deploy",
     "deploy:web": "firebase deploy --only hosting",
     "deploy:functions": "firebase deploy --only functions"
+  }
+}
+````
+
+## File: storage.rules
+````
+rules_version = '2';
+
+// ==========================================================================
+// Reglas de Firebase Storage
+// --------------------------------------------------------------------------
+// Aquí solo se guardan las imágenes que los clientes suben para la portada
+// de sus pedidos personalizados (personalizado.html). Cada cliente escribe
+// únicamente dentro de su propia carpeta, con un límite de tamaño y solo
+// imágenes, para que nadie pueda usar el almacenamiento como disco gratis.
+// ==========================================================================
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAdmin() {
+      // 👉 Los mismos UID que en firestore.rules y en js/config.js
+      return request.auth != null && request.auth.uid in [
+        'EPkK3ItKBRhA5bNeqs9PKbM0svB3',
+        'RnQM0DI9orPiC66aB1ScrtyBYtA2'
+      ];
+    }
+
+    match /encargos/{uid}/{archivo} {
+      allow read: if request.auth != null &&
+        (request.auth.uid == uid || isAdmin());
+
+      allow create: if request.auth != null &&
+        request.auth.uid == uid &&
+        request.resource.size < 8 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|png|webp)');
+
+      // Una vez subida, la imagen no se modifica ni se borra desde la web
+      // (así queda constancia de lo que pidió el cliente).
+      allow update, delete: if false;
+    }
+
+    // Fotos que los clientes añaden a sus opiniones sobre un libro
+    // (producto.html, pestaña "Opiniones"). Cada persona escribe solo
+    // dentro de su propia carpeta; una vez subida no se puede modificar,
+    // solo se sube una nueva si borra la opinión y deja otra. Son públicas
+    // de lectura porque se muestran a cualquiera en la ficha del libro.
+    match /resenas/{productId}/{uid}/{archivo} {
+      allow read: if true;
+
+      allow create: if request.auth != null &&
+        request.auth.uid == uid &&
+        request.resource.size < 8 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|png|webp)');
+
+      allow update, delete: if false;
+    }
+
+    // Todo lo demás, cerrado.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
   }
 }
 ````
@@ -17017,6 +17173,136 @@ portadas-clasicas/
 })();
 ````
 
+## File: README.md
+````markdown
+# Librería tu mayor tesoro
+
+Tienda de libros (Biblias, Elena G. White y literatura afín) en **HTML + CSS + JS puro, sin build**,
+sobre **Firebase** (Hosting + Firestore + Auth + Storage + Cloud Functions) y pagos con Stripe.
+Proyecto Firebase: `libreria-tu-mayor-tesoro`.
+
+## Mapa del proyecto
+
+```
+/                        Páginas públicas (.html). Se quedan en la raíz a propósito: sus URLs ya
+│                        están en Google, en sitemap.xml y en los correos. No las muevas.
+├─ css/styles.css        Todos los estilos. Tokens de marca al principio (:root).
+├─ js/
+│  ├─ core/              Lo que carga (casi) toda página: config, auth, main, cart, cookies,
+│  │                     gift-options, search, wishlist
+│  ├─ data/              Los DATOS de la tienda: books-data (catálogo), ew-pricing (precios de
+│  │                     impresión), shipping-rates (tarifas de envío)
+│  ├─ pages/             Un archivo por página/función concreta: shop, product, checkout, account,
+│  │                     personalizado, seguimiento, glosario, recursos, consejo, soul-finder…
+│  └─ admin/             Solo para admin.html: admin, admin-encargos, admin-stats
+├─ functions/            Cloud Functions (servidor): index.js (pedidos, Stripe, correos, SEO…),
+│                        ew-pricing.js y shipping-rates.js (copias de js/data/),
+│                        seo.js (textos de SEO de categorías y autores)
+├─ scripts/              Herramientas de Node (no se publican en la web)
+│  ├─ verificar-catalogo.js   Se ejecuta SOLO antes de cada deploy (predeploy)
+│  ├─ anadir-libros.js        Alta de libros nuevos
+│  ├─ anadir-portadas.js      Alta de portadas «clásica»
+│  ├─ comprobar-web.js        Detecta enlaces rotos, errores de sintaxis y menú/pie desincronizados
+│  ├─ sincronizar-cabecera-pie.js  Copia el menú y el pie a todas las páginas
+│  ├─ generar-seo.js          Crea sitemap.xml y google-merchant.xml (también en cada deploy)
+│  └─ plantillas/             menu.html y pie.html: el ÚNICO sitio donde se editan
+├─ img/                  Imágenes (.webp + .jpg)
+├─ firebase.json · firestore.rules · firestore.indexes.json · storage.rules · .firebaserc
+└─ sitemap.xml · robots.txt · site.webmanifest
+```
+
+## Comandos habituales
+
+| Quiero…                                   | Comando                  |
+|-------------------------------------------|--------------------------|
+| Ver la web en local                       | `npm run servir`         |
+| Comprobar enlaces rotos y sintaxis        | `npm run comprobar`      |
+| Regenerar sitemap y feed de Google Shopping | `npm run seo` |
+| Cambiar el menú o el pie en TODAS las páginas | edita `scripts/plantillas/` y `npm run sincronizar` |
+| Comprobar que web y servidor coinciden    | `npm run verificar`      |
+| Publicar todo                             | `npm run deploy`         |
+| Publicar solo la web / solo el servidor   | `npm run deploy:web` · `npm run deploy:functions` |
+| Añadir libros nuevos                      | `npm run libros:anadir`  |
+| Añadir portadas «clásica»                 | `npm run portadas:anadir`|
+
+`firebase deploy` ejecuta `verificar-catalogo.js` solo: si web y servidor no coinciden, **para el despliegue**.
+
+## Archivos que viven duplicados (web ↔ servidor)
+
+El servidor nunca se fía de los precios del navegador, así que tiene su propia copia.
+**Si cambias uno, cambia el otro** (`npm run verificar` te avisa si se desajustan):
+
+| Web (navegador)               | Servidor                      | Qué contiene           |
+|-------------------------------|-------------------------------|------------------------|
+| `js/data/shipping-rates.js`   | `functions/shipping-rates.js` | Tarifas de envío (idénticos) |
+| `js/data/ew-pricing.js`       | `functions/ew-pricing.js`     | Precios de impresión   |
+| `js/data/books-data.js`       | `CATALOGO` en `functions/index.js` | Catálogo (lo sincroniza solo el predeploy) |
+| `js/core/gift-options.js`     | bloque de regalo en `functions/index.js` | Precios de opciones de regalo |
+
+## Seguridad: qué se publica y qué no
+
+Hosting publica la carpeta raíz entera (`"public": "."`), así que `firebase.json → hosting.ignore`
+deja fuera todo lo que no es web: `scripts/`, `functions/`, `package.json`, copias `*.bak*`,
+`_archivo/`, reglas, README, etc. **Si creas una carpeta o archivo nuevo que no sea web, añádelo ahí.**
+
+## Reglas de orden (para que siga así)
+
+- JS nuevo de una página → `js/pages/`. Si lo usan casi todas → `js/core/`. Si son datos → `js/data/`.
+- Scripts de Node → `scripts/`. Nunca en la raíz.
+- Copias de seguridad → fuera del proyecto o en `_archivo/` (ni se publica ni se sube a git).
+- Páginas HTML nuevas → raíz + añadir a `sitemap.xml` (`npm run comprobar` avisa si falta el archivo).
+
+## Menú y pie de página
+
+Están escritos en el HTML de cada página (salen al instante y sin JavaScript), pero se editan en un
+solo sitio: `scripts/plantillas/menu.html` y `pie.html`. Después, `npm run sincronizar` los copia a las
+31 páginas (todas menos `admin.html`). `npm run comprobar` avisa si alguna página se ha quedado distinta.
+La pestaña activa del menú la marca `js/core/main.js` según la página.
+
+## Orden de la Home
+
+Hero → Novedades → Libros destacados → Categorías → ¿Qué busca tu alma hoy? → Guías para empezar →
+Pedido personalizado. Cada sección es un bloque `<section>` independiente en `index.html`: para
+reordenar, corta y pega el bloque entero.
+
+## Seguridad — capas y pendientes
+
+Capas activas: reglas de Firestore/Storage (cada cliente solo toca lo suyo; campos y enlaces validados),
+precios y pedidos recalculados en el servidor, firma del webhook de Stripe, claves en Secret Manager,
+límite de intentos por IP/cuenta (`comprobarLimite`), moderación de opiniones, CSP + HSTS + cabeceras en
+`firebase.json`, `security.txt`.
+
+Pendiente de TI (consola, no se puede hacer desde el código):
+1. **App Check obligatorio**: `EXIGIR_APPCHECK` en `functions/index.js` (instrucciones allí) + «Enforce» en
+   Firestore y Storage desde la consola de App Check.
+2. **Restringir la clave de API** (Google Cloud → APIs y servicios → Credenciales): solo referentes
+   `libreriatumayortesoro.com/*` y `libreria-tu-mayor-tesoro.firebaseapp.com/*`.
+3. **Verificación en 2 pasos** en la cuenta de Google del administrador (la que tiene el UID de admin) y en la de Gmail.
+4. **Authentication → Configuración**: activar «protección contra enumeración de correos» y política de contraseñas.
+5. **Alertas de presupuesto** en Google Cloud (Facturación → Presupuestos) para enterarte si un bot dispara el gasto.
+6. **Stripe Radar**: revisar reglas (bloquear tarjetas con CVC/CP incorrectos) y activar avisos de disputas.
+
+## SEO (posicionamiento en Google)
+
+- **Fichas de libro** (`/producto.html?id=…`) y **categorías/autores** (`/categoria.html?cat=…`, `?autor=…`)
+  las sirven las funciones `productoMeta` y `categoriaMeta` con el HTML ya completo para Google: título,
+  descripción, canonical, Open Graph, datos estructurados (Libro + Producto con precio, envío, devoluciones y
+  valoraciones reales), migas de pan y texto principal. Los ficheros reales son `producto-app.html` y
+  `categoria-app.html` (no se publican tal cual; ver `firebase.json → rewrites`).
+- **Redirecciones 301**: una ficha vieja fusionada (`EW_MERGED_REDIRECTS`) redirige a la nueva; un id que no
+  existe devuelve 404 + noindex. Las búsquedas internas (`?q=`) no se indexan.
+- **sitemap.xml** y **google-merchant.xml** se regeneran solos en cada deploy (`scripts/generar-seo.js`).
+  No los edites a mano. `lastmod` solo cambia cuando cambia el contenido (`scripts/sitemap-fechas.json`).
+- **Una página nueva de categoría o autor**: añádela en `functions/seo.js` y despliega.
+  Un autor solo funciona si tiene casilla en el filtro de autores de `categoria-app.html`.
+- Un libro sale en el sitemap y en Google Shopping si no es «próximamente» (precio numérico en `books-data.js`)
+  y no está en `NO_DISPONIBLES`.
+
+Pasos en la consola de Google (una sola vez): Search Console → añadir `libreriatumayortesoro.com` →
+Sitemaps → `sitemap.xml`; Merchant Center → Productos → Feed → fichero programado →
+`https://libreriatumayortesoro.com/google-merchant.xml` (diaria) y configurar ahí los envíos y devoluciones.
+````
+
 ## File: firestore.rules
 ````
 rules_version = '2';
@@ -17030,7 +17316,8 @@ service cloud.firestore {
     function isAdmin() {
       // 👉 Sustituye estos valores por tus UID reales de Firebase Authentication
       return isSignedIn() && request.auth.uid in [
-        'EPkK3ItKBRhA5bNeqs9PKbM0svB3'
+        'EPkK3ItKBRhA5bNeqs9PKbM0svB3',
+        'RnQM0DI9orPiC66aB1ScrtyBYtA2'
       ];
     }
 
@@ -17113,9 +17400,9 @@ service cloud.firestore {
       // Function) invitando a valorar los libros.
       allow update: if (isAdmin() &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado']) &&
-        request.resource.data.estado in ['pendiente', 'enviado', 'entregado']) ||
+        request.resource.data.estado in ['pendiente', 'enviado', 'en_reparto', 'entregado']) ||
         (isSignedIn() && resource.data.uid == request.auth.uid &&
-          resource.data.estado == 'enviado' &&
+          resource.data.estado in ['enviado', 'en_reparto'] &&
           !('confirmadoCliente' in resource.data) &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmadoCliente', 'confirmadoClienteEn']) &&
           request.resource.data.confirmadoCliente == true &&
@@ -17340,136 +17627,6 @@ service cloud.firestore {
     }
   }
 }
-````
-
-## File: README.md
-````markdown
-# Librería tu mayor tesoro
-
-Tienda de libros (Biblias, Elena G. White y literatura afín) en **HTML + CSS + JS puro, sin build**,
-sobre **Firebase** (Hosting + Firestore + Auth + Storage + Cloud Functions) y pagos con Stripe.
-Proyecto Firebase: `libreria-tu-mayor-tesoro`.
-
-## Mapa del proyecto
-
-```
-/                        Páginas públicas (.html). Se quedan en la raíz a propósito: sus URLs ya
-│                        están en Google, en sitemap.xml y en los correos. No las muevas.
-├─ css/styles.css        Todos los estilos. Tokens de marca al principio (:root).
-├─ js/
-│  ├─ core/              Lo que carga (casi) toda página: config, auth, main, cart, cookies,
-│  │                     gift-options, search, wishlist
-│  ├─ data/              Los DATOS de la tienda: books-data (catálogo), ew-pricing (precios de
-│  │                     impresión), shipping-rates (tarifas de envío)
-│  ├─ pages/             Un archivo por página/función concreta: shop, product, checkout, account,
-│  │                     personalizado, seguimiento, glosario, recursos, consejo, soul-finder…
-│  └─ admin/             Solo para admin.html: admin, admin-encargos, admin-stats
-├─ functions/            Cloud Functions (servidor): index.js (pedidos, Stripe, correos, SEO…),
-│                        ew-pricing.js y shipping-rates.js (copias de js/data/),
-│                        seo.js (textos de SEO de categorías y autores)
-├─ scripts/              Herramientas de Node (no se publican en la web)
-│  ├─ verificar-catalogo.js   Se ejecuta SOLO antes de cada deploy (predeploy)
-│  ├─ anadir-libros.js        Alta de libros nuevos
-│  ├─ anadir-portadas.js      Alta de portadas «clásica»
-│  ├─ comprobar-web.js        Detecta enlaces rotos, errores de sintaxis y menú/pie desincronizados
-│  ├─ sincronizar-cabecera-pie.js  Copia el menú y el pie a todas las páginas
-│  ├─ generar-seo.js          Crea sitemap.xml y google-merchant.xml (también en cada deploy)
-│  └─ plantillas/             menu.html y pie.html: el ÚNICO sitio donde se editan
-├─ img/                  Imágenes (.webp + .jpg)
-├─ firebase.json · firestore.rules · firestore.indexes.json · storage.rules · .firebaserc
-└─ sitemap.xml · robots.txt · site.webmanifest
-```
-
-## Comandos habituales
-
-| Quiero…                                   | Comando                  |
-|-------------------------------------------|--------------------------|
-| Ver la web en local                       | `npm run servir`         |
-| Comprobar enlaces rotos y sintaxis        | `npm run comprobar`      |
-| Regenerar sitemap y feed de Google Shopping | `npm run seo` |
-| Cambiar el menú o el pie en TODAS las páginas | edita `scripts/plantillas/` y `npm run sincronizar` |
-| Comprobar que web y servidor coinciden    | `npm run verificar`      |
-| Publicar todo                             | `npm run deploy`         |
-| Publicar solo la web / solo el servidor   | `npm run deploy:web` · `npm run deploy:functions` |
-| Añadir libros nuevos                      | `npm run libros:anadir`  |
-| Añadir portadas «clásica»                 | `npm run portadas:anadir`|
-
-`firebase deploy` ejecuta `verificar-catalogo.js` solo: si web y servidor no coinciden, **para el despliegue**.
-
-## Archivos que viven duplicados (web ↔ servidor)
-
-El servidor nunca se fía de los precios del navegador, así que tiene su propia copia.
-**Si cambias uno, cambia el otro** (`npm run verificar` te avisa si se desajustan):
-
-| Web (navegador)               | Servidor                      | Qué contiene           |
-|-------------------------------|-------------------------------|------------------------|
-| `js/data/shipping-rates.js`   | `functions/shipping-rates.js` | Tarifas de envío (idénticos) |
-| `js/data/ew-pricing.js`       | `functions/ew-pricing.js`     | Precios de impresión   |
-| `js/data/books-data.js`       | `CATALOGO` en `functions/index.js` | Catálogo (lo sincroniza solo el predeploy) |
-| `js/core/gift-options.js`     | bloque de regalo en `functions/index.js` | Precios de opciones de regalo |
-
-## Seguridad: qué se publica y qué no
-
-Hosting publica la carpeta raíz entera (`"public": "."`), así que `firebase.json → hosting.ignore`
-deja fuera todo lo que no es web: `scripts/`, `functions/`, `package.json`, copias `*.bak*`,
-`_archivo/`, reglas, README, etc. **Si creas una carpeta o archivo nuevo que no sea web, añádelo ahí.**
-
-## Reglas de orden (para que siga así)
-
-- JS nuevo de una página → `js/pages/`. Si lo usan casi todas → `js/core/`. Si son datos → `js/data/`.
-- Scripts de Node → `scripts/`. Nunca en la raíz.
-- Copias de seguridad → fuera del proyecto o en `_archivo/` (ni se publica ni se sube a git).
-- Páginas HTML nuevas → raíz + añadir a `sitemap.xml` (`npm run comprobar` avisa si falta el archivo).
-
-## Menú y pie de página
-
-Están escritos en el HTML de cada página (salen al instante y sin JavaScript), pero se editan en un
-solo sitio: `scripts/plantillas/menu.html` y `pie.html`. Después, `npm run sincronizar` los copia a las
-31 páginas (todas menos `admin.html`). `npm run comprobar` avisa si alguna página se ha quedado distinta.
-La pestaña activa del menú la marca `js/core/main.js` según la página.
-
-## Orden de la Home
-
-Hero → Novedades → Libros destacados → Categorías → ¿Qué busca tu alma hoy? → Guías para empezar →
-Pedido personalizado. Cada sección es un bloque `<section>` independiente en `index.html`: para
-reordenar, corta y pega el bloque entero.
-
-## Seguridad — capas y pendientes
-
-Capas activas: reglas de Firestore/Storage (cada cliente solo toca lo suyo; campos y enlaces validados),
-precios y pedidos recalculados en el servidor, firma del webhook de Stripe, claves en Secret Manager,
-límite de intentos por IP/cuenta (`comprobarLimite`), moderación de opiniones, CSP + HSTS + cabeceras en
-`firebase.json`, `security.txt`.
-
-Pendiente de TI (consola, no se puede hacer desde el código):
-1. **App Check obligatorio**: `EXIGIR_APPCHECK` en `functions/index.js` (instrucciones allí) + «Enforce» en
-   Firestore y Storage desde la consola de App Check.
-2. **Restringir la clave de API** (Google Cloud → APIs y servicios → Credenciales): solo referentes
-   `libreriatumayortesoro.com/*` y `libreria-tu-mayor-tesoro.firebaseapp.com/*`.
-3. **Verificación en 2 pasos** en la cuenta de Google del administrador (la que tiene el UID de admin) y en la de Gmail.
-4. **Authentication → Configuración**: activar «protección contra enumeración de correos» y política de contraseñas.
-5. **Alertas de presupuesto** en Google Cloud (Facturación → Presupuestos) para enterarte si un bot dispara el gasto.
-6. **Stripe Radar**: revisar reglas (bloquear tarjetas con CVC/CP incorrectos) y activar avisos de disputas.
-
-## SEO (posicionamiento en Google)
-
-- **Fichas de libro** (`/producto.html?id=…`) y **categorías/autores** (`/categoria.html?cat=…`, `?autor=…`)
-  las sirven las funciones `productoMeta` y `categoriaMeta` con el HTML ya completo para Google: título,
-  descripción, canonical, Open Graph, datos estructurados (Libro + Producto con precio, envío, devoluciones y
-  valoraciones reales), migas de pan y texto principal. Los ficheros reales son `producto-app.html` y
-  `categoria-app.html` (no se publican tal cual; ver `firebase.json → rewrites`).
-- **Redirecciones 301**: una ficha vieja fusionada (`EW_MERGED_REDIRECTS`) redirige a la nueva; un id que no
-  existe devuelve 404 + noindex. Las búsquedas internas (`?q=`) no se indexan.
-- **sitemap.xml** y **google-merchant.xml** se regeneran solos en cada deploy (`scripts/generar-seo.js`).
-  No los edites a mano. `lastmod` solo cambia cuando cambia el contenido (`scripts/sitemap-fechas.json`).
-- **Una página nueva de categoría o autor**: añádela en `functions/seo.js` y despliega.
-  Un autor solo funciona si tiene casilla en el filtro de autores de `categoria-app.html`.
-- Un libro sale en el sitemap y en Google Shopping si no es «próximamente» (precio numérico en `books-data.js`)
-  y no está en `NO_DISPONIBLES`.
-
-Pasos en la consola de Google (una sola vez): Search Console → añadir `libreriatumayortesoro.com` →
-Sitemaps → `sitemap.xml`; Merchant Center → Productos → Feed → fichero programado →
-`https://libreriatumayortesoro.com/google-merchant.xml` (diaria) y configurar ahí los envíos y devoluciones.
 ````
 
 ## File: robots.txt
@@ -19767,6 +19924,7 @@ Sitemap: https://libreriatumayortesoro.com/sitemap.xml
       <ol class="tracking-steps" id="trackingSteps">
         <li data-step="pendiente"><span class="tracking-step-dot"></span>Pedido recibido</li>
         <li data-step="enviado"><span class="tracking-step-dot"></span>Enviado</li>
+        <li data-step="en_reparto"><span class="tracking-step-dot"></span>En reparto</li>
         <li data-step="entregado"><span class="tracking-step-dot"></span>Entregado</li>
       </ol>
 
@@ -21482,6 +21640,7 @@ Sitemap: https://libreriatumayortesoro.com/sitemap.xml
             <button type="button" class="admin-filter-btn is-active" data-status-filter="todos">Todos</button>
             <button type="button" class="admin-filter-btn" data-status-filter="pendiente">Pendientes</button>
             <button type="button" class="admin-filter-btn" data-status-filter="enviado">Enviados</button>
+            <button type="button" class="admin-filter-btn" data-status-filter="en_reparto">En reparto</button>
             <button type="button" class="admin-filter-btn" data-status-filter="entregado">Entregados</button>
           </div>
           <input type="search" id="adminSearch" class="admin-search" aria-label="Buscar por número de pedido, nombre o email" placeholder="Buscar por nº de pedido, nombre o email…">
@@ -27203,7 +27362,7 @@ module.exports = { hasEWPrintOptions, resolverImpresion, getEWPrice, EW_BOOK_DEF
   <url><loc>https://libreriatumayortesoro.com/personalizado.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.50</priority></url>
   <url><loc>https://libreriatumayortesoro.com/por-donde-empezar-elena-g-white.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
   <url><loc>https://libreriatumayortesoro.com/preguntas-frecuentes.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/privacidad.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.30</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/privacidad.html</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.30</priority></url>
   <url><loc>https://libreriatumayortesoro.com/que-es-el-camino-a-cristo.html</loc><lastmod>2026-09-30</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
   <url><loc>https://libreriatumayortesoro.com/que-es-el-conflicto-de-los-siglos.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
   <url><loc>https://libreriatumayortesoro.com/que-es-el-deseado-de-todas-las-gentes.html</loc><lastmod>2026-09-30</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
@@ -28618,6 +28777,7 @@ body.no-scroll { overflow: hidden; }
 .order-number { font-weight: 700; color: var(--navy); font-size: 0.92rem; }
 .order-status { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 4px 10px; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); }
 .order-status--pendiente { background: oklch(0.95 0.06 85); color: oklch(0.42 0.09 75); }
+.order-status--en_reparto { background: oklch(0.94 0.06 80); color: oklch(0.42 0.1 70); }
 .order-status--enviado { background: oklch(0.94 0.05 230); color: oklch(0.4 0.1 250); }
 .order-status--entregado { background: oklch(0.93 0.06 150); color: oklch(0.38 0.1 150); }
 .order-date { color: var(--muted-foreground); font-size: 0.8rem; margin-bottom: 8px; }
@@ -33912,7 +34072,7 @@ const CATALOGO = {
   "biblia-bilingue-rvr-nkjv-marron": {
     title: "Biblia Bilingüe RVR/NKJV, Marrón",
     format: "Tapa dura entelada, dos tonos",
-    price: 39.49,
+    price: 42.49,
     freeShipping: true,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
@@ -33923,7 +34083,7 @@ const CATALOGO = {
   "biblia-compacta-fucsia-floral-cierre": {
     title: "Biblia Compacta Letra Grande, Fucsia Floral con Cremallera",
     format: "Tapa blanda, cierre de cremallera",
-    price: 28.49,
+    price: 31.49,
     freeShipping: true,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
@@ -33934,7 +34094,7 @@ const CATALOGO = {
   "biblia-apuntes-rosa-floreada": {
     title: "Biblia de Apuntes Tapa Dura Entelada, Rosa Floreada",
     format: "Tapa dura entelada, con banda elástica",
-    price: 39.49,
+    price: 42.49,
     freeShipping: true,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
@@ -33945,7 +34105,7 @@ const CATALOGO = {
   "biblia-apuntes-negro": {
     title: "Biblia de Apuntes Tapa Dura, Negro",
     format: "Tapa dura, con banda elástica",
-    price: 38.54,
+    price: 41.54,
     freeShipping: true,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
@@ -33956,7 +34116,7 @@ const CATALOGO = {
   "biblia-apuntes-negro-oro": {
     title: "Biblia de Apuntes Tapa Dura, Negro/Oro",
     format: "Tapa dura",
-    price: 35.7,
+    price: 38.70,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -33966,7 +34126,7 @@ const CATALOGO = {
   "biblia-apuntes-blanco-negro-floral": {
     title: "Biblia de Apuntes Tapa Dura, Blanco/Negro Floral",
     format: "Tapa dura",
-    price: 34.74,
+    price: 37.74,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -33976,7 +34136,7 @@ const CATALOGO = {
   "biblia-apuntes-azul-oscuro-floral": {
     title: "Biblia de Apuntes Tapa Dura, Azul Oscuro Floral",
     format: "Tapa dura",
-    price: 34.7,
+    price: 37.70,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -33986,7 +34146,7 @@ const CATALOGO = {
   "biblia-apuntes-azul-celeste-floral": {
     title: "Biblia de Apuntes Tapa Dura, Azul Celeste Floral",
     format: "Tapa dura",
-    price: 34.7,
+    price: 37.70,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -33996,7 +34156,7 @@ const CATALOGO = {
   "biblia-apuntes-rosa-floral": {
     title: "Biblia de Apuntes Tapa Dura, Rosa Floral",
     format: "Tapa dura",
-    price: 34.7,
+    price: 37.70,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -34006,7 +34166,7 @@ const CATALOGO = {
   "biblia-apuntes-vino-tinto": {
     title: "Biblia de Apuntes Tapa Dura, Vino Tinto",
     format: "Tapa dura",
-    price: 34.7,
+    price: 37.70,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -34016,7 +34176,7 @@ const CATALOGO = {
   "biblia-rvr60-cafe": {
     title: "Biblia RVR60 Letra Grande, Café",
     format: "Tapa dura, imitación piel",
-    price: 15.74,
+    price: 18.74,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -34026,7 +34186,7 @@ const CATALOGO = {
   "biblia-rvr60-verde-mariposas": {
     title: "Biblia RVR60 Letra Grande, Verde Mariposas",
     format: "Tapa dura, imitación piel",
-    price: 15.74,
+    price: 18.74,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -34036,7 +34196,7 @@ const CATALOGO = {
   "biblia-rvr60-negro": {
     title: "Biblia RVR60 Letra Grande, Negro",
     format: "Tapa dura, imitación piel",
-    price: 16.7,
+    price: 19.70,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -34046,7 +34206,7 @@ const CATALOGO = {
   "biblia-rvr60-marron": {
     title: "Biblia RVR60 Letra Grande, Marrón",
     format: "Tapa dura, imitación piel",
-    price: 16.7,
+    price: 19.70,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -34056,7 +34216,7 @@ const CATALOGO = {
   "biblia-rvr60-beige": {
     title: "Biblia RVR60 Letra Grande, Beige",
     format: "Tapa dura, imitación piel",
-    price: 15.74,
+    price: 18.74,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -34066,7 +34226,7 @@ const CATALOGO = {
   "biblia-rvr60-amarillo-abejas-cierre": {
     title: "Biblia RVR60 Letra Grande, Amarillo Abejas, con Cierre",
     format: "Tapa dura, con cierre de cremallera",
-    price: 20.49,
+    price: 23.49,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -34076,7 +34236,7 @@ const CATALOGO = {
   "biblia-rvr60-verde-olivo-cierre": {
     title: "Biblia RVR60 Letra Grande, Verde Olivo, con Cierre",
     format: "Tapa dura, con cierre de cremallera",
-    price: 20.49,
+    price: 23.49,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -34086,7 +34246,7 @@ const CATALOGO = {
   "biblia-rvr60-marron-elegante-cierre": {
     title: "Biblia RVR60 Letra Grande, Marrón Elegante, con Cierre",
     format: "Tapa dura, con cierre de cremallera",
-    price: 20.49,
+    price: 23.49,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -34096,7 +34256,7 @@ const CATALOGO = {
   "biblia-rvr60-cafe-cierre": {
     title: "Biblia RVR60 Letra Grande, Café, con Cierre",
     format: "Tapa dura, con cierre de cremallera",
-    price: 20.49,
+    price: 23.49,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -34106,7 +34266,7 @@ const CATALOGO = {
   "biblia-rvr60-beige-floral-cierre": {
     title: "Biblia RVR60 Letra Grande, Beige Floral, con Cierre",
     format: "Tapa dura, con cierre de cremallera",
-    price: 20.49,
+    price: 23.49,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -34116,7 +34276,7 @@ const CATALOGO = {
   "biblia-rvr60-morado-flor-dorada-cierre": {
     title: "Biblia RVR60 Letra Grande, Morado con Flor Dorada, con Cierre",
     format: "Tapa dura, con cierre de cremallera",
-    price: 20.49,
+    price: 23.49,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -34126,7 +34286,7 @@ const CATALOGO = {
   "biblia-rvr60-rosa-floral-cierre": {
     title: "Biblia RVR60 Letra Grande, Rosa Floral, con Cierre",
     format: "Tapa dura, con cierre de cremallera",
-    price: 20.49,
+    price: 23.49,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -34136,7 +34296,7 @@ const CATALOGO = {
   "biblia-rvr60-negro-cierre": {
     title: "Biblia RVR60 Letra Grande, Negro, con Cierre",
     format: "Tapa dura, con cierre de cremallera",
-    price: 20.49,
+    price: 23.49,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -34146,7 +34306,7 @@ const CATALOGO = {
   "biblia-rvr60-aguila-cierre": {
     title: "Biblia RVR60 Letra Grande, Águila, con Cierre",
     format: "Tapa dura, con cierre de cremallera",
-    price: 20.49,
+    price: 23.49,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -34546,7 +34706,7 @@ exports.crearPedido = onCall(OPCIONES_LLAMADA, async (request) => {
 // ==========================================================================
 exports.marcarPedidoPagado = onCall(OPCIONES_LLAMADA, async (request) => {
   const auth = request.auth;
-  const ADMIN_UIDS = ["EPkK3ItKBRhA5bNeqs9PKbM0svB3"];
+  const ADMIN_UIDS = ["EPkK3ItKBRhA5bNeqs9PKbM0svB3", "RnQM0DI9orPiC66aB1ScrtyBYtA2"];
   if (!auth || !ADMIN_UIDS.includes(auth.uid)) {
     throw new HttpsError("permission-denied", "Solo el administrador puede confirmar un pago.");
   }
@@ -35669,6 +35829,7 @@ exports.avisoPedidoRecibido = onDocumentUpdated(
     const antes = event.data.before.data();
     const despues = event.data.after.data();
     if (despues.confirmadoCliente !== true || antes.confirmadoCliente === true) return;
+    if (despues.avisoEntregadoEn) return; // ya se le pidió la opinión al marcar la entrega
     if (!despues.clienteEmail || !Array.isArray(despues.items)) return;
 
     const libros = despues.items.filter((it) => !it.esExtra);
@@ -35690,6 +35851,7 @@ exports.avisoPedidoRecibido = onDocumentUpdated(
         '<p style="text-align:center;margin:26px 0">' +
           '<a href="' + SITE_URL + '/cuenta.html#pedidos" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">Dejar mi opinión</a>' +
         "</p>" +
+        parrafoGoogle() +
         '<p style="font-size:0.85em;color:#777">Si algo no llegó como esperabas, respóndenos a este correo y te lo solucionamos. ' +
         'Cualquier duda, escríbenos a <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a>.</p>' +
       "</div>"
@@ -35721,22 +35883,27 @@ exports.avisoCambioEstado = onDocumentUpdated(
     const antes = event.data.before.data();
     const despues = event.data.after.data();
     if (antes.estado === despues.estado) return;
-    if (despues.estado !== "enviado" && despues.estado !== "entregado") return;
+    if (!["enviado", "en_reparto", "entregado"].includes(despues.estado)) return;
     if (!despues.clienteEmail) return;
 
-    const marca = despues.estado === "enviado" ? "avisoEnviadoEn" : "avisoEntregadoEn";
+    const marca = { enviado: "avisoEnviadoEn", en_reparto: "avisoRepartoEn", entregado: "avisoEntregadoEn" }[despues.estado];
     if (despues[marca]) return; // ya se avisó de este estado
 
     const numero = escapeHtml(despues.numero || "");
     const enlace = SITE_URL + "/seguimiento.html?numero=" + encodeURIComponent(despues.numero || "");
     const saludo = despues.clienteNombre ? "Hola, " + escapeHtml(despues.clienteNombre) + ":" : "Hola:";
     const esEnviado = despues.estado === "enviado";
-    const cuerpo = esEnviado
+    const enReparto = despues.estado === "en_reparto";
+    const cuerpo = enReparto
+      ? "<p>Tu pedido <strong>" + numero + "</strong> está <strong>en reparto</strong>. El transportista lo lleva a tu dirección, así que conviene que haya alguien para recogerlo.</p>" +
+        '<p style="text-align:center;margin:26px 0"><a href="' + enlace + '">Ver el estado de mi pedido</a></p>'
+      : esEnviado
       ? "<p>¡Buenas noticias! Tu pedido <strong>" + numero + "</strong> ya está <strong>enviado</strong>.</p>" +
         '<p style="text-align:center;margin:26px 0"><a href="' + enlace + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">Ver el estado de mi pedido</a></p>' +
         "<p>Cuando lo tengas en tus manos, puedes confirmarlo en <em>Mi cuenta → Mis pedidos</em>.</p>"
       : "<p>Tu pedido <strong>" + numero + "</strong> figura como <strong>entregado</strong>. Esperamos que lo disfrutes.</p>" +
         '<p style="text-align:center;margin:26px 0"><a href="' + SITE_URL + '/cuenta.html#pedidos" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">Dejar mi opinión</a></p>' +
+        parrafoGoogle() +
         "<p>Si algo no llegó como esperabas, respóndenos a este correo y te lo solucionamos.</p>";
     const html =
       '<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;color:#2b2b2b">' +
@@ -35750,7 +35917,7 @@ exports.avisoCambioEstado = onDocumentUpdated(
       await transporter.sendMail({
         from: '"Librería tu mayor tesoro" <' + GMAIL_USER.value().trim() + ">",
         to: despues.clienteEmail,
-        subject: esEnviado ? "Tu pedido " + (despues.numero || "") + " ya está en camino" : "Tu pedido " + (despues.numero || "") + " ha sido entregado",
+        subject: enReparto ? "Tu pedido " + (despues.numero || "") + " está en reparto" : esEnviado ? "Tu pedido " + (despues.numero || "") + " ya está en camino" : "Tu pedido " + (despues.numero || "") + " ha sido entregado",
         html,
       });
       await event.data.after.ref.update({ [marca]: FieldValue.serverTimestamp() });
@@ -35997,4 +36164,8 @@ exports.verificarCodigoCorreo = onCall(OPCIONES_LLAMADA, async (request) => {
   await ref.delete().catch(() => {});
   return { ok: true };
 });
+
+// ---- Reseñas y facturas (ver pedidos-extra.js) ----
+const { parrafoGoogle, crearExports } = require("./pedidos-extra");
+Object.assign(exports, crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_URL, GMAIL_USER, GMAIL_APP_PASSWORD }));
 ````

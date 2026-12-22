@@ -255,7 +255,7 @@
     // deja constancia en vez del botón (ver activarConfirmarRecibido, que
     // sustituye este bloque por la invitación a valorar nada más pulsarlo).
     var bloqueRecibido = '';
-    if (pedido.estado === 'enviado' && !pedido.confirmadoCliente) {
+    if ((pedido.estado === 'enviado' || pedido.estado === 'en_reparto') && !pedido.confirmadoCliente) {
       bloqueRecibido = '<div class="order-confirm-receipt" data-confirm-receipt>' +
         '<button type="button" class="btn btn--outline btn--sm" data-confirmar-recibido>He recibido mi pedido</button>' +
         '</div>';
@@ -267,7 +267,7 @@
       '<article class="order-card" data-order-id="' + docId + '">' +
         '<div class="order-card-head">' +
           '<span class="order-number">Pedido #' + (pedido.numero || docId.slice(0, 6).toUpperCase()) + '</span>' +
-          '<span class="order-status order-status--' + (pedido.estado || 'pendiente') + '">' + capitaliza(pedido.estado || 'pendiente') + '</span>' +
+          '<span class="order-status order-status--' + (pedido.estado || 'pendiente') + '">' + capitaliza(pedido.estado || 'pendiente').replace('_', ' ') + '</span>' +
         '</div>' +
         '<p class="order-date">' + fecha + '</p>' +
         '<ul class="order-items">' + items + '</ul>' +

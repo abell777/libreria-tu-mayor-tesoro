@@ -23,6 +23,24 @@
   }
 
   // ---- Renderizado ----------------------------------------------------------
+  // Enlaces wa.me con el mensaje ya escrito: tú lo revisas y pulsas enviar.
+  var RESENA_GOOGLE_URL = ''; // el mismo enlace que en functions/pedidos-extra.js
+  function botonesWhatsApp(pedido) {
+    var envio = pedido.envio || {};
+    var tel = String(envio.telefono || '').replace(/[^\d+]/g, '').replace(/^00/, '+');
+    if (!tel) return '<p class="admin-order-line">Sin teléfono para WhatsApp</p>';
+    if (tel.charAt(0) === '+') tel = tel.slice(1);
+    else if ((envio.pais || 'ES') === 'ES' && tel.length === 9) tel = '34' + tel;
+    var hola = 'Hola' + (pedido.clienteNombre ? ', ' + pedido.clienteNombre : '') + '. Te escribimos de Librería tu mayor tesoro. ';
+    function boton(texto, mensaje) {
+      return '<a class="btn btn--outline btn--sm" target="_blank" rel="noopener" href="https://wa.me/' + tel +
+        '?text=' + encodeURIComponent(hola + mensaje) + '">' + texto + '</a>';
+    }
+    return boton('WhatsApp: en reparto', 'Tu pedido ' + pedido.numero + ' está en reparto. Conviene que haya alguien en casa para recogerlo.') +
+      boton('WhatsApp: pedir reseña', 'Esperamos que tu pedido ' + pedido.numero + ' haya llegado bien. Si tienes un momento, nos ayudaría mucho tu opinión en la web: https://libreriatumayortesoro.com/cuenta.html#pedidos' +
+        (RESENA_GOOGLE_URL ? ' y en Google: ' + RESENA_GOOGLE_URL : '') + ' Muchas gracias.');
+  }
+
   function pedidoAdminHTML(pedido) {
     var fecha = pedido.createdAt && pedido.createdAt.toDate
       ? pedido.createdAt.toDate().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -41,7 +59,7 @@
           '<span class="admin-order-total">' + fmtEUR(pedido.total) + '</span>' +
           '<span class="pay-badge pay-badge--' + (pedido.pagado ? 'ok' : 'pendiente') + '">' + (pedido.pagado ? 'Pagado' : 'Pago pendiente') + '</span>' +
           '<span class="admin-order-metodo">' + (pedido.metodoPago === 'bizum' ? 'Bizum' : 'Tarjeta') + '</span>' +
-          '<span class="order-status order-status--' + escapeHTML(pedido.estado) + '">' + capitaliza(pedido.estado) + '</span>' +
+          '<span class="order-status order-status--' + escapeHTML(pedido.estado) + '">' + capitaliza(pedido.estado).replace('_', ' ') + '</span>' +
         '</summary>' +
         '<div class="admin-order-body">' +
           '<div class="admin-order-col">' +
@@ -60,12 +78,14 @@
               '<select data-estado-select data-id="' + pedido._id + '">' +
                 '<option value="pendiente"' + (pedido.estado === 'pendiente' ? ' selected' : '') + '>Pendiente</option>' +
                 '<option value="enviado"' + (pedido.estado === 'enviado' ? ' selected' : '') + '>Enviado</option>' +
+                '<option value="en_reparto"' + (pedido.estado === 'en_reparto' ? ' selected' : '') + '>En reparto</option>' +
                 '<option value="entregado"' + (pedido.estado === 'entregado' ? ' selected' : '') + '>Entregado</option>' +
               '</select>' +
             '</label>' +
             (pedido.metodoPago === 'bizum' && !pedido.pagado
               ? '<button type="button" class="btn btn--outline btn--sm" data-marcar-pagado data-id="' + pedido._id + '">Marcar pago Bizum recibido</button>'
               : '') +
+            botonesWhatsApp(pedido) +
             '<span class="admin-save-flash" data-save-flash hidden>Guardado ✓</span>' +
           '</div>' +
         '</div>' +
@@ -239,7 +259,7 @@
         var pedido = pedidosCache.filter(function (p) { return p._id === id; })[0];
         if (pedido) pedido.estado = nuevoEstado;
         badge.className = 'order-status order-status--' + nuevoEstado;
-        badge.textContent = capitaliza(nuevoEstado);
+        badge.textContent = capitaliza(nuevoEstado).replace('_', ' ');
         actualizarEstadisticas();
         window.dispatchEvent(new CustomEvent('admin-pedidos-cargados', { detail: pedidosCache }));
         if (flash) {

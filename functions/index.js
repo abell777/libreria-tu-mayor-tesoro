@@ -1826,7 +1826,7 @@ const CATALOGO = {
   "biblia-bilingue-rvr-nkjv-marron": {
     title: "Biblia Bilingüe RVR/NKJV, Marrón",
     format: "Tapa dura entelada, dos tonos",
-    price: 39.49,
+    price: 42.49,
     freeShipping: true,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
@@ -1837,7 +1837,7 @@ const CATALOGO = {
   "biblia-compacta-fucsia-floral-cierre": {
     title: "Biblia Compacta Letra Grande, Fucsia Floral con Cremallera",
     format: "Tapa blanda, cierre de cremallera",
-    price: 28.49,
+    price: 31.49,
     freeShipping: true,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
@@ -1848,7 +1848,7 @@ const CATALOGO = {
   "biblia-apuntes-rosa-floreada": {
     title: "Biblia de Apuntes Tapa Dura Entelada, Rosa Floreada",
     format: "Tapa dura entelada, con banda elástica",
-    price: 39.49,
+    price: 42.49,
     freeShipping: true,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
@@ -1859,7 +1859,7 @@ const CATALOGO = {
   "biblia-apuntes-negro": {
     title: "Biblia de Apuntes Tapa Dura, Negro",
     format: "Tapa dura, con banda elástica",
-    price: 38.54,
+    price: 41.54,
     freeShipping: true,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
@@ -1870,7 +1870,7 @@ const CATALOGO = {
   "biblia-apuntes-negro-oro": {
     title: "Biblia de Apuntes Tapa Dura, Negro/Oro",
     format: "Tapa dura",
-    price: 35.7,
+    price: 38.70,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -1880,7 +1880,7 @@ const CATALOGO = {
   "biblia-apuntes-blanco-negro-floral": {
     title: "Biblia de Apuntes Tapa Dura, Blanco/Negro Floral",
     format: "Tapa dura",
-    price: 34.74,
+    price: 37.74,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -1890,7 +1890,7 @@ const CATALOGO = {
   "biblia-apuntes-azul-oscuro-floral": {
     title: "Biblia de Apuntes Tapa Dura, Azul Oscuro Floral",
     format: "Tapa dura",
-    price: 34.7,
+    price: 37.70,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -1900,7 +1900,7 @@ const CATALOGO = {
   "biblia-apuntes-azul-celeste-floral": {
     title: "Biblia de Apuntes Tapa Dura, Azul Celeste Floral",
     format: "Tapa dura",
-    price: 34.7,
+    price: 37.70,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -1910,7 +1910,7 @@ const CATALOGO = {
   "biblia-apuntes-rosa-floral": {
     title: "Biblia de Apuntes Tapa Dura, Rosa Floral",
     format: "Tapa dura",
-    price: 34.7,
+    price: 37.70,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -1920,7 +1920,7 @@ const CATALOGO = {
   "biblia-apuntes-vino-tinto": {
     title: "Biblia de Apuntes Tapa Dura, Vino Tinto",
     format: "Tapa dura",
-    price: 34.7,
+    price: 37.70,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -1930,7 +1930,7 @@ const CATALOGO = {
   "biblia-rvr60-cafe": {
     title: "Biblia RVR60 Letra Grande, Café",
     format: "Tapa dura, imitación piel",
-    price: 15.74,
+    price: 18.74,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -1940,7 +1940,7 @@ const CATALOGO = {
   "biblia-rvr60-verde-mariposas": {
     title: "Biblia RVR60 Letra Grande, Verde Mariposas",
     format: "Tapa dura, imitación piel",
-    price: 15.74,
+    price: 18.74,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -1950,7 +1950,7 @@ const CATALOGO = {
   "biblia-rvr60-negro": {
     title: "Biblia RVR60 Letra Grande, Negro",
     format: "Tapa dura, imitación piel",
-    price: 16.7,
+    price: 19.70,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -1960,7 +1960,7 @@ const CATALOGO = {
   "biblia-rvr60-marron": {
     title: "Biblia RVR60 Letra Grande, Marrón",
     format: "Tapa dura, imitación piel",
-    price: 16.7,
+    price: 19.70,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -1970,7 +1970,7 @@ const CATALOGO = {
   "biblia-rvr60-beige": {
     title: "Biblia RVR60 Letra Grande, Beige",
     format: "Tapa dura, imitación piel",
-    price: 15.74,
+    price: 18.74,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -1980,7 +1980,7 @@ const CATALOGO = {
   "biblia-rvr60-amarillo-abejas-cierre": {
     title: "Biblia RVR60 Letra Grande, Amarillo Abejas, con Cierre",
     format: "Tapa dura, con cierre de cremallera",
-    price: 20.49,
+    price: 23.49,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -1990,7 +1990,7 @@ const CATALOGO = {
   "biblia-rvr60-verde-olivo-cierre": {
     title: "Biblia RVR60 Letra Grande, Verde Olivo, con Cierre",
     format: "Tapa dura, con cierre de cremallera",
-    price: 20.49,
+    price: 23.49,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -2000,7 +2000,7 @@ const CATALOGO = {
   "biblia-rvr60-marron-elegante-cierre": {
     title: "Biblia RVR60 Letra Grande, Marrón Elegante, con Cierre",
     format: "Tapa dura, con cierre de cremallera",
-    price: 20.49,
+    price: 23.49,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -2010,7 +2010,7 @@ const CATALOGO = {
   "biblia-rvr60-cafe-cierre": {
     title: "Biblia RVR60 Letra Grande, Café, con Cierre",
     format: "Tapa dura, con cierre de cremallera",
-    price: 20.49,
+    price: 23.49,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -2020,7 +2020,7 @@ const CATALOGO = {
   "biblia-rvr60-beige-floral-cierre": {
     title: "Biblia RVR60 Letra Grande, Beige Floral, con Cierre",
     format: "Tapa dura, con cierre de cremallera",
-    price: 20.49,
+    price: 23.49,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -2030,7 +2030,7 @@ const CATALOGO = {
   "biblia-rvr60-morado-flor-dorada-cierre": {
     title: "Biblia RVR60 Letra Grande, Morado con Flor Dorada, con Cierre",
     format: "Tapa dura, con cierre de cremallera",
-    price: 20.49,
+    price: 23.49,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -2040,7 +2040,7 @@ const CATALOGO = {
   "biblia-rvr60-rosa-floral-cierre": {
     title: "Biblia RVR60 Letra Grande, Rosa Floral, con Cierre",
     format: "Tapa dura, con cierre de cremallera",
-    price: 20.49,
+    price: 23.49,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -2050,7 +2050,7 @@ const CATALOGO = {
   "biblia-rvr60-negro-cierre": {
     title: "Biblia RVR60 Letra Grande, Negro, con Cierre",
     format: "Tapa dura, con cierre de cremallera",
-    price: 20.49,
+    price: 23.49,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -2060,7 +2060,7 @@ const CATALOGO = {
   "biblia-rvr60-aguila-cierre": {
     title: "Biblia RVR60 Letra Grande, Águila, con Cierre",
     format: "Tapa dura, con cierre de cremallera",
-    price: 20.49,
+    price: 23.49,
     author: "Sociedades Bíblicas Unidas",
     category: "biblias",
     categoryLabel: "Biblias",
@@ -3583,6 +3583,7 @@ exports.avisoPedidoRecibido = onDocumentUpdated(
     const antes = event.data.before.data();
     const despues = event.data.after.data();
     if (despues.confirmadoCliente !== true || antes.confirmadoCliente === true) return;
+    if (despues.avisoEntregadoEn) return; // ya se le pidió la opinión al marcar la entrega
     if (!despues.clienteEmail || !Array.isArray(despues.items)) return;
 
     const libros = despues.items.filter((it) => !it.esExtra);
@@ -3604,6 +3605,7 @@ exports.avisoPedidoRecibido = onDocumentUpdated(
         '<p style="text-align:center;margin:26px 0">' +
           '<a href="' + SITE_URL + '/cuenta.html#pedidos" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">Dejar mi opinión</a>' +
         "</p>" +
+        parrafoGoogle() +
         '<p style="font-size:0.85em;color:#777">Si algo no llegó como esperabas, respóndenos a este correo y te lo solucionamos. ' +
         'Cualquier duda, escríbenos a <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a>.</p>' +
       "</div>"
@@ -3635,22 +3637,27 @@ exports.avisoCambioEstado = onDocumentUpdated(
     const antes = event.data.before.data();
     const despues = event.data.after.data();
     if (antes.estado === despues.estado) return;
-    if (despues.estado !== "enviado" && despues.estado !== "entregado") return;
+    if (!["enviado", "en_reparto", "entregado"].includes(despues.estado)) return;
     if (!despues.clienteEmail) return;
 
-    const marca = despues.estado === "enviado" ? "avisoEnviadoEn" : "avisoEntregadoEn";
+    const marca = { enviado: "avisoEnviadoEn", en_reparto: "avisoRepartoEn", entregado: "avisoEntregadoEn" }[despues.estado];
     if (despues[marca]) return; // ya se avisó de este estado
 
     const numero = escapeHtml(despues.numero || "");
     const enlace = SITE_URL + "/seguimiento.html?numero=" + encodeURIComponent(despues.numero || "");
     const saludo = despues.clienteNombre ? "Hola, " + escapeHtml(despues.clienteNombre) + ":" : "Hola:";
     const esEnviado = despues.estado === "enviado";
-    const cuerpo = esEnviado
+    const enReparto = despues.estado === "en_reparto";
+    const cuerpo = enReparto
+      ? "<p>Tu pedido <strong>" + numero + "</strong> está <strong>en reparto</strong>. El transportista lo lleva a tu dirección, así que conviene que haya alguien para recogerlo.</p>" +
+        '<p style="text-align:center;margin:26px 0"><a href="' + enlace + '">Ver el estado de mi pedido</a></p>'
+      : esEnviado
       ? "<p>¡Buenas noticias! Tu pedido <strong>" + numero + "</strong> ya está <strong>enviado</strong>.</p>" +
         '<p style="text-align:center;margin:26px 0"><a href="' + enlace + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">Ver el estado de mi pedido</a></p>' +
         "<p>Cuando lo tengas en tus manos, puedes confirmarlo en <em>Mi cuenta → Mis pedidos</em>.</p>"
       : "<p>Tu pedido <strong>" + numero + "</strong> figura como <strong>entregado</strong>. Esperamos que lo disfrutes.</p>" +
         '<p style="text-align:center;margin:26px 0"><a href="' + SITE_URL + '/cuenta.html#pedidos" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">Dejar mi opinión</a></p>' +
+        parrafoGoogle() +
         "<p>Si algo no llegó como esperabas, respóndenos a este correo y te lo solucionamos.</p>";
     const html =
       '<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;color:#2b2b2b">' +
@@ -3664,7 +3671,7 @@ exports.avisoCambioEstado = onDocumentUpdated(
       await transporter.sendMail({
         from: '"Librería tu mayor tesoro" <' + GMAIL_USER.value().trim() + ">",
         to: despues.clienteEmail,
-        subject: esEnviado ? "Tu pedido " + (despues.numero || "") + " ya está en camino" : "Tu pedido " + (despues.numero || "") + " ha sido entregado",
+        subject: enReparto ? "Tu pedido " + (despues.numero || "") + " está en reparto" : esEnviado ? "Tu pedido " + (despues.numero || "") + " ya está en camino" : "Tu pedido " + (despues.numero || "") + " ha sido entregado",
         html,
       });
       await event.data.after.ref.update({ [marca]: FieldValue.serverTimestamp() });
@@ -3911,3 +3918,7 @@ exports.verificarCodigoCorreo = onCall(OPCIONES_LLAMADA, async (request) => {
   await ref.delete().catch(() => {});
   return { ok: true };
 });
+
+// ---- Reseñas y facturas (ver pedidos-extra.js) ----
+const { parrafoGoogle, crearExports } = require("./pedidos-extra");
+Object.assign(exports, crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_URL, GMAIL_USER, GMAIL_APP_PASSWORD }));

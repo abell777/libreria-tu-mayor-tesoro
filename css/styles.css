@@ -1302,6 +1302,7 @@ body.no-scroll { overflow: hidden; }
 .order-number { font-weight: 700; color: var(--navy); font-size: 0.92rem; }
 .order-status { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 4px 10px; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); }
 .order-status--pendiente { background: oklch(0.95 0.06 85); color: oklch(0.42 0.09 75); }
+.order-status--en_reparto { background: oklch(0.94 0.06 80); color: oklch(0.42 0.1 70); }
 .order-status--enviado { background: oklch(0.94 0.05 230); color: oklch(0.4 0.1 250); }
 .order-status--entregado { background: oklch(0.93 0.06 150); color: oklch(0.38 0.1 150); }
 .order-date { color: var(--muted-foreground); font-size: 0.8rem; margin-bottom: 8px; }

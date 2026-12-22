@@ -93,9 +93,9 @@ service cloud.firestore {
       // Function) invitando a valorar los libros.
       allow update: if (isAdmin() &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado']) &&
-        request.resource.data.estado in ['pendiente', 'enviado', 'entregado']) ||
+        request.resource.data.estado in ['pendiente', 'enviado', 'en_reparto', 'entregado']) ||
         (isSignedIn() && resource.data.uid == request.auth.uid &&
-          resource.data.estado == 'enviado' &&
+          resource.data.estado in ['enviado', 'en_reparto'] &&
           !('confirmadoCliente' in resource.data) &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmadoCliente', 'confirmadoClienteEn']) &&
           request.resource.data.confirmadoCliente == true &&

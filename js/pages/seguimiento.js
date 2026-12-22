@@ -19,6 +19,7 @@
   var ESTADOS = {
     pendiente: 'Pedido recibido',
     enviado: 'Enviado',
+    en_reparto: 'En reparto',
     entregado: 'Entregado'
   };
 
@@ -87,7 +88,7 @@
     pagoEl.textContent = pedido.pagado ? 'Pagado' : 'Pago pendiente';
     pagoEl.className = 'pay-badge pay-badge--' + (pedido.pagado ? 'ok' : 'pendiente');
 
-    var ORDEN = ['pendiente', 'enviado', 'entregado'];
+    var ORDEN = ['pendiente', 'enviado', 'en_reparto', 'entregado'];
     var actual = ORDEN.indexOf(pedido.estado);
     document.querySelectorAll('#trackingSteps li').forEach(function (li) {
       var i = ORDEN.indexOf(li.getAttribute('data-step'));
