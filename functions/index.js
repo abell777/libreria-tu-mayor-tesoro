@@ -3923,4 +3923,4 @@ exports.verificarCodigoCorreo = onCall(OPCIONES_LLAMADA, async (request) => {
 
 // ---- Reseñas y facturas (ver pedidos-extra.js) ----
 const { parrafoGoogle, crearExports } = require("./pedidos-extra");
-Object.assign(exports, crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_URL, GMAIL_USER, GMAIL_APP_PASSWORD }));
+Object.assign(exports, crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_URL, GMAIL_USER, GMAIL_APP_PASSWORD, OPCIONES_LLAMADA }));

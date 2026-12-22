@@ -273,6 +273,7 @@
         '<ul class="order-items">' + items + '</ul>' +
         '<p class="order-total">Total: ' + total + '&nbsp;€</p>' +
         bloqueRecibido +
+        (pedido.facturaNumero ? '<button type="button" class="btn btn--outline btn--sm" data-factura="' + docId + '">Descargar factura</button>' : '') +
       '</article>'
     );
   }
@@ -281,6 +282,25 @@
   // Se llama una vez por cada tarjeta insertada (lista completa y el
   // resumen de "Tu último pedido"), pasándole el pedido ya conocido para no
   // tener que volver a leerlo de Firestore.
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-factura]');
+    if (!b) return;
+    b.disabled = true;
+    b.textContent = 'Preparando…';
+    firebase.functions().httpsCallable('descargarFactura')({ pedidoId: b.getAttribute('data-factura') }).then(function (r) {
+      var a = document.createElement('a');
+      a.href = 'data:application/pdf;base64,' + r.data.pdf;
+      a.download = r.data.nombre;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      b.textContent = 'Descargar factura';
+    }).catch(function (err) {
+      console.error('No se pudo descargar la factura', err);
+      b.textContent = 'No se pudo descargar. Reintentar';
+    }).then(function () { b.disabled = false; });
+  });
+
   function activarConfirmarRecibido(article, pedido, docId) {
     var btn = article.querySelector('[data-confirmar-recibido]');
     if (!btn) return;

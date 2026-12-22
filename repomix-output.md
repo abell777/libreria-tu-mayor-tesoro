@@ -175,141 +175,6 @@ node_modules/
 }
 ````
 
-## File: functions/pedidos-extra.js
-````javascript
-// Recordatorio de reseña y factura en PDF por correo.
-const { onSchedule } = require("firebase-functions/v2/scheduler");
-const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
-
-// Pega aquí tu enlace de reseñas de Google (Perfil de Empresa → «Pedir reseñas»).
-// Mientras esté vacío, los correos no mencionan Google.
-const RESENA_GOOGLE_URL = "";
-// Datos del emisor. La dirección es opcional en la factura simplificada; nombre y NIF son obligatorios.
-const EMISOR = {
-  nombre: "Abel Martínez Barbu", comercial: "Librería tu mayor tesoro", nif: "21695846S",
-  direccion: "", // calle, número, CP, Alicante
-  email: "libreriamayortesoro@gmail.com",
-};
-const IVA_LIBROS = 4; // libros y su envío
-const IVA_EXTRAS = 21; // extras de regalo
-
-function parrafoGoogle() {
-  return RESENA_GOOGLE_URL
-    ? '<p>Si te apetece, tu opinión en Google también ayuda a que otras personas nos conozcan: <a href="' + RESENA_GOOGLE_URL + '">escribir reseña en Google</a>.</p>'
-    : "";
-}
-
-const boton = (url, texto) => '<p style="text-align:center;margin:26px 0"><a href="' + url + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">' + texto + "</a></p>";
-
-const eur = (n) => Number(n || 0).toFixed(2).replace(".", ",") + " €";
-
-function pdfFactura(p, numero, fecha) {
-  const PDFDocument = require("pdfkit");
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 50 });
-    const partes = [];
-    doc.on("data", (d) => partes.push(d));
-    doc.on("end", () => resolve(Buffer.concat(partes)));
-    doc.on("error", reject);
-    const envio = p.envio || {};
-    doc.font("Helvetica-Bold").fontSize(18).text(EMISOR.comercial);
-    doc.font("Helvetica").fontSize(10).text(EMISOR.nombre + " · NIF " + EMISOR.nif);
-    if (EMISOR.direccion) doc.text(EMISOR.direccion);
-    doc.text(EMISOR.email);
-    doc.moveDown().font("Helvetica-Bold").fontSize(13).text("Factura simplificada " + numero);
-    doc.font("Helvetica").fontSize(10).text("Fecha: " + fecha.toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" })).text("Pedido: " + p.numero);
-    doc.moveDown().text("Cliente: " + (envio.nombre || p.clienteNombre || ""));
-    doc.text([envio.direccion, envio.cp, envio.ciudad, envio.pais].filter(Boolean).join(", "));
-    doc.moveDown();
-    const lineas = (p.items || []).map((it) => ({ t: it.cantidad + " × " + it.titulo, importe: it.precio * it.cantidad, iva: it.esExtra ? IVA_EXTRAS : IVA_LIBROS }));
-    const descuento = (p.descuento || 0) + (p.descuentoCantidad || 0);
-    const bruto = lineas.reduce((a, l) => a + l.importe, 0);
-    const porTipo = {};
-    lineas.forEach((l) => {
-      doc.text(l.t + "  (IVA " + l.iva + " %)   " + eur(l.importe));
-      porTipo[l.iva] = (porTipo[l.iva] || 0) + l.importe - (bruto ? descuento * l.importe / bruto : 0);
-    });
-    if (descuento) doc.text("Descuento   -" + eur(descuento));
-    if (p.gastosEnvio) {
-      doc.text("Envío   " + eur(p.gastosEnvio));
-      porTipo[IVA_LIBROS] = (porTipo[IVA_LIBROS] || 0) + p.gastosEnvio;
-    }
-    doc.moveDown();
-    Object.keys(porTipo).forEach((tipo) => {
-      const base = porTipo[tipo] / (1 + tipo / 100);
-      doc.text("Base " + eur(base) + " · IVA " + tipo + " %: " + eur(porTipo[tipo] - base));
-    });
-    doc.moveDown().font("Helvetica-Bold").fontSize(13).text("Total (IVA incluido): " + eur(p.total));
-    doc.end();
-  });
-}
-
-function crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_URL, GMAIL_USER, GMAIL_APP_PASSWORD }) {
-  const secrets = [GMAIL_USER, GMAIL_APP_PASSWORD];
-  const remitente = () => '"Librería tu mayor tesoro" <' + GMAIL_USER.value().trim() + ">";
-  const hola = (p) => "<p>Hola" + (p.clienteNombre ? ", " + escapeHtml(p.clienteNombre) : "") + ":</p>";
-
-  // Numeración correlativa por año. El número se guarda en el pedido, así
-  // que un reintento nunca gasta uno nuevo.
-  async function numerarFactura(ref) {
-    return db.runTransaction(async (tx) => {
-      const p = (await tx.get(ref)).data();
-      if (p.facturaNumero) return p.facturaNumero;
-      const anio = new Date().getFullYear();
-      const cont = db.collection("contadores").doc("facturas-" + anio);
-      const n = (((await tx.get(cont)).data() || {}).ultimo || 0) + 1;
-      const numero = "F" + anio + "-" + String(n).padStart(4, "0");
-      tx.set(cont, { ultimo: n });
-      tx.update(ref, { facturaNumero: numero, facturaFecha: FieldValue.serverTimestamp() });
-      return numero;
-    });
-  }
-
-  const facturaAlPagar = onDocumentUpdated({ document: "pedidos/{pedidoId}", secrets }, async (event) => {
-    const antes = event.data.before.data();
-    const p = event.data.after.data();
-    if (!p.pagado || antes.pagado || p.facturaEnviadaEn || !p.clienteEmail) return;
-    const numero = await numerarFactura(event.data.after.ref);
-    const pdf = await pdfFactura(p, numero, new Date());
-    await crearTransporterGmail().sendMail({
-      from: remitente(), to: p.clienteEmail, bcc: EMISOR.email,
-      subject: "Factura " + numero + " de tu pedido " + p.numero,
-      html: hola(p) + "<p>Te adjuntamos la factura de tu pedido <strong>" + escapeHtml(p.numero) + "</strong>. Gracias por confiar en nosotros.</p>" + boton(SITE_URL + "/cuenta.html#pedidos", "Ver mi pedido"),
-      attachments: [{ filename: "Factura-" + numero + ".pdf", content: pdf }],
-    });
-    await event.data.after.ref.update({ facturaEnviadaEn: FieldValue.serverTimestamp() });
-  });
-
-  // Un solo recordatorio, a los 5 días de la entrega, si no ha opinado.
-  const recordatorioResena = onSchedule({ schedule: "every day 11:00", timeZone: "Europe/Madrid", secrets }, async () => {
-    const dia = 24 * 60 * 60 * 1000;
-    const snap = await db.collection("pedidos")
-      .where("avisoEntregadoEn", ">=", new Date(Date.now() - 20 * dia))
-      .where("avisoEntregadoEn", "<=", new Date(Date.now() - 5 * dia)).get();
-    const transporter = crearTransporterGmail();
-    for (const d of snap.docs) {
-      const p = d.data();
-      if (p.estado !== "entregado" || p.recordatorioResenaEn || !p.clienteEmail) continue;
-      const opinadas = await db.collection("resenas").where("uid", "==", p.uid).limit(1).get();
-      if (!opinadas.empty) continue;
-      try {
-        await transporter.sendMail({
-          from: remitente(), to: p.clienteEmail,
-          subject: "¿Qué tal tu pedido " + p.numero + "?",
-          html: hola(p) + "<p>Hace unos días recibiste tu pedido. Cuando tengas un momento, nos gustaría saber qué te ha parecido. Se tarda un minuto y ayuda mucho a otros lectores.</p>" +
-            boton(SITE_URL + "/cuenta.html#pedidos", "Dejar mi opinión en la web") + parrafoGoogle() +
-            "<p>Si hubo algún problema, responde a este correo y lo resolvemos.</p>",
-        });
-        await d.ref.update({ recordatorioResenaEn: FieldValue.serverTimestamp() });
-      } catch (e) { console.error("recordatorioResena", p.numero, e); }
-    }
-  });
-  return { facturaAlPagar, recordatorioResena };
-}
-
-module.exports = { parrafoGoogle, crearExports, pdfFactura };
-````
-
 ## File: functions/seo.js
 ````javascript
 // ============================================================================
@@ -6424,6 +6289,141 @@ Canonical: https://libreriatumayortesoro.com/security.txt
     "stripe": "^17.4.0"
   }
 }
+````
+
+## File: functions/pedidos-extra.js
+````javascript
+// Recordatorio de reseña y factura en PDF por correo.
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
+
+// Pega aquí tu enlace de reseñas de Google (Perfil de Empresa → «Pedir reseñas»).
+// Mientras esté vacío, los correos no mencionan Google.
+const RESENA_GOOGLE_URL = "";
+// Datos del emisor. La dirección es opcional en la factura simplificada; nombre y NIF son obligatorios.
+const EMISOR = {
+  nombre: "Abel Martínez Barbu", comercial: "Librería tu mayor tesoro", nif: "21695846S",
+  direccion: "", // calle, número, CP, Alicante
+  email: "libreriamayortesoro@gmail.com",
+};
+const IVA_LIBROS = 4; // libros y su envío
+const IVA_EXTRAS = 21; // extras de regalo
+
+function parrafoGoogle() {
+  return RESENA_GOOGLE_URL
+    ? '<p>Si te apetece, tu opinión en Google también ayuda a que otras personas nos conozcan: <a href="' + RESENA_GOOGLE_URL + '">escribir reseña en Google</a>.</p>'
+    : "";
+}
+
+const boton = (url, texto) => '<p style="text-align:center;margin:26px 0"><a href="' + url + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">' + texto + "</a></p>";
+
+const eur = (n) => Number(n || 0).toFixed(2).replace(".", ",") + " €";
+
+function pdfFactura(p, numero, fecha) {
+  const PDFDocument = require("pdfkit");
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: "A4", margin: 50 });
+    const partes = [];
+    doc.on("data", (d) => partes.push(d));
+    doc.on("end", () => resolve(Buffer.concat(partes)));
+    doc.on("error", reject);
+    const envio = p.envio || {};
+    doc.font("Helvetica-Bold").fontSize(18).text(EMISOR.comercial);
+    doc.font("Helvetica").fontSize(10).text(EMISOR.nombre + " · NIF " + EMISOR.nif);
+    if (EMISOR.direccion) doc.text(EMISOR.direccion);
+    doc.text(EMISOR.email);
+    doc.moveDown().font("Helvetica-Bold").fontSize(13).text("Factura simplificada " + numero);
+    doc.font("Helvetica").fontSize(10).text("Fecha: " + fecha.toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" })).text("Pedido: " + p.numero);
+    doc.moveDown().text("Cliente: " + (envio.nombre || p.clienteNombre || ""));
+    doc.text([envio.direccion, envio.cp, envio.ciudad, envio.pais].filter(Boolean).join(", "));
+    doc.moveDown();
+    const lineas = (p.items || []).map((it) => ({ t: it.cantidad + " × " + it.titulo, importe: it.precio * it.cantidad, iva: it.esExtra ? IVA_EXTRAS : IVA_LIBROS }));
+    const descuento = (p.descuento || 0) + (p.descuentoCantidad || 0);
+    const bruto = lineas.reduce((a, l) => a + l.importe, 0);
+    const porTipo = {};
+    lineas.forEach((l) => {
+      doc.text(l.t + "  (IVA " + l.iva + " %)   " + eur(l.importe));
+      porTipo[l.iva] = (porTipo[l.iva] || 0) + l.importe - (bruto ? descuento * l.importe / bruto : 0);
+    });
+    if (descuento) doc.text("Descuento   -" + eur(descuento));
+    if (p.gastosEnvio) {
+      doc.text("Envío   " + eur(p.gastosEnvio));
+      porTipo[IVA_LIBROS] = (porTipo[IVA_LIBROS] || 0) + p.gastosEnvio;
+    }
+    doc.moveDown();
+    Object.keys(porTipo).forEach((tipo) => {
+      const base = porTipo[tipo] / (1 + tipo / 100);
+      doc.text("Base " + eur(base) + " · IVA " + tipo + " %: " + eur(porTipo[tipo] - base));
+    });
+    doc.moveDown().font("Helvetica-Bold").fontSize(13).text("Total (IVA incluido): " + eur(p.total));
+    doc.end();
+  });
+}
+
+function crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_URL, GMAIL_USER, GMAIL_APP_PASSWORD }) {
+  const secrets = [GMAIL_USER, GMAIL_APP_PASSWORD];
+  const remitente = () => '"Librería tu mayor tesoro" <' + GMAIL_USER.value().trim() + ">";
+  const hola = (p) => "<p>Hola" + (p.clienteNombre ? ", " + escapeHtml(p.clienteNombre) : "") + ":</p>";
+
+  // Numeración correlativa por año. El número se guarda en el pedido, así
+  // que un reintento nunca gasta uno nuevo.
+  async function numerarFactura(ref) {
+    return db.runTransaction(async (tx) => {
+      const p = (await tx.get(ref)).data();
+      if (p.facturaNumero) return p.facturaNumero;
+      const anio = new Date().getFullYear();
+      const cont = db.collection("contadores").doc("facturas-" + anio);
+      const n = (((await tx.get(cont)).data() || {}).ultimo || 0) + 1;
+      const numero = "F" + anio + "-" + String(n).padStart(4, "0");
+      tx.set(cont, { ultimo: n });
+      tx.update(ref, { facturaNumero: numero, facturaFecha: FieldValue.serverTimestamp() });
+      return numero;
+    });
+  }
+
+  const facturaAlPagar = onDocumentUpdated({ document: "pedidos/{pedidoId}", secrets }, async (event) => {
+    const antes = event.data.before.data();
+    const p = event.data.after.data();
+    if (!p.pagado || antes.pagado || p.facturaEnviadaEn || !p.clienteEmail) return;
+    const numero = await numerarFactura(event.data.after.ref);
+    const pdf = await pdfFactura(p, numero, new Date());
+    await crearTransporterGmail().sendMail({
+      from: remitente(), to: p.clienteEmail, bcc: EMISOR.email,
+      subject: "Factura " + numero + " de tu pedido " + p.numero,
+      html: hola(p) + "<p>Te adjuntamos la factura de tu pedido <strong>" + escapeHtml(p.numero) + "</strong>. Gracias por confiar en nosotros.</p>" + boton(SITE_URL + "/cuenta.html#pedidos", "Ver mi pedido"),
+      attachments: [{ filename: "Factura-" + numero + ".pdf", content: pdf }],
+    });
+    await event.data.after.ref.update({ facturaEnviadaEn: FieldValue.serverTimestamp() });
+  });
+
+  // Un solo recordatorio, a los 5 días de la entrega, si no ha opinado.
+  const recordatorioResena = onSchedule({ schedule: "every day 11:00", timeZone: "Europe/Madrid", secrets }, async () => {
+    const dia = 24 * 60 * 60 * 1000;
+    const snap = await db.collection("pedidos")
+      .where("avisoEntregadoEn", ">=", new Date(Date.now() - 20 * dia))
+      .where("avisoEntregadoEn", "<=", new Date(Date.now() - 5 * dia)).get();
+    const transporter = crearTransporterGmail();
+    for (const d of snap.docs) {
+      const p = d.data();
+      if (p.estado !== "entregado" || p.recordatorioResenaEn || !p.clienteEmail) continue;
+      const opinadas = await db.collection("resenas").where("uid", "==", p.uid).limit(1).get();
+      if (!opinadas.empty) continue;
+      try {
+        await transporter.sendMail({
+          from: remitente(), to: p.clienteEmail,
+          subject: "¿Qué tal tu pedido " + p.numero + "?",
+          html: hola(p) + "<p>Hace unos días recibiste tu pedido. Cuando tengas un momento, nos gustaría saber qué te ha parecido. Se tarda un minuto y ayuda mucho a otros lectores.</p>" +
+            boton(SITE_URL + "/cuenta.html#pedidos", "Dejar mi opinión en la web") + parrafoGoogle() +
+            "<p>Si hubo algún problema, responde a este correo y lo resolvemos.</p>",
+        });
+        await d.ref.update({ recordatorioResenaEn: FieldValue.serverTimestamp() });
+      } catch (e) { console.error("recordatorioResena", p.numero, e); }
+    }
+  });
+  return { facturaAlPagar, recordatorioResena };
+}
+
+module.exports = { parrafoGoogle, crearExports, pdfFactura };
 ````
 
 ## File: functions/shipping-rates.js
@@ -27348,133 +27348,6 @@ module.exports = { hasEWPrintOptions, resolverImpresion, getEWPrice, EW_BOOK_DEF
 </html>
 ````
 
-## File: sitemap.xml
-````xml
-<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-  <url><loc>https://libreriatumayortesoro.com/asistente.html</loc><lastmod>2026-11-22</lastmod><changefreq>monthly</changefreq><priority>0.70</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/blog.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.70</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/como-elegir-tu-primera-biblia.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/confeccion-manual.html</loc><lastmod>2026-09-23</lastmod><changefreq>monthly</changefreq><priority>0.50</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/consejo.html</loc><lastmod>2026-11-22</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/devoluciones.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.50</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/envios.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.50</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/glosario.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>1.00</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/nuestra-mision.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/nuestro-compromiso.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/personalizado.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.50</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/por-donde-empezar-elena-g-white.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/preguntas-frecuentes.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/privacidad.html</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.30</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/que-es-el-camino-a-cristo.html</loc><lastmod>2026-09-30</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/que-es-el-conflicto-de-los-siglos.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/que-es-el-deseado-de-todas-las-gentes.html</loc><lastmod>2026-09-30</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/que-regalar-en-un-bautismo-cristiano.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/quien-fue-elena-g-white.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/quienes-somos.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.50</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/recursos.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/terminos.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.30</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/trabaja-con-nosotros.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.30</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/categoria.html</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.90</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/categoria.html?cat=biblias</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/categoria.html?cat=elena-white</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/categoria.html?cat=doctrina</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/categoria.html?cat=otros-idiomas</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/categoria.html?cat=novedades</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/categoria.html?autor=elena-g-white</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/categoria.html?autor=sociedades-biblicas-unidas</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=coleccion-tesoros-de-vida</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/coleccion-tesoros-de-vida.jpg</image:loc><image:title>Colección Tesoros de Vida — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=el-conflicto-de-los-siglos</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/el-conflicto-de-los-siglos.jpg</image:loc><image:title>El Conflicto de los Siglos — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=el-deseado-de-todas-las-gentes</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/el-deseado-de-todas-las-gentes.jpg</image:loc><image:title>El Deseado de Todas las Gentes — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=historia-de-los-patriarcas-y-profetas</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/historia-de-los-patriarcas-y-profetas.jpg</image:loc><image:title>Historia de los Patriarcas y Profetas — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=profetas-y-reyes</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/profetas-y-reyes.jpg</image:loc><image:title>Profetas y Reyes — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=la-educacion</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/la-educacion.jpg</image:loc><image:title>La Educación — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=la-pasion-del-amor</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/la-pasion-del-amor.jpg</image:loc><image:title>La Pasión del Amor — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=cristo-nuestro-salvador</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/cristo-nuestro-salvador.jpg</image:loc><image:title>Cristo Nuestro Salvador — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=consejos-para-los-maestros</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/consejos-para-los-maestros.jpg</image:loc><image:title>Consejos para los Maestros — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=cristo-justicia-nuestra</loc><lastmod>2026-11-19</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/cristo-justicia-nuestra.jpg</image:loc><image:title>Cristo, justicia nuestra — Arthur G. Daniells</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=cristo-y-su-justicia</loc><lastmod>2026-11-19</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/cristo-y-su-justicia.jpg</image:loc><image:title>Cristo y Su justicia — E. J. Waggoner</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=el-progreso-del-peregrino</loc><lastmod>2026-11-19</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/el-progreso-del-peregrino.jpg</image:loc><image:title>El progreso del peregrino — Juan Bunyan</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=el-tesoro-de-david</loc><lastmod>2026-11-19</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/el-tesoro-de-david.jpg</image:loc><image:title>El tesoro de David: Devocional sobre los Salmos — Charles Spurgeon</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=el-libro-de-los-martires</loc><lastmod>2026-11-19</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/el-libro-de-los-martires.jpg</image:loc><image:title>El libro de los mártires — Juan Fox</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=daniel-y-el-apocalipsis</loc><lastmod>2026-11-19</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/daniel-y-el-apocalipsis.jpg</image:loc><image:title>Daniel y el Apocalipsis — Urías Smith</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=imitacion-de-cristo</loc><lastmod>2026-11-19</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/imitacion-de-cristo.jpg</image:loc><image:title>Imitación de Cristo — Tomás de Kempis</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-morning-and-evening-readings</loc><lastmod>2026-11-19</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-morning-and-evening-readings.jpg</image:loc><image:title>Morning and Evening Readings — Charles Haddon Spurgeon</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=los-hechos-de-los-apostoles</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/los-hechos-de-los-apostoles.jpg</image:loc><image:title>Los Hechos de los Apóstoles — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=palabras-de-vida-del-gran-maestro</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/palabras-de-vida-del-gran-maestro.jpg</image:loc><image:title>Palabras de Vida del Gran Maestro — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=primeros-escritos</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/primeros-escritos.jpg</image:loc><image:title>Primeros Escritos — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-2</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/testimonios-para-la-iglesia.jpg</image:loc><image:title>Testimonios para la Iglesia, Tomo 2 — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-3</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/testimonios-para-la-iglesia.jpg</image:loc><image:title>Testimonios para la Iglesia, Tomo 3 — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-4</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/testimonios-para-la-iglesia.jpg</image:loc><image:title>Testimonios para la Iglesia, Tomo 4 — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-6</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/testimonios-para-la-iglesia.jpg</image:loc><image:title>Testimonios para la Iglesia, Tomo 6 — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-7</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/testimonios-para-la-iglesia.jpg</image:loc><image:title>Testimonios para la Iglesia, Tomo 7 — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-8</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/testimonios-para-la-iglesia.jpg</image:loc><image:title>Testimonios para la Iglesia, Tomo 8 — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-9</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/testimonios-para-la-iglesia.jpg</image:loc><image:title>Testimonios para la Iglesia, Tomo 9 — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-1</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/testimonios-para-la-iglesia.jpg</image:loc><image:title>Testimonios para la Iglesia, Tomo 1 — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-5</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/testimonios-para-la-iglesia.jpg</image:loc><image:title>Testimonios para la Iglesia, Tomo 5 — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=discurso-maestro-de-jesucristo</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/discurso-maestro-de-jesucristo.jpg</image:loc><image:title>El Discurso Maestro de Jesucristo — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=el-camino-a-cristo</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/el-camino-a-cristo.jpg</image:loc><image:title>El Camino a Cristo — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=el-ministerio-de-curacion</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/el-ministerio-de-curacion.jpg</image:loc><image:title>El Ministerio de Curación — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=la-educacion-cristiana</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/la-educacion-cristiana.jpg</image:loc><image:title>La Educación Cristiana — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-bilingue-rvr-nkjv-marron</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-bilingue-rvr-nkjv-marron.jpg</image:loc><image:title>Biblia Bilingüe RVR/NKJV, Marrón — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-compacta-fucsia-floral-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-compacta-fucsia-floral-cierre.jpg</image:loc><image:title>Biblia Compacta Letra Grande, Fucsia Floral con Cremallera — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-rosa-floreada</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-apuntes-rosa-floreada.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura Entelada, Rosa Floreada — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-negro</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-apuntes-negro.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Negro — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-negro-oro</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Negro/Oro — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-blanco-negro-floral</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Blanco/Negro Floral — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-azul-oscuro-floral</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Azul Oscuro Floral — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-azul-celeste-floral</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Azul Celeste Floral — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-rosa-floral</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Rosa Floral — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-vino-tinto</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Vino Tinto — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-cafe</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-cafe.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Café — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-verde-mariposas</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-verde-mariposas.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Verde Mariposas — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-negro</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-negro.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Negro — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-marron</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-marron.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Marrón — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-beige</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Beige — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-amarillo-abejas-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-amarillo-abejas-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Amarillo Abejas, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-verde-olivo-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-verde-olivo-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Verde Olivo, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-marron-elegante-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-marron-elegante-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Marrón Elegante, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-cafe-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-cafe-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Café, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-beige-floral-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-beige-floral-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Beige Floral, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-morado-flor-dorada-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-morado-flor-dorada-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Morado con Flor Dorada, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-rosa-floral-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Rosa Floral, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-negro-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-negro-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Negro, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-aguila-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-aguila-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Águila, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=notas-biograficas-de-elena-g-de-white</loc><lastmod>2026-09-29</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/notas-biograficas-de-elena-g-de-white.jpg</image:loc><image:title>Notas biográficas de Elena G. de White — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=obreros-evangelicos</loc><lastmod>2026-09-29</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/obreros-evangelicos.jpg</image:loc><image:title>Obreros Evangélicos — Elena G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-steps-to-christ</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-steps-to-christ.jpg</image:loc><image:title>Steps to Christ — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-the-desire-of-ages</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-the-desire-of-ages.jpg</image:loc><image:title>The Desire of Ages — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-patriarchs-and-prophets</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-patriarchs-and-prophets.jpg</image:loc><image:title>Patriarchs and Prophets — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-prophets-and-kings</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-prophets-and-kings.jpg</image:loc><image:title>Prophets and Kings — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-the-acts-of-the-apostles</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-the-acts-of-the-apostles.jpg</image:loc><image:title>The Acts of the Apostles — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-christs-object-lessons</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-christs-object-lessons.jpg</image:loc><image:title>Christ's Object Lessons — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-thoughts-from-the-mount-of-blessing</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-thoughts-from-the-mount-of-blessing.jpg</image:loc><image:title>Thoughts from the Mount of Blessing — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-the-story-of-jesus</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-the-story-of-jesus.jpg</image:loc><image:title>The Story of Jesus — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-early-writings</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-early-writings.jpg</image:loc><image:title>Early Writings — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-life-sketches-of-ellen-g-white</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-life-sketches-of-ellen-g-white.jpg</image:loc><image:title>Life Sketches of Ellen G. White — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-christian-experience-and-teachings-of-ellen-g-white</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-christian-experience-and-teachings-of-ellen-g-white.jpg</image:loc><image:title>Christian Experience and Teachings of Ellen G. White — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-a-sketch-of-the-christian-experience-and-views</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-a-sketch-of-the-christian-experience-and-views.jpg</image:loc><image:title>A Sketch of the Christian Experience and Views of Ellen G. White — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-spiritual-gifts-vol-2</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-spiritual-gifts-vol-2.jpg</image:loc><image:title>Spiritual Gifts, Vol. 2 — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-an-appeal-to-mothers</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-an-appeal-to-mothers.jpg</image:loc><image:title>An Appeal to Mothers — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-an-appeal-to-the-youth</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-an-appeal-to-the-youth.jpg</image:loc><image:title>An Appeal to the Youth — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-christian-temperance-and-bible-hygiene</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-christian-temperance-and-bible-hygiene.jpg</image:loc><image:title>Christian Temperance and Bible Hygiene — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-christian-education</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-christian-education.jpg</image:loc><image:title>Christian Education — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-education</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-education.jpg</image:loc><image:title>Education — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-counsels-to-parents-teachers-and-students</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-counsels-to-parents-teachers-and-students.jpg</image:loc><image:title>Counsels to Parents, Teachers, and Students — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-messages-to-young-people</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-messages-to-young-people.jpg</image:loc><image:title>Messages to Young People — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-manual-for-canvassers</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-manual-for-canvassers.jpg</image:loc><image:title>Manual for Canvassers — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-the-colporteur-evangelist</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-the-colporteur-evangelist.jpg</image:loc><image:title>The Colporteur Evangelist — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-historical-sketches-of-the-foreign-missions</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-historical-sketches-of-the-foreign-missions.jpg</image:loc><image:title>Historical Sketches of the Foreign Missions of the Seventh-day Adventists — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-the-sanctified-life</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-the-sanctified-life.jpg</image:loc><image:title>The Sanctified Life — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-sketches-from-the-life-of-paul</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-sketches-from-the-life-of-paul.jpg</image:loc><image:title>Sketches from the Life of Paul — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-the-spirit-of-prophecy-vol-1</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-the-spirit-of-prophecy-vol-1.jpg</image:loc><image:title>The Spirit of Prophecy, Vol. 1 — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-the-spirit-of-prophecy-vol-2</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-the-spirit-of-prophecy-vol-2.jpg</image:loc><image:title>The Spirit of Prophecy, Vol. 2 — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-the-spirit-of-prophecy-vol-3</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-the-spirit-of-prophecy-vol-3.jpg</image:loc><image:title>The Spirit of Prophecy, Vol. 3 — Ellen G. White</image:title></image:image></url>
-  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-the-spirit-of-prophecy-vol-4</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-the-spirit-of-prophecy-vol-4.jpg</image:loc><image:title>The Spirit of Prophecy, Vol. 4 — Ellen G. White</image:title></image:image></url>
-</urlset>
-````
-
 ## File: css/styles.css
 ````css
 /* ==========================================================================
@@ -32244,6 +32117,133 @@ body { overflow-x: clip; }
 .shipping-country small { display: block; font-weight: 400; font-size: 0.76rem; color: var(--muted-foreground); }
 .shipping-flag { width: 30px; height: 20px; flex: none; border-radius: 3px; box-shadow: 0 0 0 1px var(--border); }
 .shipping-table-note { font-size: 0.85rem; color: var(--muted-foreground); line-height: 1.6; margin: 0.9rem 0 0; }
+````
+
+## File: sitemap.xml
+````xml
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url><loc>https://libreriatumayortesoro.com/asistente.html</loc><lastmod>2026-11-22</lastmod><changefreq>monthly</changefreq><priority>0.70</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/blog.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.70</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/como-elegir-tu-primera-biblia.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/confeccion-manual.html</loc><lastmod>2026-09-23</lastmod><changefreq>monthly</changefreq><priority>0.50</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/consejo.html</loc><lastmod>2026-11-22</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/devoluciones.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.50</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/envios.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.50</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/glosario.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>1.00</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/nuestra-mision.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/nuestro-compromiso.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/personalizado.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.50</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/por-donde-empezar-elena-g-white.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/preguntas-frecuentes.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/privacidad.html</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.30</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/que-es-el-camino-a-cristo.html</loc><lastmod>2026-09-30</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/que-es-el-conflicto-de-los-siglos.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/que-es-el-deseado-de-todas-las-gentes.html</loc><lastmod>2026-09-30</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/que-regalar-en-un-bautismo-cristiano.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/quien-fue-elena-g-white.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/quienes-somos.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.50</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/recursos.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.60</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/terminos.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.30</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/trabaja-con-nosotros.html</loc><lastmod>2026-09-20</lastmod><changefreq>monthly</changefreq><priority>0.30</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/categoria.html</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.90</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/categoria.html?cat=biblias</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/categoria.html?cat=elena-white</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/categoria.html?cat=doctrina</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/categoria.html?cat=otros-idiomas</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/categoria.html?cat=novedades</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/categoria.html?autor=elena-g-white</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/categoria.html?autor=sociedades-biblicas-unidas</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=coleccion-tesoros-de-vida</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/coleccion-tesoros-de-vida.jpg</image:loc><image:title>Colección Tesoros de Vida — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=el-conflicto-de-los-siglos</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/el-conflicto-de-los-siglos.jpg</image:loc><image:title>El Conflicto de los Siglos — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=el-deseado-de-todas-las-gentes</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/el-deseado-de-todas-las-gentes.jpg</image:loc><image:title>El Deseado de Todas las Gentes — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=historia-de-los-patriarcas-y-profetas</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/historia-de-los-patriarcas-y-profetas.jpg</image:loc><image:title>Historia de los Patriarcas y Profetas — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=profetas-y-reyes</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/profetas-y-reyes.jpg</image:loc><image:title>Profetas y Reyes — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=la-educacion</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/la-educacion.jpg</image:loc><image:title>La Educación — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=la-pasion-del-amor</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/la-pasion-del-amor.jpg</image:loc><image:title>La Pasión del Amor — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=cristo-nuestro-salvador</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/cristo-nuestro-salvador.jpg</image:loc><image:title>Cristo Nuestro Salvador — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=consejos-para-los-maestros</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/consejos-para-los-maestros.jpg</image:loc><image:title>Consejos para los Maestros — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=cristo-justicia-nuestra</loc><lastmod>2026-11-19</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/cristo-justicia-nuestra.jpg</image:loc><image:title>Cristo, justicia nuestra — Arthur G. Daniells</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=cristo-y-su-justicia</loc><lastmod>2026-11-19</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/cristo-y-su-justicia.jpg</image:loc><image:title>Cristo y Su justicia — E. J. Waggoner</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=el-progreso-del-peregrino</loc><lastmod>2026-11-19</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/el-progreso-del-peregrino.jpg</image:loc><image:title>El progreso del peregrino — Juan Bunyan</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=el-tesoro-de-david</loc><lastmod>2026-11-19</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/el-tesoro-de-david.jpg</image:loc><image:title>El tesoro de David: Devocional sobre los Salmos — Charles Spurgeon</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=el-libro-de-los-martires</loc><lastmod>2026-11-19</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/el-libro-de-los-martires.jpg</image:loc><image:title>El libro de los mártires — Juan Fox</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=daniel-y-el-apocalipsis</loc><lastmod>2026-11-19</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/daniel-y-el-apocalipsis.jpg</image:loc><image:title>Daniel y el Apocalipsis — Urías Smith</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=imitacion-de-cristo</loc><lastmod>2026-11-19</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/imitacion-de-cristo.jpg</image:loc><image:title>Imitación de Cristo — Tomás de Kempis</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-morning-and-evening-readings</loc><lastmod>2026-11-19</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-morning-and-evening-readings.jpg</image:loc><image:title>Morning and Evening Readings — Charles Haddon Spurgeon</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=los-hechos-de-los-apostoles</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/los-hechos-de-los-apostoles.jpg</image:loc><image:title>Los Hechos de los Apóstoles — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=palabras-de-vida-del-gran-maestro</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/palabras-de-vida-del-gran-maestro.jpg</image:loc><image:title>Palabras de Vida del Gran Maestro — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=primeros-escritos</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/primeros-escritos.jpg</image:loc><image:title>Primeros Escritos — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-2</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/testimonios-para-la-iglesia.jpg</image:loc><image:title>Testimonios para la Iglesia, Tomo 2 — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-3</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/testimonios-para-la-iglesia.jpg</image:loc><image:title>Testimonios para la Iglesia, Tomo 3 — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-4</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/testimonios-para-la-iglesia.jpg</image:loc><image:title>Testimonios para la Iglesia, Tomo 4 — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-6</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/testimonios-para-la-iglesia.jpg</image:loc><image:title>Testimonios para la Iglesia, Tomo 6 — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-7</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/testimonios-para-la-iglesia.jpg</image:loc><image:title>Testimonios para la Iglesia, Tomo 7 — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-8</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/testimonios-para-la-iglesia.jpg</image:loc><image:title>Testimonios para la Iglesia, Tomo 8 — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-9</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/testimonios-para-la-iglesia.jpg</image:loc><image:title>Testimonios para la Iglesia, Tomo 9 — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-1</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/testimonios-para-la-iglesia.jpg</image:loc><image:title>Testimonios para la Iglesia, Tomo 1 — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=testimonios-para-la-iglesia-tomo-5</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/testimonios-para-la-iglesia.jpg</image:loc><image:title>Testimonios para la Iglesia, Tomo 5 — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=discurso-maestro-de-jesucristo</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/discurso-maestro-de-jesucristo.jpg</image:loc><image:title>El Discurso Maestro de Jesucristo — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=el-camino-a-cristo</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/el-camino-a-cristo.jpg</image:loc><image:title>El Camino a Cristo — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=el-ministerio-de-curacion</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/el-ministerio-de-curacion.jpg</image:loc><image:title>El Ministerio de Curación — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=la-educacion-cristiana</loc><lastmod>2026-09-20</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/la-educacion-cristiana.jpg</image:loc><image:title>La Educación Cristiana — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-bilingue-rvr-nkjv-marron</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-bilingue-rvr-nkjv-marron.jpg</image:loc><image:title>Biblia Bilingüe RVR/NKJV, Marrón — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-compacta-fucsia-floral-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-compacta-fucsia-floral-cierre.jpg</image:loc><image:title>Biblia Compacta Letra Grande, Fucsia Floral con Cremallera — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-rosa-floreada</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-apuntes-rosa-floreada.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura Entelada, Rosa Floreada — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-negro</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-apuntes-negro.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Negro — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-negro-oro</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Negro/Oro — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-blanco-negro-floral</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Blanco/Negro Floral — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-azul-oscuro-floral</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Azul Oscuro Floral — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-azul-celeste-floral</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Azul Celeste Floral — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-rosa-floral</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Rosa Floral — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-apuntes-vino-tinto</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia de Apuntes Tapa Dura, Vino Tinto — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-cafe</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-cafe.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Café — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-verde-mariposas</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-verde-mariposas.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Verde Mariposas — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-negro</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-negro.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Negro — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-marron</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-marron.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Marrón — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-beige</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Beige — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-amarillo-abejas-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-amarillo-abejas-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Amarillo Abejas, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-verde-olivo-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-verde-olivo-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Verde Olivo, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-marron-elegante-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-marron-elegante-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Marrón Elegante, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-cafe-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-cafe-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Café, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-beige-floral-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-beige-floral-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Beige Floral, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-morado-flor-dorada-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-morado-flor-dorada-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Morado con Flor Dorada, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-rosa-floral-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/portada-proximamente.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Rosa Floral, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-negro-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-negro-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Negro, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=biblia-rvr60-aguila-cierre</loc><lastmod>2026-11-22</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/biblia-rvr60-aguila-cierre.jpg</image:loc><image:title>Biblia RVR60 Letra Grande, Águila, con Cierre — Sociedades Bíblicas Unidas</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=notas-biograficas-de-elena-g-de-white</loc><lastmod>2026-09-29</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/notas-biograficas-de-elena-g-de-white.jpg</image:loc><image:title>Notas biográficas de Elena G. de White — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=obreros-evangelicos</loc><lastmod>2026-09-29</lastmod><changefreq>weekly</changefreq><priority>0.80</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/obreros-evangelicos.jpg</image:loc><image:title>Obreros Evangélicos — Elena G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-steps-to-christ</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-steps-to-christ.jpg</image:loc><image:title>Steps to Christ — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-the-desire-of-ages</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-the-desire-of-ages.jpg</image:loc><image:title>The Desire of Ages — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-patriarchs-and-prophets</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-patriarchs-and-prophets.jpg</image:loc><image:title>Patriarchs and Prophets — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-prophets-and-kings</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-prophets-and-kings.jpg</image:loc><image:title>Prophets and Kings — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-the-acts-of-the-apostles</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-the-acts-of-the-apostles.jpg</image:loc><image:title>The Acts of the Apostles — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-christs-object-lessons</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-christs-object-lessons.jpg</image:loc><image:title>Christ's Object Lessons — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-thoughts-from-the-mount-of-blessing</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-thoughts-from-the-mount-of-blessing.jpg</image:loc><image:title>Thoughts from the Mount of Blessing — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-the-story-of-jesus</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-the-story-of-jesus.jpg</image:loc><image:title>The Story of Jesus — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-early-writings</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-early-writings.jpg</image:loc><image:title>Early Writings — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-life-sketches-of-ellen-g-white</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-life-sketches-of-ellen-g-white.jpg</image:loc><image:title>Life Sketches of Ellen G. White — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-christian-experience-and-teachings-of-ellen-g-white</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-christian-experience-and-teachings-of-ellen-g-white.jpg</image:loc><image:title>Christian Experience and Teachings of Ellen G. White — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-a-sketch-of-the-christian-experience-and-views</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-a-sketch-of-the-christian-experience-and-views.jpg</image:loc><image:title>A Sketch of the Christian Experience and Views of Ellen G. White — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-spiritual-gifts-vol-2</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-spiritual-gifts-vol-2.jpg</image:loc><image:title>Spiritual Gifts, Vol. 2 — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-an-appeal-to-mothers</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-an-appeal-to-mothers.jpg</image:loc><image:title>An Appeal to Mothers — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-an-appeal-to-the-youth</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-an-appeal-to-the-youth.jpg</image:loc><image:title>An Appeal to the Youth — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-christian-temperance-and-bible-hygiene</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-christian-temperance-and-bible-hygiene.jpg</image:loc><image:title>Christian Temperance and Bible Hygiene — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-christian-education</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-christian-education.jpg</image:loc><image:title>Christian Education — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-education</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-education.jpg</image:loc><image:title>Education — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-counsels-to-parents-teachers-and-students</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-counsels-to-parents-teachers-and-students.jpg</image:loc><image:title>Counsels to Parents, Teachers, and Students — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-messages-to-young-people</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-messages-to-young-people.jpg</image:loc><image:title>Messages to Young People — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-manual-for-canvassers</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-manual-for-canvassers.jpg</image:loc><image:title>Manual for Canvassers — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-the-colporteur-evangelist</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-the-colporteur-evangelist.jpg</image:loc><image:title>The Colporteur Evangelist — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-historical-sketches-of-the-foreign-missions</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-historical-sketches-of-the-foreign-missions.jpg</image:loc><image:title>Historical Sketches of the Foreign Missions of the Seventh-day Adventists — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-the-sanctified-life</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-the-sanctified-life.jpg</image:loc><image:title>The Sanctified Life — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-sketches-from-the-life-of-paul</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-sketches-from-the-life-of-paul.jpg</image:loc><image:title>Sketches from the Life of Paul — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-the-spirit-of-prophecy-vol-1</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-the-spirit-of-prophecy-vol-1.jpg</image:loc><image:title>The Spirit of Prophecy, Vol. 1 — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-the-spirit-of-prophecy-vol-2</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-the-spirit-of-prophecy-vol-2.jpg</image:loc><image:title>The Spirit of Prophecy, Vol. 2 — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-the-spirit-of-prophecy-vol-3</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-the-spirit-of-prophecy-vol-3.jpg</image:loc><image:title>The Spirit of Prophecy, Vol. 3 — Ellen G. White</image:title></image:image></url>
+  <url><loc>https://libreriatumayortesoro.com/producto.html?id=en-the-spirit-of-prophecy-vol-4</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.70</priority><image:image><image:loc>https://libreriatumayortesoro.com/img/en-the-spirit-of-prophecy-vol-4.jpg</image:loc><image:title>The Spirit of Prophecy, Vol. 4 — Ellen G. White</image:title></image:image></url>
+</urlset>
 ````
 
 ## File: functions/index.js
