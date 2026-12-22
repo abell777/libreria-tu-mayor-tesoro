@@ -146,6 +146,35 @@ node_modules/
 *.local
 ````
 
+## File: site.webmanifest
+````
+{
+  "name": "Librería tu mayor tesoro",
+  "short_name": "Tu mayor tesoro",
+  "description": "Biblias, obras completas de Elena G. White y literatura cristiana afín.",
+  "start_url": "/",
+  "id": "/",
+  "display": "standalone",
+  "background_color": "#20304f",
+  "theme_color": "#20304f",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
+````
+
 ## File: functions/pedidos-extra.js
 ````javascript
 // Recordatorio de reseña y factura en PDF por correo.
@@ -155,7 +184,7 @@ const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
 // Pega aquí tu enlace de reseñas de Google (Perfil de Empresa → «Pedir reseñas»).
 // Mientras esté vacío, los correos no mencionan Google.
 const RESENA_GOOGLE_URL = "";
-// Datos del emisor. Completa la dirección: con ella vacía NO se envían facturas.
+// Datos del emisor. La dirección es opcional en la factura simplificada; nombre y NIF son obligatorios.
 const EMISOR = {
   nombre: "Abel Martínez Barbu", comercial: "Librería tu mayor tesoro", nif: "21695846S",
   direccion: "", // calle, número, CP, Alicante
@@ -170,6 +199,8 @@ function parrafoGoogle() {
     : "";
 }
 
+const boton = (url, texto) => '<p style="text-align:center;margin:26px 0"><a href="' + url + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">' + texto + "</a></p>";
+
 const eur = (n) => Number(n || 0).toFixed(2).replace(".", ",") + " €";
 
 function pdfFactura(p, numero, fecha) {
@@ -182,7 +213,9 @@ function pdfFactura(p, numero, fecha) {
     doc.on("error", reject);
     const envio = p.envio || {};
     doc.font("Helvetica-Bold").fontSize(18).text(EMISOR.comercial);
-    doc.font("Helvetica").fontSize(10).text(EMISOR.nombre + " · NIF " + EMISOR.nif).text(EMISOR.direccion).text(EMISOR.email);
+    doc.font("Helvetica").fontSize(10).text(EMISOR.nombre + " · NIF " + EMISOR.nif);
+    if (EMISOR.direccion) doc.text(EMISOR.direccion);
+    doc.text(EMISOR.email);
     doc.moveDown().font("Helvetica-Bold").fontSize(13).text("Factura simplificada " + numero);
     doc.font("Helvetica").fontSize(10).text("Fecha: " + fecha.toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" })).text("Pedido: " + p.numero);
     doc.moveDown().text("Cliente: " + (envio.nombre || p.clienteNombre || ""));
@@ -235,13 +268,13 @@ function crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_
   const facturaAlPagar = onDocumentUpdated({ document: "pedidos/{pedidoId}", secrets }, async (event) => {
     const antes = event.data.before.data();
     const p = event.data.after.data();
-    if (!p.pagado || antes.pagado || p.facturaEnviadaEn || !p.clienteEmail || !EMISOR.direccion) return;
+    if (!p.pagado || antes.pagado || p.facturaEnviadaEn || !p.clienteEmail) return;
     const numero = await numerarFactura(event.data.after.ref);
     const pdf = await pdfFactura(p, numero, new Date());
     await crearTransporterGmail().sendMail({
       from: remitente(), to: p.clienteEmail, bcc: EMISOR.email,
       subject: "Factura " + numero + " de tu pedido " + p.numero,
-      html: hola(p) + "<p>Te adjuntamos la factura de tu pedido <strong>" + escapeHtml(p.numero) + "</strong>. Gracias por confiar en nosotros.</p>",
+      html: hola(p) + "<p>Te adjuntamos la factura de tu pedido <strong>" + escapeHtml(p.numero) + "</strong>. Gracias por confiar en nosotros.</p>" + boton(SITE_URL + "/cuenta.html#pedidos", "Ver mi pedido"),
       attachments: [{ filename: "Factura-" + numero + ".pdf", content: pdf }],
     });
     await event.data.after.ref.update({ facturaEnviadaEn: FieldValue.serverTimestamp() });
@@ -264,7 +297,7 @@ function crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_
           from: remitente(), to: p.clienteEmail,
           subject: "¿Qué tal tu pedido " + p.numero + "?",
           html: hola(p) + "<p>Hace unos días recibiste tu pedido. Cuando tengas un momento, nos gustaría saber qué te ha parecido. Se tarda un minuto y ayuda mucho a otros lectores.</p>" +
-            '<p><a href="' + SITE_URL + '/cuenta.html#pedidos">Dejar mi opinión en la web</a></p>' + parrafoGoogle() +
+            boton(SITE_URL + "/cuenta.html#pedidos", "Dejar mi opinión en la web") + parrafoGoogle() +
             "<p>Si hubo algún problema, responde a este correo y lo resolvemos.</p>",
         });
         await d.ref.update({ recordatorioResenaEn: FieldValue.serverTimestamp() });
@@ -275,55 +308,6 @@ function crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_
 }
 
 module.exports = { parrafoGoogle, crearExports, pdfFactura };
-````
-
-## File: site.webmanifest
-````
-{
-  "name": "Librería tu mayor tesoro",
-  "short_name": "Tu mayor tesoro",
-  "description": "Biblias, obras completas de Elena G. White y literatura cristiana afín.",
-  "start_url": "/",
-  "id": "/",
-  "display": "standalone",
-  "background_color": "#20304f",
-  "theme_color": "#20304f",
-  "lang": "es",
-  "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ]
-}
-````
-
-## File: functions/package.json
-````json
-{
-  "name": "functions",
-  "description": "Cloud Functions de Librería tu mayor tesoro",
-  "engines": {
-    "node": "22"
-  },
-  "main": "index.js",
-  "private": true,
-  "dependencies": {
-    "firebase-admin": "^14.4.0",
-    "firebase-functions": "^7.4.0",
-    "nodemailer": "^10.0.10",
-    "pdfkit": "^0.17.2",
-    "stripe": "^17.4.0"
-  }
-}
 ````
 
 ## File: functions/seo.js
@@ -2596,6 +2580,4234 @@ window.Wishlist = (function () {
     refresh: refreshButtons
   };
 })();
+````
+
+## File: js/data/ew-pricing.js
+````javascript
+// ==========================================================================
+// Precios de impresión bajo demanda — Colección Elena G. White (24BookPrint)
+// ARCHIVO GENERADO A PARTIR DE: precios_libros_elena_white.pdf
+// No editar los números a mano: si el proveedor manda una tabla nueva,
+// hay que regenerar este archivo entero a partir del PDF nuevo.
+//
+// Contiene:
+//   1) EW_PRICE_TABLE  → precio de fábrica (los del PDF, SIN el euro extra)
+//      para cada uno de los 99 títulos, en las 5 combinaciones de
+//      tipo+tamaño habilitadas en la tienda:
+//        - bolsillo        (Tapa blanda, 110 x 180 mm)
+//        - a5              (Tapa blanda, 148 x 210 mm)
+//        - mediano_blanda  (Tapa blanda, 155 x 235 mm)
+//        - mediano_dura    (Tapa dura,   155 x 235 mm)
+//        - grande_dura     (Tapa dura,   193 x 260 mm)
+//      y dentro de cada tamaño, por acabado/papel:
+//        tapa blanda → mate_crema, mate_offset, mate_semi,
+//                      brillo_crema, brillo_offset, brillo_semi
+//        tapa dura   → crema, offset, semi (el acabado mate/brillo no
+//                      cambia el precio en tapa dura, según el PDF)
+//
+//   2) EW_BOOK_DEFAULTS → para cada libro publicado en la tienda:
+//      - la combinación y precio que tiene AHORA MISMO por defecto (no se
+//        toca si el cliente no cambia nada).
+//      - "extra" (opcional): otras combinaciones que TAMBIÉN estaban ya
+//        publicadas en la tienda con su propio precio, normalmente porque
+//        antes eran una ficha de producto aparte (p. ej. "... Tapa dura")
+//        que se ha unificado dentro de esta misma ficha. Si el cliente
+//        elige una de esas combinaciones, se respeta ese precio ya
+//        publicado en vez de calcularlo con la tabla del PDF + 1 €.
+//
+//   3) window.getEWPrice(bookId, tipo, tamano, acabado, papel) → precio
+//      final en euros para esa combinación:
+//        - combinación por defecto del libro → precio ya publicado, tal cual.
+//        - combinación dentro de "extra"     → ese precio ya publicado, tal cual.
+//        - cualquier otra combinación        → precio del PDF para esa
+//          combinación + 1,00 € (el € de subida acordado para todo lo que
+//          no estaba ya publicado).
+//      Devuelve null si la combinación no existe (p. ej. tapa dura no
+//      tiene tamaño "bolsillo") o si el libro no tiene tabla de precios.
+// ==========================================================================
+
+window.EW_PRICE_TABLE = {"A Fin de Conocerle":{"bolsillo":{"pages":396,"mate_crema":6.92,"mate_offset":6.79,"mate_semi":7.51,"brillo_crema":6.94,"brillo_offset":6.81,"brillo_semi":7.53},"a5":{"pages":396,"mate_crema":8.51,"mate_offset":8.32,"mate_semi":9.21,"brillo_crema":8.3,"brillo_offset":8.2,"brillo_semi":9.18},"mediano_blanda":{"pages":396,"mate_crema":8.77,"mate_offset":8.57,"mate_semi":9.49,"brillo_crema":8.53,"brillo_offset":8.43,"brillo_semi":9.45},"mediano_dura":{"pages":396,"crema":15.34,"offset":15.14,"semi":16.06},"grande_dura":{"pages":396,"crema":19.55,"offset":19.29,"semi":21.13}},"Alza tus Ojos":{"bolsillo":{"pages":388,"mate_crema":6.85,"mate_offset":6.72,"mate_semi":7.44,"brillo_crema":6.87,"brillo_offset":6.74,"brillo_semi":7.46},"a5":{"pages":388,"mate_crema":8.44,"mate_offset":8.25,"mate_semi":9.14,"brillo_crema":8.24,"brillo_offset":8.13,"brillo_semi":9.11},"mediano_blanda":{"pages":388,"mate_crema":8.7,"mate_offset":8.5,"mate_semi":9.42,"brillo_crema":8.46,"brillo_offset":8.36,"brillo_semi":9.38},"mediano_dura":{"pages":388,"crema":15.27,"offset":15.07,"semi":15.99},"grande_dura":{"pages":388,"crema":19.48,"offset":19.22,"semi":21.06}},"Cada Día con Dios":{"bolsillo":{"pages":390,"mate_crema":6.87,"mate_offset":6.74,"mate_semi":7.46,"brillo_crema":6.89,"brillo_offset":6.76,"brillo_semi":7.48},"a5":{"pages":390,"mate_crema":8.46,"mate_offset":8.27,"mate_semi":9.16,"brillo_crema":8.25,"brillo_offset":8.15,"brillo_semi":9.13},"mediano_blanda":{"pages":390,"mate_crema":8.72,"mate_offset":8.52,"mate_semi":9.44,"brillo_crema":8.48,"brillo_offset":8.38,"brillo_semi":9.4},"mediano_dura":{"pages":390,"crema":15.28,"offset":15.08,"semi":16.0},"grande_dura":{"pages":390,"crema":19.49,"offset":19.23,"semi":21.07}},"Cartas a Jóvenes Enamorados":{"bolsillo":{"pages":94,"mate_crema":4.37,"mate_offset":4.24,"mate_semi":4.96,"brillo_crema":4.39,"brillo_offset":4.26,"brillo_semi":4.98},"a5":{"pages":94,"mate_crema":5.95,"mate_offset":5.76,"mate_semi":6.65,"brillo_crema":5.75,"brillo_offset":5.65,"brillo_semi":6.62},"mediano_blanda":{"pages":94,"mate_crema":6.22,"mate_offset":6.02,"mate_semi":6.94,"brillo_crema":5.98,"brillo_offset":5.88,"brillo_semi":6.9},"mediano_dura":{"pages":94,"crema":12.48,"offset":12.28,"semi":13.2},"grande_dura":{"pages":94,"crema":16.69,"offset":16.43,"semi":18.27}},"Colección Kress":{"bolsillo":{"pages":253,"mate_crema":5.71,"mate_offset":5.58,"mate_semi":6.3,"brillo_crema":5.73,"brillo_offset":5.6,"brillo_semi":6.32},"a5":{"pages":253,"mate_crema":7.3,"mate_offset":7.11,"mate_semi":8.0,"brillo_crema":7.09,"brillo_offset":6.99,"brillo_semi":7.97},"mediano_blanda":{"pages":253,"mate_crema":7.56,"mate_offset":7.36,"mate_semi":8.28,"brillo_crema":7.32,"brillo_offset":7.22,"brillo_semi":8.24},"mediano_dura":{"pages":253,"crema":13.99,"offset":13.79,"semi":14.71},"grande_dura":{"pages":253,"crema":18.2,"offset":17.94,"semi":19.78}},"Conducción del Niño":{"bolsillo":{"pages":459,"mate_crema":7.45,"mate_offset":7.32,"mate_semi":8.04,"brillo_crema":7.47,"brillo_offset":7.34,"brillo_semi":8.06},"a5":{"pages":459,"mate_crema":9.04,"mate_offset":8.85,"mate_semi":9.74,"brillo_crema":8.84,"brillo_offset":8.73,"brillo_semi":9.71},"mediano_blanda":{"pages":459,"mate_crema":9.3,"mate_offset":9.1,"mate_semi":10.02,"brillo_crema":9.06,"brillo_offset":8.96,"brillo_semi":9.98},"mediano_dura":{"pages":459,"crema":15.94,"offset":15.74,"semi":16.66},"grande_dura":{"pages":459,"crema":20.15,"offset":19.89,"semi":21.73}},"Conflicto y Valor":{"bolsillo":{"pages":390,"mate_crema":6.87,"mate_offset":6.74,"mate_semi":7.46,"brillo_crema":6.89,"brillo_offset":6.76,"brillo_semi":7.48},"a5":{"pages":390,"mate_crema":8.46,"mate_offset":8.27,"mate_semi":9.16,"brillo_crema":8.25,"brillo_offset":8.15,"brillo_semi":9.13},"mediano_blanda":{"pages":390,"mate_crema":8.72,"mate_offset":8.52,"mate_semi":9.44,"brillo_crema":8.48,"brillo_offset":8.38,"brillo_semi":9.4},"mediano_dura":{"pages":390,"crema":15.28,"offset":15.08,"semi":16.0},"grande_dura":{"pages":390,"crema":19.49,"offset":19.23,"semi":21.07}},"Leyes sobre el Régimen Alimenticio":{"bolsillo":{"pages":486,"mate_crema":7.68,"mate_offset":7.55,"mate_semi":8.27,"brillo_crema":7.7,"brillo_offset":7.57,"brillo_semi":8.29},"a5":{"pages":486,"mate_crema":9.27,"mate_offset":9.08,"mate_semi":9.97,"brillo_crema":9.07,"brillo_offset":8.96,"brillo_semi":9.94},"mediano_blanda":{"pages":486,"mate_crema":9.53,"mate_offset":9.33,"mate_semi":10.25,"brillo_crema":9.29,"brillo_offset":9.19,"brillo_semi":10.21},"mediano_dura":{"pages":486,"crema":16.19,"offset":15.99,"semi":16.91},"grande_dura":{"pages":486,"crema":20.4,"offset":20.14,"semi":21.98}},"Consejos Sobre la Obra de la Escuela Sabática":{"bolsillo":{"pages":223,"mate_crema":5.46,"mate_offset":5.33,"mate_semi":6.05,"brillo_crema":5.48,"brillo_offset":5.35,"brillo_semi":6.07},"a5":{"pages":223,"mate_crema":7.04,"mate_offset":6.85,"mate_semi":7.75,"brillo_crema":6.84,"brillo_offset":6.74,"brillo_semi":7.71},"mediano_blanda":{"pages":223,"mate_crema":7.31,"mate_offset":7.11,"mate_semi":8.03,"brillo_crema":7.07,"brillo_offset":6.97,"brillo_semi":7.99},"mediano_dura":{"pages":223,"crema":13.7,"offset":13.5,"semi":14.42},"grande_dura":{"pages":223,"crema":17.91,"offset":17.65,"semi":19.49}},"Consejos Sobre la Salud":{"bolsillo":{"pages":692,"mate_crema":9.43,"mate_offset":9.3,"mate_semi":10.02,"brillo_crema":9.45,"brillo_offset":9.32,"brillo_semi":10.04},"a5":{"pages":692,"mate_crema":11.01,"mate_offset":10.82,"mate_semi":11.71,"brillo_crema":10.81,"brillo_offset":10.7,"brillo_semi":11.68},"mediano_blanda":{"pages":692,"mate_crema":11.28,"mate_offset":11.08,"mate_semi":12.0,"brillo_crema":11.04,"brillo_offset":10.94,"brillo_semi":11.96},"mediano_dura":{"pages":692,"crema":18.14,"offset":17.94,"semi":18.86},"grande_dura":{"pages":692,"crema":22.35,"offset":22.09,"semi":23.93}},"Consejos para la Iglesia":{"bolsillo":{"pages":489,"mate_crema":7.71,"mate_offset":7.58,"mate_semi":8.3,"brillo_crema":7.73,"brillo_offset":7.6,"brillo_semi":8.32},"a5":{"pages":489,"mate_crema":9.29,"mate_offset":9.1,"mate_semi":10.0,"brillo_crema":9.09,"brillo_offset":8.99,"brillo_semi":9.96},"mediano_blanda":{"pages":489,"mate_crema":9.56,"mate_offset":9.36,"mate_semi":10.28,"brillo_crema":9.32,"brillo_offset":9.22,"brillo_semi":10.24},"mediano_dura":{"pages":489,"crema":16.22,"offset":16.02,"semi":16.94},"grande_dura":{"pages":489,"crema":20.43,"offset":20.17,"semi":22.01}},"Consejos para los Maestros":{"bolsillo":{"pages":455,"mate_crema":7.42,"mate_offset":7.29,"mate_semi":8.01,"brillo_crema":7.44,"brillo_offset":7.31,"brillo_semi":8.03},"a5":{"pages":455,"mate_crema":9.01,"mate_offset":8.82,"mate_semi":9.71,"brillo_crema":8.8,"brillo_offset":8.7,"brillo_semi":9.68},"mediano_blanda":{"pages":455,"mate_crema":9.27,"mate_offset":9.07,"mate_semi":9.99,"brillo_crema":9.03,"brillo_offset":8.93,"brillo_semi":9.95},"mediano_dura":{"pages":455,"crema":15.9,"offset":15.7,"semi":16.62},"grande_dura":{"pages":455,"crema":20.11,"offset":19.85,"semi":21.69}},"Consejos sobre Mayordomía Cristiana":{"bolsillo":{"pages":326,"mate_crema":6.33,"mate_offset":6.2,"mate_semi":6.92,"brillo_crema":6.35,"brillo_offset":6.22,"brillo_semi":6.94},"a5":{"pages":326,"mate_crema":7.92,"mate_offset":7.73,"mate_semi":8.62,"brillo_crema":7.71,"brillo_offset":7.61,"brillo_semi":8.59},"mediano_blanda":{"pages":326,"mate_crema":8.18,"mate_offset":7.98,"mate_semi":8.9,"brillo_crema":7.94,"brillo_offset":7.84,"brillo_semi":8.86},"mediano_dura":{"pages":326,"crema":14.68,"offset":14.48,"semi":15.4},"grande_dura":{"pages":326,"crema":18.89,"offset":18.63,"semi":20.47}},"Cristo Nuestro Salvador":{"bolsillo":{"pages":118,"mate_crema":4.57,"mate_offset":4.44,"mate_semi":5.16,"brillo_crema":4.59,"brillo_offset":4.46,"brillo_semi":5.18},"a5":{"pages":118,"mate_crema":6.16,"mate_offset":5.97,"mate_semi":6.86,"brillo_crema":5.95,"brillo_offset":5.85,"brillo_semi":6.83},"mediano_blanda":{"pages":118,"mate_crema":6.42,"mate_offset":6.22,"mate_semi":7.14,"brillo_crema":6.18,"brillo_offset":6.08,"brillo_semi":7.1},"mediano_dura":{"pages":118,"crema":12.71,"offset":12.51,"semi":13.43},"grande_dura":{"pages":118,"crema":16.92,"offset":16.66,"semi":18.5}},"Cristo en Su Santuario":{"bolsillo":{"pages":128,"mate_crema":4.65,"mate_offset":4.52,"mate_semi":5.24,"brillo_crema":4.67,"brillo_offset":4.54,"brillo_semi":5.26},"a5":{"pages":128,"mate_crema":6.24,"mate_offset":6.05,"mate_semi":6.94,"brillo_crema":6.04,"brillo_offset":5.93,"brillo_semi":6.91},"mediano_blanda":{"pages":128,"mate_crema":6.5,"mate_offset":6.3,"mate_semi":7.22,"brillo_crema":6.26,"brillo_offset":6.16,"brillo_semi":7.18},"mediano_dura":{"pages":128,"crema":12.81,"offset":12.61,"semi":13.53},"grande_dura":{"pages":128,"crema":17.02,"offset":16.76,"semi":18.6}},"De la Cuidad al Campo":{"bolsillo":{"pages":92,"mate_crema":4.35,"mate_offset":4.22,"mate_semi":4.94,"brillo_crema":4.37,"brillo_offset":4.24,"brillo_semi":4.96},"a5":{"pages":92,"mate_crema":5.94,"mate_offset":5.75,"mate_semi":6.64,"brillo_crema":5.73,"brillo_offset":5.63,"brillo_semi":6.61},"mediano_blanda":{"pages":92,"mate_crema":6.2,"mate_offset":6.0,"mate_semi":6.92,"brillo_crema":5.96,"brillo_offset":5.86,"brillo_semi":6.88},"mediano_dura":{"pages":92,"crema":12.46,"offset":12.26,"semi":13.18},"grande_dura":{"pages":92,"crema":16.67,"offset":16.41,"semi":18.25}},"Desde el Corazón":{"bolsillo":{"pages":382,"mate_crema":6.8,"mate_offset":6.67,"mate_semi":7.39,"brillo_crema":6.82,"brillo_offset":6.69,"brillo_semi":7.41},"a5":{"pages":382,"mate_crema":8.39,"mate_offset":8.2,"mate_semi":9.09,"brillo_crema":8.19,"brillo_offset":8.08,"brillo_semi":9.06},"mediano_blanda":{"pages":382,"mate_crema":8.65,"mate_offset":8.45,"mate_semi":9.37,"brillo_crema":8.41,"brillo_offset":8.31,"brillo_semi":9.33},"mediano_dura":{"pages":382,"crema":15.21,"offset":15.01,"semi":15.93},"grande_dura":{"pages":382,"crema":19.42,"offset":19.16,"semi":21.0}},"Dios nos Cuida":{"bolsillo":{"pages":409,"mate_crema":7.03,"mate_offset":6.9,"mate_semi":7.62,"brillo_crema":7.05,"brillo_offset":6.92,"brillo_semi":7.64},"a5":{"pages":409,"mate_crema":8.62,"mate_offset":8.43,"mate_semi":9.32,"brillo_crema":8.41,"brillo_offset":8.31,"brillo_semi":9.29},"mediano_blanda":{"pages":409,"mate_crema":8.88,"mate_offset":8.68,"mate_semi":9.6,"brillo_crema":8.64,"brillo_offset":8.54,"brillo_semi":9.56},"mediano_dura":{"pages":409,"crema":15.46,"offset":15.26,"semi":16.18},"grande_dura":{"pages":409,"crema":19.67,"offset":19.41,"semi":21.25}},"El Camino a Cristo":{"bolsillo":{"pages":94,"mate_crema":4.37,"mate_offset":4.24,"mate_semi":4.96,"brillo_crema":4.39,"brillo_offset":4.26,"brillo_semi":4.98},"a5":{"pages":94,"mate_crema":5.95,"mate_offset":5.76,"mate_semi":6.65,"brillo_crema":5.75,"brillo_offset":5.65,"brillo_semi":6.62},"mediano_blanda":{"pages":94,"mate_crema":6.22,"mate_offset":6.02,"mate_semi":6.94,"brillo_crema":5.98,"brillo_offset":5.88,"brillo_semi":6.9},"mediano_dura":{"pages":94,"crema":12.48,"offset":12.28,"semi":13.2},"grande_dura":{"pages":94,"crema":16.69,"offset":16.43,"semi":18.27}},"El Colportor Evangélico":{"bolsillo":{"pages":194,"mate_crema":5.21,"mate_offset":5.08,"mate_semi":5.8,"brillo_crema":5.23,"brillo_offset":5.1,"brillo_semi":5.82},"a5":{"pages":194,"mate_crema":6.8,"mate_offset":6.61,"mate_semi":7.5,"brillo_crema":6.6,"brillo_offset":6.49,"brillo_semi":7.47},"mediano_blanda":{"pages":194,"mate_crema":7.06,"mate_offset":6.86,"mate_semi":7.78,"brillo_crema":6.82,"brillo_offset":6.72,"brillo_semi":7.74},"mediano_dura":{"pages":194,"crema":13.43,"offset":13.23,"semi":14.15},"grande_dura":{"pages":194,"crema":17.64,"offset":17.38,"semi":19.22}},"El Conflicto Inminente":{"bolsillo":{"pages":118,"mate_crema":4.57,"mate_offset":4.44,"mate_semi":5.16,"brillo_crema":4.59,"brillo_offset":4.46,"brillo_semi":5.18},"a5":{"pages":118,"mate_crema":6.16,"mate_offset":5.97,"mate_semi":6.86,"brillo_crema":5.95,"brillo_offset":5.85,"brillo_semi":6.83},"mediano_blanda":{"pages":118,"mate_crema":6.42,"mate_offset":6.22,"mate_semi":7.14,"brillo_crema":6.18,"brillo_offset":6.08,"brillo_semi":7.1},"mediano_dura":{"pages":118,"crema":12.71,"offset":12.51,"semi":13.43},"grande_dura":{"pages":118,"crema":16.92,"offset":16.66,"semi":18.5}},"El Conflicto de los Siglos":{"bolsillo":{"pages":654,"mate_crema":9.1,"mate_offset":8.97,"mate_semi":9.69,"brillo_crema":9.12,"brillo_offset":8.99,"brillo_semi":9.71},"a5":{"pages":654,"mate_crema":10.69,"mate_offset":10.5,"mate_semi":11.39,"brillo_crema":10.49,"brillo_offset":10.38,"brillo_semi":11.36},"mediano_blanda":{"pages":654,"mate_crema":10.95,"mate_offset":10.75,"mate_semi":11.67,"brillo_crema":10.71,"brillo_offset":10.61,"brillo_semi":11.63},"mediano_dura":{"pages":654,"crema":17.78,"offset":17.58,"semi":18.5},"grande_dura":{"pages":654,"crema":21.99,"offset":21.73,"semi":23.57}},"El Cristo Triunfante":{"bolsillo":{"pages":390,"mate_crema":6.87,"mate_offset":6.74,"mate_semi":7.46,"brillo_crema":6.89,"brillo_offset":6.76,"brillo_semi":7.48},"a5":{"pages":390,"mate_crema":8.46,"mate_offset":8.27,"mate_semi":9.16,"brillo_crema":8.25,"brillo_offset":8.15,"brillo_semi":9.13},"mediano_blanda":{"pages":390,"mate_crema":8.72,"mate_offset":8.52,"mate_semi":9.44,"brillo_crema":8.48,"brillo_offset":8.38,"brillo_semi":9.4},"mediano_dura":{"pages":390,"crema":15.28,"offset":15.08,"semi":16.0},"grande_dura":{"pages":390,"crema":19.49,"offset":19.23,"semi":21.07}},"El Deseado de Todas las Gentes":{"bolsillo":{"pages":782,"mate_crema":10.19,"mate_offset":10.06,"mate_semi":10.78,"brillo_crema":10.21,"brillo_offset":10.08,"brillo_semi":10.8},"a5":{"pages":782,"mate_crema":11.77,"mate_offset":11.58,"mate_semi":12.47,"brillo_crema":11.57,"brillo_offset":11.47,"brillo_semi":12.44},"mediano_blanda":{"pages":782,"mate_crema":12.04,"mate_offset":11.84,"mate_semi":12.76,"brillo_crema":11.8,"brillo_offset":11.7,"brillo_semi":12.72},"mediano_dura":{"pages":782,"crema":18.99,"offset":18.79,"semi":19.71},"grande_dura":{"pages":782,"crema":23.2,"offset":22.94,"semi":24.78}},"El Discurso Maestro de Jesucristo":{"bolsillo":{"pages":120,"mate_crema":4.59,"mate_offset":4.46,"mate_semi":5.18,"brillo_crema":4.61,"brillo_offset":4.48,"brillo_semi":5.2},"a5":{"pages":120,"mate_crema":6.17,"mate_offset":5.98,"mate_semi":6.87,"brillo_crema":5.97,"brillo_offset":5.87,"brillo_semi":6.84},"mediano_blanda":{"pages":120,"mate_crema":6.44,"mate_offset":6.24,"mate_semi":7.16,"brillo_crema":6.2,"brillo_offset":6.1,"brillo_semi":7.12},"mediano_dura":{"pages":120,"crema":12.73,"offset":12.53,"semi":13.45},"grande_dura":{"pages":120,"crema":16.94,"offset":16.68,"semi":18.52}},"El Evangelismo":{"bolsillo":{"pages":579,"mate_crema":8.47,"mate_offset":8.34,"mate_semi":9.06,"brillo_crema":8.49,"brillo_offset":8.36,"brillo_semi":9.08},"a5":{"pages":579,"mate_crema":10.06,"mate_offset":9.87,"mate_semi":10.76,"brillo_crema":9.85,"brillo_offset":9.75,"brillo_semi":10.73},"mediano_blanda":{"pages":579,"mate_crema":10.32,"mate_offset":10.12,"mate_semi":11.04,"brillo_crema":10.08,"brillo_offset":9.98,"brillo_semi":11.0},"mediano_dura":{"pages":579,"crema":17.07,"offset":16.87,"semi":17.79},"grande_dura":{"pages":579,"crema":21.28,"offset":21.02,"semi":22.86}},"El Hogar Cristiano":{"bolsillo":{"pages":452,"mate_crema":7.4,"mate_offset":7.27,"mate_semi":7.99,"brillo_crema":7.42,"brillo_offset":7.29,"brillo_semi":8.01},"a5":{"pages":452,"mate_crema":8.98,"mate_offset":8.79,"mate_semi":9.68,"brillo_crema":8.78,"brillo_offset":8.67,"brillo_semi":9.65},"mediano_blanda":{"pages":452,"mate_crema":9.25,"mate_offset":9.05,"mate_semi":9.97,"brillo_crema":9.01,"brillo_offset":8.91,"brillo_semi":9.93},"mediano_dura":{"pages":452,"crema":15.87,"offset":15.67,"semi":16.59},"grande_dura":{"pages":452,"crema":20.08,"offset":19.82,"semi":21.66}},"El Ministerio Médico":{"bolsillo":{"pages":601,"mate_crema":8.66,"mate_offset":8.53,"mate_semi":9.25,"brillo_crema":8.68,"brillo_offset":8.55,"brillo_semi":9.27},"a5":{"pages":601,"mate_crema":10.24,"mate_offset":10.05,"mate_semi":10.94,"brillo_crema":10.04,"brillo_offset":9.93,"brillo_semi":10.91},"mediano_blanda":{"pages":601,"mate_crema":10.51,"mate_offset":10.31,"mate_semi":11.23,"brillo_crema":10.27,"brillo_offset":10.17,"brillo_semi":11.19},"mediano_dura":{"pages":601,"crema":17.28,"offset":17.08,"semi":18.0},"grande_dura":{"pages":601,"crema":21.49,"offset":21.23,"semi":23.07}},"El Ministerio Pastoral":{"bolsillo":{"pages":322,"mate_crema":6.3,"mate_offset":6.17,"mate_semi":6.89,"brillo_crema":6.32,"brillo_offset":6.19,"brillo_semi":6.91},"a5":{"pages":322,"mate_crema":7.88,"mate_offset":7.69,"mate_semi":8.58,"brillo_crema":7.68,"brillo_offset":7.57,"brillo_semi":8.55},"mediano_blanda":{"pages":322,"mate_crema":8.15,"mate_offset":7.95,"mate_semi":8.87,"brillo_crema":7.91,"brillo_offset":7.81,"brillo_semi":8.83},"mediano_dura":{"pages":322,"crema":14.64,"offset":14.44,"semi":15.36},"grande_dura":{"pages":322,"crema":18.85,"offset":18.59,"semi":20.43}},"El Ministerio de Curación":{"bolsillo":{"pages":368,"mate_crema":6.68,"mate_offset":6.55,"mate_semi":7.27,"brillo_crema":6.7,"brillo_offset":6.57,"brillo_semi":7.29},"a5":{"pages":368,"mate_crema":8.27,"mate_offset":8.08,"mate_semi":8.97,"brillo_crema":8.07,"brillo_offset":7.96,"brillo_semi":8.94},"mediano_blanda":{"pages":368,"mate_crema":8.53,"mate_offset":8.33,"mate_semi":9.25,"brillo_crema":8.29,"brillo_offset":8.19,"brillo_semi":9.21},"mediano_dura":{"pages":368,"crema":15.08,"offset":14.88,"semi":15.8},"grande_dura":{"pages":368,"crema":19.29,"offset":19.03,"semi":20.87}},"El Ministerio de Publicaciones":{"bolsillo":{"pages":389,"mate_crema":6.86,"mate_offset":6.73,"mate_semi":7.45,"brillo_crema":6.88,"brillo_offset":6.75,"brillo_semi":7.47},"a5":{"pages":389,"mate_crema":8.45,"mate_offset":8.26,"mate_semi":9.15,"brillo_crema":8.25,"brillo_offset":8.14,"brillo_semi":9.12},"mediano_blanda":{"pages":389,"mate_crema":8.71,"mate_offset":8.51,"mate_semi":9.43,"brillo_crema":8.47,"brillo_offset":8.37,"brillo_semi":9.39},"mediano_dura":{"pages":389,"crema":15.27,"offset":15.07,"semi":15.99},"grande_dura":{"pages":389,"crema":19.48,"offset":19.22,"semi":21.06}},"El Ministerio de la Bondad":{"bolsillo":{"pages":281,"mate_crema":5.95,"mate_offset":5.82,"mate_semi":6.54,"brillo_crema":5.97,"brillo_offset":5.84,"brillo_semi":6.56},"a5":{"pages":281,"mate_crema":7.53,"mate_offset":7.34,"mate_semi":8.24,"brillo_crema":7.33,"brillo_offset":7.23,"brillo_semi":8.2},"mediano_blanda":{"pages":281,"mate_crema":7.8,"mate_offset":7.6,"mate_semi":8.52,"brillo_crema":7.56,"brillo_offset":7.46,"brillo_semi":8.48},"mediano_dura":{"pages":281,"crema":14.25,"offset":14.05,"semi":14.97},"grande_dura":{"pages":281,"crema":18.46,"offset":18.2,"semi":20.04}},"El otro Poder":{"bolsillo":{"pages":133,"mate_crema":4.7,"mate_offset":4.57,"mate_semi":5.29,"brillo_crema":4.72,"brillo_offset":4.59,"brillo_semi":5.31},"a5":{"pages":133,"mate_crema":6.28,"mate_offset":6.09,"mate_semi":6.98,"brillo_crema":6.08,"brillo_offset":5.98,"brillo_semi":6.95},"mediano_blanda":{"pages":133,"mate_crema":6.55,"mate_offset":6.35,"mate_semi":7.27,"brillo_crema":6.31,"brillo_offset":6.21,"brillo_semi":7.23},"mediano_dura":{"pages":133,"crema":12.85,"offset":12.65,"semi":13.57},"grande_dura":{"pages":133,"crema":17.06,"offset":16.8,"semi":18.64}},"En el Desierto de la Tentación":{"bolsillo":{"pages":96,"mate_crema":4.38,"mate_offset":4.25,"mate_semi":4.97,"brillo_crema":4.4,"brillo_offset":4.27,"brillo_semi":4.99},"a5":{"pages":96,"mate_crema":5.97,"mate_offset":5.78,"mate_semi":6.67,"brillo_crema":5.77,"brillo_offset":5.66,"brillo_semi":6.64},"mediano_blanda":{"pages":96,"mate_crema":6.23,"mate_offset":6.03,"mate_semi":6.95,"brillo_crema":5.99,"brillo_offset":5.89,"brillo_semi":6.91},"mediano_dura":{"pages":96,"crema":12.5,"offset":12.3,"semi":13.22},"grande_dura":{"pages":96,"crema":16.71,"offset":16.45,"semi":18.29}},"En los Lugares Celestiales":{"bolsillo":{"pages":388,"mate_crema":6.85,"mate_offset":6.72,"mate_semi":7.44,"brillo_crema":6.87,"brillo_offset":6.74,"brillo_semi":7.46},"a5":{"pages":388,"mate_crema":8.44,"mate_offset":8.25,"mate_semi":9.14,"brillo_crema":8.24,"brillo_offset":8.13,"brillo_semi":9.11},"mediano_blanda":{"pages":388,"mate_crema":8.7,"mate_offset":8.5,"mate_semi":9.42,"brillo_crema":8.46,"brillo_offset":8.36,"brillo_semi":9.38},"mediano_dura":{"pages":388,"crema":15.27,"offset":15.07,"semi":15.99},"grande_dura":{"pages":388,"crema":19.48,"offset":19.22,"semi":21.06}},"Eventos de los Últimos Días":{"bolsillo":{"pages":242,"mate_crema":5.62,"mate_offset":5.49,"mate_semi":6.21,"brillo_crema":5.64,"brillo_offset":5.51,"brillo_semi":6.23},"a5":{"pages":242,"mate_crema":7.2,"mate_offset":7.01,"mate_semi":7.91,"brillo_crema":7.0,"brillo_offset":6.9,"brillo_semi":7.87},"mediano_blanda":{"pages":242,"mate_crema":7.47,"mate_offset":7.27,"mate_semi":8.19,"brillo_crema":7.23,"brillo_offset":7.13,"brillo_semi":8.15},"mediano_dura":{"pages":242,"crema":13.88,"offset":13.68,"semi":14.6},"grande_dura":{"pages":242,"crema":18.09,"offset":17.83,"semi":19.67}},"Exaltad a Jesús":{"bolsillo":{"pages":398,"mate_crema":6.94,"mate_offset":6.81,"mate_semi":7.53,"brillo_crema":6.96,"brillo_offset":6.83,"brillo_semi":7.55},"a5":{"pages":398,"mate_crema":8.52,"mate_offset":8.33,"mate_semi":9.23,"brillo_crema":8.32,"brillo_offset":8.22,"brillo_semi":9.19},"mediano_blanda":{"pages":398,"mate_crema":8.79,"mate_offset":8.59,"mate_semi":9.51,"brillo_crema":8.55,"brillo_offset":8.45,"brillo_semi":9.47},"mediano_dura":{"pages":398,"crema":15.36,"offset":15.16,"semi":16.08},"grande_dura":{"pages":398,"crema":19.57,"offset":19.31,"semi":21.15}},"Fe y Obras":{"bolsillo":{"pages":107,"mate_crema":4.48,"mate_offset":4.35,"mate_semi":5.07,"brillo_crema":4.5,"brillo_offset":4.37,"brillo_semi":5.09},"a5":{"pages":107,"mate_crema":6.06,"mate_offset":5.87,"mate_semi":6.76,"brillo_crema":5.86,"brillo_offset":5.76,"brillo_semi":6.73},"mediano_blanda":{"pages":107,"mate_crema":6.33,"mate_offset":6.13,"mate_semi":7.05,"brillo_crema":6.09,"brillo_offset":5.99,"brillo_semi":7.01},"mediano_dura":{"pages":107,"crema":12.61,"offset":12.41,"semi":13.33},"grande_dura":{"pages":107,"crema":16.82,"offset":16.56,"semi":18.4}},"Hijas de Dios":{"bolsillo":{"pages":281,"mate_crema":5.95,"mate_offset":5.82,"mate_semi":6.54,"brillo_crema":5.97,"brillo_offset":5.84,"brillo_semi":6.56},"a5":{"pages":281,"mate_crema":7.53,"mate_offset":7.34,"mate_semi":8.24,"brillo_crema":7.33,"brillo_offset":7.23,"brillo_semi":8.2},"mediano_blanda":{"pages":281,"mate_crema":7.8,"mate_offset":7.6,"mate_semi":8.52,"brillo_crema":7.56,"brillo_offset":7.46,"brillo_semi":8.48},"mediano_dura":{"pages":281,"crema":14.25,"offset":14.05,"semi":14.97},"grande_dura":{"pages":281,"crema":18.46,"offset":18.2,"semi":20.04}},"Hijos e Hijas de Dios":{"bolsillo":{"pages":396,"mate_crema":6.92,"mate_offset":6.79,"mate_semi":7.51,"brillo_crema":6.94,"brillo_offset":6.81,"brillo_semi":7.53},"a5":{"pages":396,"mate_crema":8.51,"mate_offset":8.32,"mate_semi":9.21,"brillo_crema":8.3,"brillo_offset":8.2,"brillo_semi":9.18},"mediano_blanda":{"pages":396,"mate_crema":8.77,"mate_offset":8.57,"mate_semi":9.49,"brillo_crema":8.53,"brillo_offset":8.43,"brillo_semi":9.45},"mediano_dura":{"pages":396,"crema":15.34,"offset":15.14,"semi":16.06},"grande_dura":{"pages":396,"crema":19.55,"offset":19.29,"semi":21.13}},"Historia de los Patriarcas y Profetas":{"bolsillo":{"pages":728,"mate_crema":9.73,"mate_offset":9.6,"mate_semi":10.32,"brillo_crema":9.75,"brillo_offset":9.62,"brillo_semi":10.34},"a5":{"pages":728,"mate_crema":11.32,"mate_offset":11.13,"mate_semi":12.02,"brillo_crema":11.11,"brillo_offset":11.01,"brillo_semi":11.99},"mediano_blanda":{"pages":728,"mate_crema":11.58,"mate_offset":11.38,"mate_semi":12.3,"brillo_crema":11.34,"brillo_offset":11.24,"brillo_semi":12.26},"mediano_dura":{"pages":728,"crema":18.48,"offset":18.28,"semi":19.2},"grande_dura":{"pages":728,"crema":22.69,"offset":22.43,"semi":24.27}},"Joyas de los Testimonios 1":{"bolsillo":{"pages":565,"mate_crema":8.35,"mate_offset":8.22,"mate_semi":8.94,"brillo_crema":8.37,"brillo_offset":8.24,"brillo_semi":8.96},"a5":{"pages":565,"mate_crema":9.94,"mate_offset":9.75,"mate_semi":10.64,"brillo_crema":9.73,"brillo_offset":9.63,"brillo_semi":10.61},"mediano_blanda":{"pages":565,"mate_crema":10.2,"mate_offset":10.0,"mate_semi":10.92,"brillo_crema":9.96,"brillo_offset":9.86,"brillo_semi":10.88},"mediano_dura":{"pages":565,"crema":16.94,"offset":16.74,"semi":17.66},"grande_dura":{"pages":565,"crema":21.15,"offset":20.89,"semi":22.73}},"Joyas de los Testimonios 2":{"bolsillo":{"pages":529,"mate_crema":8.05,"mate_offset":7.92,"mate_semi":8.64,"brillo_crema":8.07,"brillo_offset":7.94,"brillo_semi":8.66},"a5":{"pages":529,"mate_crema":9.63,"mate_offset":9.44,"mate_semi":10.33,"brillo_crema":9.43,"brillo_offset":9.33,"brillo_semi":10.3},"mediano_blanda":{"pages":529,"mate_crema":9.9,"mate_offset":9.7,"mate_semi":10.62,"brillo_crema":9.66,"brillo_offset":9.56,"brillo_semi":10.58},"mediano_dura":{"pages":529,"crema":16.6,"offset":16.4,"semi":17.32},"grande_dura":{"pages":529,"crema":20.81,"offset":20.55,"semi":22.39}},"Joyas de los Testimonios 3":{"bolsillo":{"pages":415,"mate_crema":7.08,"mate_offset":6.95,"mate_semi":7.67,"brillo_crema":7.1,"brillo_offset":6.97,"brillo_semi":7.69},"a5":{"pages":415,"mate_crema":8.67,"mate_offset":8.48,"mate_semi":9.37,"brillo_crema":8.47,"brillo_offset":8.36,"brillo_semi":9.34},"mediano_blanda":{"pages":415,"mate_crema":8.93,"mate_offset":8.73,"mate_semi":9.65,"brillo_crema":8.69,"brillo_offset":8.59,"brillo_semi":9.61},"mediano_dura":{"pages":415,"crema":15.52,"offset":15.32,"semi":16.24},"grande_dura":{"pages":415,"crema":19.73,"offset":19.47,"semi":21.31}},"La Edificación del Carácter":{"bolsillo":{"pages":79,"mate_crema":4.24,"mate_offset":4.11,"mate_semi":4.83,"brillo_crema":4.26,"brillo_offset":4.13,"brillo_semi":4.85},"a5":{"pages":79,"mate_crema":5.83,"mate_offset":5.64,"mate_semi":6.53,"brillo_crema":5.62,"brillo_offset":5.52,"brillo_semi":6.5},"mediano_blanda":{"pages":79,"mate_crema":6.09,"mate_offset":5.89,"mate_semi":6.81,"brillo_crema":5.85,"brillo_offset":5.75,"brillo_semi":6.77},"mediano_dura":{"pages":79,"crema":12.34,"offset":12.14,"semi":13.06},"grande_dura":{"pages":79,"crema":16.55,"offset":16.29,"semi":18.13}},"La Educación":{"bolsillo":{"pages":260,"mate_crema":5.77,"mate_offset":5.64,"mate_semi":6.36,"brillo_crema":5.79,"brillo_offset":5.66,"brillo_semi":6.38},"a5":{"pages":260,"mate_crema":7.36,"mate_offset":7.17,"mate_semi":8.06,"brillo_crema":7.15,"brillo_offset":7.05,"brillo_semi":8.03},"mediano_blanda":{"pages":260,"mate_crema":7.62,"mate_offset":7.42,"mate_semi":8.34,"brillo_crema":7.38,"brillo_offset":7.28,"brillo_semi":8.3},"mediano_dura":{"pages":260,"crema":14.05,"offset":13.85,"semi":14.77},"grande_dura":{"pages":260,"crema":18.26,"offset":18.0,"semi":19.84}},"La Educación Cristiana":{"bolsillo":{"pages":453,"mate_crema":7.4,"mate_offset":7.27,"mate_semi":7.99,"brillo_crema":7.42,"brillo_offset":7.29,"brillo_semi":8.01},"a5":{"pages":453,"mate_crema":8.99,"mate_offset":8.8,"mate_semi":9.69,"brillo_crema":8.79,"brillo_offset":8.68,"brillo_semi":9.66},"mediano_blanda":{"pages":453,"mate_crema":9.25,"mate_offset":9.05,"mate_semi":9.97,"brillo_crema":9.01,"brillo_offset":8.91,"brillo_semi":9.93},"mediano_dura":{"pages":453,"crema":15.88,"offset":15.68,"semi":16.6},"grande_dura":{"pages":453,"crema":20.09,"offset":19.83,"semi":21.67}},"La Fe por la Cual Vivo":{"bolsillo":{"pages":390,"mate_crema":6.87,"mate_offset":6.74,"mate_semi":7.46,"brillo_crema":6.89,"brillo_offset":6.76,"brillo_semi":7.48},"a5":{"pages":390,"mate_crema":8.46,"mate_offset":8.27,"mate_semi":9.16,"brillo_crema":8.25,"brillo_offset":8.15,"brillo_semi":9.13},"mediano_blanda":{"pages":390,"mate_crema":8.72,"mate_offset":8.52,"mate_semi":9.44,"brillo_crema":8.48,"brillo_offset":8.38,"brillo_semi":9.4},"mediano_dura":{"pages":390,"crema":15.28,"offset":15.08,"semi":16.0},"grande_dura":{"pages":390,"crema":19.49,"offset":19.23,"semi":21.07}},"La Historia de la Redención":{"bolsillo":{"pages":356,"mate_crema":6.58,"mate_offset":6.45,"mate_semi":7.17,"brillo_crema":6.6,"brillo_offset":6.47,"brillo_semi":7.19},"a5":{"pages":356,"mate_crema":8.17,"mate_offset":7.98,"mate_semi":8.87,"brillo_crema":7.97,"brillo_offset":7.86,"brillo_semi":8.84},"mediano_blanda":{"pages":356,"mate_crema":8.43,"mate_offset":8.23,"mate_semi":9.15,"brillo_crema":8.19,"brillo_offset":8.09,"brillo_semi":9.11},"mediano_dura":{"pages":356,"crema":14.96,"offset":14.76,"semi":15.68},"grande_dura":{"pages":356,"crema":19.17,"offset":18.91,"semi":20.75}},"La Iglesia Remanente":{"bolsillo":{"pages":74,"mate_crema":4.2,"mate_offset":4.07,"mate_semi":4.79,"brillo_crema":4.22,"brillo_offset":4.09,"brillo_semi":4.81},"a5":{"pages":74,"mate_crema":5.78,"mate_offset":5.59,"mate_semi":6.48,"brillo_crema":5.58,"brillo_offset":5.48,"brillo_semi":6.45},"mediano_blanda":{"pages":74,"mate_crema":6.05,"mate_offset":5.85,"mate_semi":6.77,"brillo_crema":5.81,"brillo_offset":5.71,"brillo_semi":6.73},"mediano_dura":{"pages":74,"crema":12.29,"offset":12.09,"semi":13.01},"grande_dura":{"pages":74,"crema":16.5,"offset":16.24,"semi":18.08}},"La Maravillosa Gracia de Dios":{"bolsillo":{"pages":390,"mate_crema":6.87,"mate_offset":6.74,"mate_semi":7.46,"brillo_crema":6.89,"brillo_offset":6.76,"brillo_semi":7.48},"a5":{"pages":390,"mate_crema":8.46,"mate_offset":8.27,"mate_semi":9.16,"brillo_crema":8.25,"brillo_offset":8.15,"brillo_semi":9.13},"mediano_blanda":{"pages":390,"mate_crema":8.72,"mate_offset":8.52,"mate_semi":9.44,"brillo_crema":8.48,"brillo_offset":8.38,"brillo_semi":9.4},"mediano_dura":{"pages":390,"crema":15.28,"offset":15.08,"semi":16.0},"grande_dura":{"pages":390,"crema":19.49,"offset":19.23,"semi":21.07}},"La Música":{"bolsillo":{"pages":70,"mate_crema":4.16,"mate_offset":4.03,"mate_semi":4.75,"brillo_crema":4.18,"brillo_offset":4.05,"brillo_semi":4.77},"a5":{"pages":70,"mate_crema":5.75,"mate_offset":5.56,"mate_semi":6.45,"brillo_crema":5.55,"brillo_offset":5.44,"brillo_semi":6.42},"mediano_blanda":{"pages":70,"mate_crema":6.01,"mate_offset":5.81,"mate_semi":6.73,"brillo_crema":5.77,"brillo_offset":5.67,"brillo_semi":6.69},"mediano_dura":{"pages":70,"crema":12.26,"offset":12.06,"semi":12.98},"grande_dura":{"pages":70,"crema":16.47,"offset":16.21,"semi":18.05}},"La Oración":{"bolsillo":{"pages":337,"mate_crema":6.42,"mate_offset":6.29,"mate_semi":7.01,"brillo_crema":6.44,"brillo_offset":6.31,"brillo_semi":7.03},"a5":{"pages":337,"mate_crema":8.01,"mate_offset":7.82,"mate_semi":8.71,"brillo_crema":7.81,"brillo_offset":7.7,"brillo_semi":8.68},"mediano_blanda":{"pages":337,"mate_crema":8.27,"mate_offset":8.07,"mate_semi":8.99,"brillo_crema":8.03,"brillo_offset":7.93,"brillo_semi":8.95},"mediano_dura":{"pages":337,"crema":14.78,"offset":14.58,"semi":15.5},"grande_dura":{"pages":337,"crema":18.99,"offset":18.73,"semi":20.57}},"La Segunda Venida y el Cielo":{"bolsillo":{"pages":143,"mate_crema":4.78,"mate_offset":4.65,"mate_semi":5.37,"brillo_crema":4.8,"brillo_offset":4.67,"brillo_semi":5.39},"a5":{"pages":143,"mate_crema":6.37,"mate_offset":6.18,"mate_semi":7.07,"brillo_crema":6.16,"brillo_offset":6.06,"brillo_semi":7.04},"mediano_blanda":{"pages":143,"mate_crema":6.63,"mate_offset":6.43,"mate_semi":7.35,"brillo_crema":6.39,"brillo_offset":6.29,"brillo_semi":7.31},"mediano_dura":{"pages":143,"crema":12.95,"offset":12.75,"semi":13.67},"grande_dura":{"pages":143,"crema":17.16,"offset":16.9,"semi":18.74}},"La Temperancia":{"bolsillo":{"pages":306,"mate_crema":6.16,"mate_offset":6.03,"mate_semi":6.75,"brillo_crema":6.18,"brillo_offset":6.05,"brillo_semi":6.77},"a5":{"pages":306,"mate_crema":7.75,"mate_offset":7.56,"mate_semi":8.45,"brillo_crema":7.54,"brillo_offset":7.44,"brillo_semi":8.42},"mediano_blanda":{"pages":306,"mate_crema":8.01,"mate_offset":7.81,"mate_semi":8.73,"brillo_crema":7.77,"brillo_offset":7.67,"brillo_semi":8.69},"mediano_dura":{"pages":306,"crema":14.49,"offset":14.29,"semi":15.21},"grande_dura":{"pages":306,"crema":18.7,"offset":18.44,"semi":20.28}},"La Verdad acerca de los Ángeles":{"bolsillo":{"pages":226,"mate_crema":5.48,"mate_offset":5.35,"mate_semi":6.07,"brillo_crema":5.5,"brillo_offset":5.37,"brillo_semi":6.09},"a5":{"pages":226,"mate_crema":7.07,"mate_offset":6.88,"mate_semi":7.77,"brillo_crema":6.87,"brillo_offset":6.76,"brillo_semi":7.74},"mediano_blanda":{"pages":226,"mate_crema":7.33,"mate_offset":7.13,"mate_semi":8.05,"brillo_crema":7.09,"brillo_offset":6.99,"brillo_semi":8.01},"mediano_dura":{"pages":226,"crema":13.73,"offset":13.53,"semi":14.45},"grande_dura":{"pages":226,"crema":17.94,"offset":17.68,"semi":19.52}},"La Voz, Su Educación y Uso Correcto":{"bolsillo":{"pages":342,"mate_crema":6.46,"mate_offset":6.33,"mate_semi":7.05,"brillo_crema":6.48,"brillo_offset":6.35,"brillo_semi":7.07},"a5":{"pages":342,"mate_crema":8.05,"mate_offset":7.86,"mate_semi":8.75,"brillo_crema":7.85,"brillo_offset":7.74,"brillo_semi":8.72},"mediano_blanda":{"pages":342,"mate_crema":8.31,"mate_offset":8.11,"mate_semi":9.03,"brillo_crema":8.07,"brillo_offset":7.97,"brillo_semi":8.99},"mediano_dura":{"pages":342,"crema":14.83,"offset":14.63,"semi":15.55},"grande_dura":{"pages":342,"crema":19.04,"offset":18.78,"semi":20.62}},"La Única Esperanza":{"bolsillo":{"pages":121,"mate_crema":4.6,"mate_offset":4.47,"mate_semi":5.19,"brillo_crema":4.62,"brillo_offset":4.49,"brillo_semi":5.21},"a5":{"pages":121,"mate_crema":6.18,"mate_offset":5.99,"mate_semi":6.88,"brillo_crema":5.98,"brillo_offset":5.87,"brillo_semi":6.85},"mediano_blanda":{"pages":121,"mate_crema":6.45,"mate_offset":6.25,"mate_semi":7.17,"brillo_crema":6.21,"brillo_offset":6.11,"brillo_semi":7.13},"mediano_dura":{"pages":121,"crema":12.74,"offset":12.54,"semi":13.46},"grande_dura":{"pages":121,"crema":16.95,"offset":16.69,"semi":18.53}},"Liderazgo Cristiano":{"bolsillo":{"pages":109,"mate_crema":4.49,"mate_offset":4.36,"mate_semi":5.08,"brillo_crema":4.51,"brillo_offset":4.38,"brillo_semi":5.1},"a5":{"pages":109,"mate_crema":6.08,"mate_offset":5.89,"mate_semi":6.78,"brillo_crema":5.88,"brillo_offset":5.77,"brillo_semi":6.75},"mediano_blanda":{"pages":109,"mate_crema":6.34,"mate_offset":6.14,"mate_semi":7.06,"brillo_crema":6.1,"brillo_offset":6.0,"brillo_semi":7.02},"mediano_dura":{"pages":109,"crema":12.63,"offset":12.43,"semi":13.35},"grande_dura":{"pages":109,"crema":16.84,"offset":16.58,"semi":18.42}},"Los Hechos de los Apóstoles":{"bolsillo":{"pages":422,"mate_crema":7.14,"mate_offset":7.01,"mate_semi":7.73,"brillo_crema":7.16,"brillo_offset":7.03,"brillo_semi":7.75},"a5":{"pages":422,"mate_crema":8.73,"mate_offset":8.54,"mate_semi":9.43,"brillo_crema":8.52,"brillo_offset":8.42,"brillo_semi":9.4},"mediano_blanda":{"pages":422,"mate_crema":8.99,"mate_offset":8.79,"mate_semi":9.71,"brillo_crema":8.75,"brillo_offset":8.65,"brillo_semi":9.67},"mediano_dura":{"pages":422,"crema":15.59,"offset":15.39,"semi":16.31},"grande_dura":{"pages":422,"crema":19.8,"offset":19.54,"semi":21.38}},"Maranata, El Señor Viene":{"bolsillo":{"pages":396,"mate_crema":6.92,"mate_offset":6.79,"mate_semi":7.51,"brillo_crema":6.94,"brillo_offset":6.81,"brillo_semi":7.53},"a5":{"pages":396,"mate_crema":8.51,"mate_offset":8.32,"mate_semi":9.21,"brillo_crema":8.3,"brillo_offset":8.2,"brillo_semi":9.18},"mediano_blanda":{"pages":396,"mate_crema":8.77,"mate_offset":8.57,"mate_semi":9.49,"brillo_crema":8.53,"brillo_offset":8.43,"brillo_semi":9.45},"mediano_dura":{"pages":396,"crema":15.34,"offset":15.14,"semi":16.06},"grande_dura":{"pages":396,"crema":19.55,"offset":19.29,"semi":21.13}},"Mensajes Selectos Tomo 1":{"bolsillo":{"pages":415,"mate_crema":7.08,"mate_offset":6.95,"mate_semi":7.67,"brillo_crema":7.1,"brillo_offset":6.97,"brillo_semi":7.69},"a5":{"pages":415,"mate_crema":8.67,"mate_offset":8.48,"mate_semi":9.37,"brillo_crema":8.47,"brillo_offset":8.36,"brillo_semi":9.34},"mediano_blanda":{"pages":415,"mate_crema":8.93,"mate_offset":8.73,"mate_semi":9.65,"brillo_crema":8.69,"brillo_offset":8.59,"brillo_semi":9.61},"mediano_dura":{"pages":415,"crema":15.52,"offset":15.32,"semi":16.24},"grande_dura":{"pages":415,"crema":19.73,"offset":19.47,"semi":21.31}},"Mensajes Selectos Tomo 2":{"bolsillo":{"pages":506,"mate_crema":7.85,"mate_offset":7.72,"mate_semi":8.44,"brillo_crema":7.87,"brillo_offset":7.74,"brillo_semi":8.46},"a5":{"pages":506,"mate_crema":9.44,"mate_offset":9.25,"mate_semi":10.14,"brillo_crema":9.24,"brillo_offset":9.13,"brillo_semi":10.11},"mediano_blanda":{"pages":506,"mate_crema":9.7,"mate_offset":9.5,"mate_semi":10.42,"brillo_crema":9.46,"brillo_offset":9.36,"brillo_semi":10.38},"mediano_dura":{"pages":506,"crema":16.38,"offset":16.18,"semi":17.1},"grande_dura":{"pages":506,"crema":20.59,"offset":20.33,"semi":22.17}},"Mensajes Selectos Tomo 3":{"bolsillo":{"pages":448,"mate_crema":7.36,"mate_offset":7.23,"mate_semi":7.95,"brillo_crema":7.38,"brillo_offset":7.25,"brillo_semi":7.97},"a5":{"pages":448,"mate_crema":8.95,"mate_offset":8.76,"mate_semi":9.65,"brillo_crema":8.74,"brillo_offset":8.64,"brillo_semi":9.62},"mediano_blanda":{"pages":448,"mate_crema":9.21,"mate_offset":9.01,"mate_semi":9.93,"brillo_crema":8.97,"brillo_offset":8.87,"brillo_semi":9.89},"mediano_dura":{"pages":448,"crema":15.83,"offset":15.63,"semi":16.55},"grande_dura":{"pages":448,"crema":20.04,"offset":19.78,"semi":21.62}},"Mensajes para los Jóvenes":{"bolsillo":{"pages":431,"mate_crema":7.22,"mate_offset":7.09,"mate_semi":7.81,"brillo_crema":7.24,"brillo_offset":7.11,"brillo_semi":7.83},"a5":{"pages":431,"mate_crema":8.8,"mate_offset":8.61,"mate_semi":9.5,"brillo_crema":8.6,"brillo_offset":8.5,"brillo_semi":9.47},"mediano_blanda":{"pages":431,"mate_crema":9.07,"mate_offset":8.87,"mate_semi":9.79,"brillo_crema":8.83,"brillo_offset":8.73,"brillo_semi":9.75},"mediano_dura":{"pages":431,"crema":15.67,"offset":15.47,"semi":16.39},"grande_dura":{"pages":431,"crema":19.88,"offset":19.62,"semi":21.46}},"Mente, Carácter y Personalidad 1":{"bolsillo":{"pages":399,"mate_crema":6.95,"mate_offset":6.82,"mate_semi":7.54,"brillo_crema":6.97,"brillo_offset":6.84,"brillo_semi":7.56},"a5":{"pages":399,"mate_crema":8.53,"mate_offset":8.34,"mate_semi":9.23,"brillo_crema":8.33,"brillo_offset":8.23,"brillo_semi":9.2},"mediano_blanda":{"pages":399,"mate_crema":8.8,"mate_offset":8.6,"mate_semi":9.52,"brillo_crema":8.56,"brillo_offset":8.46,"brillo_semi":9.48},"mediano_dura":{"pages":399,"crema":15.37,"offset":15.17,"semi":16.09},"grande_dura":{"pages":399,"crema":19.58,"offset":19.32,"semi":21.16}},"Mente, Carácter y Personalidad 2":{"bolsillo":{"pages":483,"mate_crema":7.66,"mate_offset":7.53,"mate_semi":8.25,"brillo_crema":7.68,"brillo_offset":7.55,"brillo_semi":8.27},"a5":{"pages":483,"mate_crema":9.24,"mate_offset":9.05,"mate_semi":9.94,"brillo_crema":9.04,"brillo_offset":8.94,"brillo_semi":9.91},"mediano_blanda":{"pages":483,"mate_crema":9.51,"mate_offset":9.31,"mate_semi":10.23,"brillo_crema":9.27,"brillo_offset":9.17,"brillo_semi":10.19},"mediano_dura":{"pages":483,"crema":16.16,"offset":15.96,"semi":16.88},"grande_dura":{"pages":483,"crema":20.37,"offset":20.11,"semi":21.95}},"Mi Vida Hoy":{"bolsillo":{"pages":389,"mate_crema":6.86,"mate_offset":6.73,"mate_semi":7.45,"brillo_crema":6.88,"brillo_offset":6.75,"brillo_semi":7.47},"a5":{"pages":389,"mate_crema":8.45,"mate_offset":8.26,"mate_semi":9.15,"brillo_crema":8.25,"brillo_offset":8.14,"brillo_semi":9.12},"mediano_blanda":{"pages":389,"mate_crema":8.71,"mate_offset":8.51,"mate_semi":9.43,"brillo_crema":8.47,"brillo_offset":8.37,"brillo_semi":9.39},"mediano_dura":{"pages":389,"crema":15.27,"offset":15.07,"semi":15.99},"grande_dura":{"pages":389,"crema":19.48,"offset":19.22,"semi":21.06}},"Notas biográficas de Elena G. de White":{"bolsillo":{"pages":414,"mate_crema":7.07,"mate_offset":6.94,"mate_semi":7.66,"brillo_crema":7.09,"brillo_offset":6.96,"brillo_semi":7.68},"a5":{"pages":414,"mate_crema":8.66,"mate_offset":8.47,"mate_semi":9.36,"brillo_crema":8.46,"brillo_offset":8.35,"brillo_semi":9.33},"mediano_blanda":{"pages":414,"mate_crema":8.92,"mate_offset":8.72,"mate_semi":9.64,"brillo_crema":8.68,"brillo_offset":8.58,"brillo_semi":9.6},"mediano_dura":{"pages":414,"crema":15.51,"offset":15.31,"semi":16.23},"grande_dura":{"pages":414,"crema":19.72,"offset":19.46,"semi":21.3}},"Nuestra Elevada Vocación":{"bolsillo":{"pages":390,"mate_crema":6.87,"mate_offset":6.74,"mate_semi":7.46,"brillo_crema":6.89,"brillo_offset":6.76,"brillo_semi":7.48},"a5":{"pages":390,"mate_crema":8.46,"mate_offset":8.27,"mate_semi":9.16,"brillo_crema":8.25,"brillo_offset":8.15,"brillo_semi":9.13},"mediano_blanda":{"pages":390,"mate_crema":8.72,"mate_offset":8.52,"mate_semi":9.44,"brillo_crema":8.48,"brillo_offset":8.38,"brillo_semi":9.4},"mediano_dura":{"pages":390,"crema":15.28,"offset":15.08,"semi":16.0},"grande_dura":{"pages":390,"crema":19.49,"offset":19.23,"semi":21.07}},"Obreros Evangélicos":{"bolsillo":{"pages":463,"mate_crema":7.49,"mate_offset":7.36,"mate_semi":8.08,"brillo_crema":7.51,"brillo_offset":7.38,"brillo_semi":8.1},"a5":{"pages":463,"mate_crema":9.07,"mate_offset":8.88,"mate_semi":9.78,"brillo_crema":8.87,"brillo_offset":8.77,"brillo_semi":9.74},"mediano_blanda":{"pages":463,"mate_crema":9.34,"mate_offset":9.14,"mate_semi":10.06,"brillo_crema":9.1,"brillo_offset":9.0,"brillo_semi":10.02},"mediano_dura":{"pages":463,"crema":15.97,"offset":15.77,"semi":16.69},"grande_dura":{"pages":463,"crema":20.18,"offset":19.92,"semi":21.76}},"Oscuridad antes del Amanecer":{"bolsillo":{"pages":89,"mate_crema":4.32,"mate_offset":4.19,"mate_semi":4.91,"brillo_crema":4.34,"brillo_offset":4.21,"brillo_semi":4.93},"a5":{"pages":89,"mate_crema":5.91,"mate_offset":5.72,"mate_semi":6.61,"brillo_crema":5.71,"brillo_offset":5.6,"brillo_semi":6.58},"mediano_blanda":{"pages":89,"mate_crema":6.17,"mate_offset":5.97,"mate_semi":6.89,"brillo_crema":5.93,"brillo_offset":5.83,"brillo_semi":6.85},"mediano_dura":{"pages":89,"crema":12.44,"offset":12.24,"semi":13.16},"grande_dura":{"pages":89,"crema":16.65,"offset":16.39,"semi":18.23}},"Palabras de Vida del Gran Maestro":{"bolsillo":{"pages":295,"mate_crema":6.07,"mate_offset":5.94,"mate_semi":6.66,"brillo_crema":6.09,"brillo_offset":5.96,"brillo_semi":6.68},"a5":{"pages":295,"mate_crema":7.65,"mate_offset":7.46,"mate_semi":8.35,"brillo_crema":7.45,"brillo_offset":7.35,"brillo_semi":8.32},"mediano_blanda":{"pages":295,"mate_crema":7.92,"mate_offset":7.72,"mate_semi":8.64,"brillo_crema":7.68,"brillo_offset":7.58,"brillo_semi":8.6},"mediano_dura":{"pages":295,"crema":14.39,"offset":14.19,"semi":15.11},"grande_dura":{"pages":295,"crema":18.6,"offset":18.34,"semi":20.18}},"Primeros Escritos":{"bolsillo":{"pages":315,"mate_crema":6.24,"mate_offset":6.11,"mate_semi":6.83,"brillo_crema":6.26,"brillo_offset":6.13,"brillo_semi":6.85},"a5":{"pages":315,"mate_crema":7.82,"mate_offset":7.63,"mate_semi":8.52,"brillo_crema":7.62,"brillo_offset":7.51,"brillo_semi":8.49},"mediano_blanda":{"pages":315,"mate_crema":8.09,"mate_offset":7.89,"mate_semi":8.81,"brillo_crema":7.85,"brillo_offset":7.75,"brillo_semi":8.77},"mediano_dura":{"pages":315,"crema":14.57,"offset":14.37,"semi":15.29},"grande_dura":{"pages":315,"crema":18.78,"offset":18.52,"semi":20.36}},"Profetas y Reyes":{"bolsillo":{"pages":483,"mate_crema":7.66,"mate_offset":7.53,"mate_semi":8.25,"brillo_crema":7.68,"brillo_offset":7.55,"brillo_semi":8.27},"a5":{"pages":483,"mate_crema":9.24,"mate_offset":9.05,"mate_semi":9.94,"brillo_crema":9.04,"brillo_offset":8.94,"brillo_semi":9.91},"mediano_blanda":{"pages":483,"mate_crema":9.51,"mate_offset":9.31,"mate_semi":10.23,"brillo_crema":9.27,"brillo_offset":9.17,"brillo_semi":10.19},"mediano_dura":{"pages":483,"crema":16.16,"offset":15.96,"semi":16.88},"grande_dura":{"pages":483,"crema":20.37,"offset":20.11,"semi":21.95}},"Reavivamientos Modernos":{"bolsillo":{"pages":65,"mate_crema":4.12,"mate_offset":3.99,"mate_semi":4.71,"brillo_crema":4.14,"brillo_offset":4.01,"brillo_semi":4.73},"a5":{"pages":65,"mate_crema":5.71,"mate_offset":5.52,"mate_semi":6.41,"brillo_crema":5.5,"brillo_offset":5.4,"brillo_semi":6.38},"mediano_blanda":{"pages":65,"mate_crema":5.97,"mate_offset":5.77,"mate_semi":6.69,"brillo_crema":5.73,"brillo_offset":5.63,"brillo_semi":6.65},"mediano_dura":{"pages":65,"crema":12.21,"offset":12.01,"semi":12.93},"grande_dura":{"pages":65,"crema":16.42,"offset":16.16,"semi":18.0}},"Recibiréis Poder":{"bolsillo":{"pages":390,"mate_crema":6.87,"mate_offset":6.74,"mate_semi":7.46,"brillo_crema":6.89,"brillo_offset":6.76,"brillo_semi":7.48},"a5":{"pages":390,"mate_crema":8.46,"mate_offset":8.27,"mate_semi":9.16,"brillo_crema":8.25,"brillo_offset":8.15,"brillo_semi":9.13},"mediano_blanda":{"pages":390,"mate_crema":8.72,"mate_offset":8.52,"mate_semi":9.44,"brillo_crema":8.48,"brillo_offset":8.38,"brillo_semi":9.4},"mediano_dura":{"pages":390,"crema":15.28,"offset":15.08,"semi":16.0},"grande_dura":{"pages":390,"crema":19.49,"offset":19.23,"semi":21.07}},"Reflejemos a Jesús":{"bolsillo":{"pages":388,"mate_crema":6.85,"mate_offset":6.72,"mate_semi":7.44,"brillo_crema":6.87,"brillo_offset":6.74,"brillo_semi":7.46},"a5":{"pages":388,"mate_crema":8.44,"mate_offset":8.25,"mate_semi":9.14,"brillo_crema":8.24,"brillo_offset":8.13,"brillo_semi":9.11},"mediano_blanda":{"pages":388,"mate_crema":8.7,"mate_offset":8.5,"mate_semi":9.42,"brillo_crema":8.46,"brillo_offset":8.36,"brillo_semi":9.38},"mediano_dura":{"pages":388,"crema":15.27,"offset":15.07,"semi":15.99},"grande_dura":{"pages":388,"crema":19.48,"offset":19.22,"semi":21.06}},"Ser Semejante a Jesús":{"bolsillo":{"pages":390,"mate_crema":6.87,"mate_offset":6.74,"mate_semi":7.46,"brillo_crema":6.89,"brillo_offset":6.76,"brillo_semi":7.48},"a5":{"pages":390,"mate_crema":8.46,"mate_offset":8.27,"mate_semi":9.16,"brillo_crema":8.25,"brillo_offset":8.15,"brillo_semi":9.13},"mediano_blanda":{"pages":390,"mate_crema":8.72,"mate_offset":8.52,"mate_semi":9.44,"brillo_crema":8.48,"brillo_offset":8.38,"brillo_semi":9.4},"mediano_dura":{"pages":390,"crema":15.28,"offset":15.08,"semi":16.0},"grande_dura":{"pages":390,"crema":19.49,"offset":19.23,"semi":21.07}},"Servicio Cristiano":{"bolsillo":{"pages":292,"mate_crema":6.04,"mate_offset":5.91,"mate_semi":6.63,"brillo_crema":6.06,"brillo_offset":5.93,"brillo_semi":6.65},"a5":{"pages":292,"mate_crema":7.63,"mate_offset":7.44,"mate_semi":8.33,"brillo_crema":7.42,"brillo_offset":7.32,"brillo_semi":8.3},"mediano_blanda":{"pages":292,"mate_crema":7.89,"mate_offset":7.69,"mate_semi":8.61,"brillo_crema":7.65,"brillo_offset":7.55,"brillo_semi":8.57},"mediano_dura":{"pages":292,"crema":14.36,"offset":14.16,"semi":15.08},"grande_dura":{"pages":292,"crema":18.57,"offset":18.31,"semi":20.15}},"Testimonios Acerca de Conducta Sexual, Adulterio y Divorcio":{"bolsillo":{"pages":255,"mate_crema":5.73,"mate_offset":5.6,"mate_semi":6.32,"brillo_crema":5.75,"brillo_offset":5.62,"brillo_semi":6.34},"a5":{"pages":255,"mate_crema":7.31,"mate_offset":7.12,"mate_semi":8.02,"brillo_crema":7.11,"brillo_offset":7.01,"brillo_semi":7.98},"mediano_blanda":{"pages":255,"mate_crema":7.58,"mate_offset":7.38,"mate_semi":8.3,"brillo_crema":7.34,"brillo_offset":7.24,"brillo_semi":8.26},"mediano_dura":{"pages":255,"crema":14.01,"offset":13.81,"semi":14.73},"grande_dura":{"pages":255,"crema":18.22,"offset":17.96,"semi":19.8}},"Testimonios Selectos Tomo 1":{"bolsillo":{"pages":203,"mate_crema":5.29,"mate_offset":5.16,"mate_semi":5.88,"brillo_crema":5.31,"brillo_offset":5.18,"brillo_semi":5.9},"a5":{"pages":203,"mate_crema":6.87,"mate_offset":6.68,"mate_semi":7.58,"brillo_crema":6.67,"brillo_offset":6.57,"brillo_semi":7.54},"mediano_blanda":{"pages":203,"mate_crema":7.14,"mate_offset":6.94,"mate_semi":7.86,"brillo_crema":6.9,"brillo_offset":6.8,"brillo_semi":7.82},"mediano_dura":{"pages":203,"crema":13.51,"offset":13.31,"semi":14.23},"grande_dura":{"pages":203,"crema":17.72,"offset":17.46,"semi":19.3}},"Testimonios Selectos Tomo 2":{"bolsillo":{"pages":207,"mate_crema":5.32,"mate_offset":5.19,"mate_semi":5.91,"brillo_crema":5.34,"brillo_offset":5.21,"brillo_semi":5.93},"a5":{"pages":207,"mate_crema":6.91,"mate_offset":6.72,"mate_semi":7.61,"brillo_crema":6.71,"brillo_offset":6.6,"brillo_semi":7.58},"mediano_blanda":{"pages":207,"mate_crema":7.17,"mate_offset":6.97,"mate_semi":7.89,"brillo_crema":6.93,"brillo_offset":6.83,"brillo_semi":7.85},"mediano_dura":{"pages":207,"crema":13.55,"offset":13.35,"semi":14.27},"grande_dura":{"pages":207,"crema":17.76,"offset":17.5,"semi":19.34}},"Testimonios Selectos Tomo 3":{"bolsillo":{"pages":355,"mate_crema":6.57,"mate_offset":6.44,"mate_semi":7.16,"brillo_crema":6.59,"brillo_offset":6.46,"brillo_semi":7.18},"a5":{"pages":355,"mate_crema":8.16,"mate_offset":7.97,"mate_semi":8.86,"brillo_crema":7.96,"brillo_offset":7.85,"brillo_semi":8.83},"mediano_blanda":{"pages":355,"mate_crema":8.42,"mate_offset":8.22,"mate_semi":9.14,"brillo_crema":8.18,"brillo_offset":8.08,"brillo_semi":9.1},"mediano_dura":{"pages":355,"crema":14.95,"offset":14.75,"semi":15.67},"grande_dura":{"pages":355,"crema":19.16,"offset":18.9,"semi":20.74}},"Testimonios Selectos Tomo 4":{"bolsillo":{"pages":392,"mate_crema":6.89,"mate_offset":6.76,"mate_semi":7.48,"brillo_crema":6.91,"brillo_offset":6.78,"brillo_semi":7.5},"a5":{"pages":392,"mate_crema":8.47,"mate_offset":8.28,"mate_semi":9.17,"brillo_crema":8.27,"brillo_offset":8.17,"brillo_semi":9.14},"mediano_blanda":{"pages":392,"mate_crema":8.74,"mate_offset":8.54,"mate_semi":9.46,"brillo_crema":8.5,"brillo_offset":8.4,"brillo_semi":9.42},"mediano_dura":{"pages":392,"crema":15.3,"offset":15.1,"semi":16.02},"grande_dura":{"pages":392,"crema":19.51,"offset":19.25,"semi":21.09}},"Testimonios Selectos Tomo 5":{"bolsillo":{"pages":149,"mate_crema":4.83,"mate_offset":4.7,"mate_semi":5.42,"brillo_crema":4.85,"brillo_offset":4.72,"brillo_semi":5.44},"a5":{"pages":149,"mate_crema":6.42,"mate_offset":6.23,"mate_semi":7.12,"brillo_crema":6.21,"brillo_offset":6.11,"brillo_semi":7.09},"mediano_blanda":{"pages":149,"mate_crema":6.68,"mate_offset":6.48,"mate_semi":7.4,"brillo_crema":6.44,"brillo_offset":6.34,"brillo_semi":7.36},"mediano_dura":{"pages":149,"crema":13.0,"offset":12.8,"semi":13.72},"grande_dura":{"pages":149,"crema":17.21,"offset":16.95,"semi":18.79}},"Testimonios para la Iglesia, Tomo 1":{"bolsillo":{"pages":739,"mate_crema":9.82,"mate_offset":9.69,"mate_semi":10.41,"brillo_crema":9.84,"brillo_offset":9.71,"brillo_semi":10.43},"a5":{"pages":739,"mate_crema":11.41,"mate_offset":11.22,"mate_semi":12.11,"brillo_crema":11.21,"brillo_offset":11.1,"brillo_semi":12.08},"mediano_blanda":{"pages":739,"mate_crema":11.67,"mate_offset":11.47,"mate_semi":12.39,"brillo_crema":11.43,"brillo_offset":11.33,"brillo_semi":12.35},"mediano_dura":{"pages":739,"crema":18.59,"offset":18.39,"semi":19.31},"grande_dura":{"pages":739,"crema":22.8,"offset":22.54,"semi":24.38}},"Testimonios para la Iglesia, Tomo 2":{"bolsillo":{"pages":657,"mate_crema":9.13,"mate_offset":9.0,"mate_semi":9.72,"brillo_crema":9.15,"brillo_offset":9.02,"brillo_semi":9.74},"a5":{"pages":657,"mate_crema":10.72,"mate_offset":10.53,"mate_semi":11.42,"brillo_crema":10.51,"brillo_offset":10.41,"brillo_semi":11.39},"mediano_blanda":{"pages":657,"mate_crema":10.98,"mate_offset":10.78,"mate_semi":11.7,"brillo_crema":10.74,"brillo_offset":10.64,"brillo_semi":11.66},"mediano_dura":{"pages":657,"crema":17.81,"offset":17.61,"semi":18.53},"grande_dura":{"pages":657,"crema":22.02,"offset":21.76,"semi":23.6}},"Testimonios para la Iglesia, Tomo 3":{"bolsillo":{"pages":591,"mate_crema":8.57,"mate_offset":8.44,"mate_semi":9.16,"brillo_crema":8.59,"brillo_offset":8.46,"brillo_semi":9.18},"a5":{"pages":591,"mate_crema":10.16,"mate_offset":9.97,"mate_semi":10.86,"brillo_crema":9.95,"brillo_offset":9.85,"brillo_semi":10.83},"mediano_blanda":{"pages":591,"mate_crema":10.42,"mate_offset":10.22,"mate_semi":11.14,"brillo_crema":10.18,"brillo_offset":10.08,"brillo_semi":11.1},"mediano_dura":{"pages":591,"crema":17.19,"offset":16.99,"semi":17.91},"grande_dura":{"pages":591,"crema":21.4,"offset":21.14,"semi":22.98}},"Testimonios para la Iglesia, Tomo 4":{"bolsillo":{"pages":648,"mate_crema":9.05,"mate_offset":8.92,"mate_semi":9.64,"brillo_crema":9.07,"brillo_offset":8.94,"brillo_semi":9.66},"a5":{"pages":648,"mate_crema":10.64,"mate_offset":10.45,"mate_semi":11.34,"brillo_crema":10.44,"brillo_offset":10.33,"brillo_semi":11.31},"mediano_blanda":{"pages":648,"mate_crema":10.9,"mate_offset":10.7,"mate_semi":11.62,"brillo_crema":10.66,"brillo_offset":10.56,"brillo_semi":11.58},"mediano_dura":{"pages":648,"crema":17.72,"offset":17.52,"semi":18.44},"grande_dura":{"pages":648,"crema":21.93,"offset":21.67,"semi":23.51}},"Testimonios para la Iglesia, Tomo 5":{"bolsillo":{"pages":736,"mate_crema":9.8,"mate_offset":9.67,"mate_semi":10.39,"brillo_crema":9.82,"brillo_offset":9.69,"brillo_semi":10.41},"a5":{"pages":736,"mate_crema":11.38,"mate_offset":11.19,"mate_semi":12.09,"brillo_crema":11.18,"brillo_offset":11.08,"brillo_semi":12.05},"mediano_blanda":{"pages":736,"mate_crema":11.65,"mate_offset":11.45,"mate_semi":12.37,"brillo_crema":11.41,"brillo_offset":11.31,"brillo_semi":12.33},"mediano_dura":{"pages":736,"crema":18.56,"offset":18.36,"semi":19.28},"grande_dura":{"pages":736,"crema":22.77,"offset":22.51,"semi":24.35}},"Testimonios para la Iglesia, Tomo 6":{"bolsillo":{"pages":447,"mate_crema":7.35,"mate_offset":7.22,"mate_semi":7.94,"brillo_crema":7.37,"brillo_offset":7.24,"brillo_semi":7.96},"a5":{"pages":447,"mate_crema":8.94,"mate_offset":8.75,"mate_semi":9.64,"brillo_crema":8.74,"brillo_offset":8.63,"brillo_semi":9.61},"mediano_blanda":{"pages":447,"mate_crema":9.2,"mate_offset":9.0,"mate_semi":9.92,"brillo_crema":8.96,"brillo_offset":8.86,"brillo_semi":9.88},"mediano_dura":{"pages":447,"crema":15.82,"offset":15.62,"semi":16.54},"grande_dura":{"pages":447,"crema":20.03,"offset":19.77,"semi":21.61}},"Testimonios para la Iglesia, Tomo 7":{"bolsillo":{"pages":293,"mate_crema":6.05,"mate_offset":5.92,"mate_semi":6.64,"brillo_crema":6.07,"brillo_offset":5.94,"brillo_semi":6.66},"a5":{"pages":293,"mate_crema":7.64,"mate_offset":7.45,"mate_semi":8.34,"brillo_crema":7.43,"brillo_offset":7.33,"brillo_semi":8.31},"mediano_blanda":{"pages":293,"mate_crema":7.9,"mate_offset":7.7,"mate_semi":8.62,"brillo_crema":7.66,"brillo_offset":7.56,"brillo_semi":8.58},"mediano_dura":{"pages":293,"crema":14.37,"offset":14.17,"semi":15.09},"grande_dura":{"pages":293,"crema":18.58,"offset":18.32,"semi":20.16}},"Testimonios para la Iglesia, Tomo 8":{"bolsillo":{"pages":330,"mate_crema":6.36,"mate_offset":6.23,"mate_semi":6.95,"brillo_crema":6.38,"brillo_offset":6.25,"brillo_semi":6.97},"a5":{"pages":330,"mate_crema":7.95,"mate_offset":7.76,"mate_semi":8.65,"brillo_crema":7.75,"brillo_offset":7.64,"brillo_semi":8.62},"mediano_blanda":{"pages":330,"mate_crema":8.21,"mate_offset":8.01,"mate_semi":8.93,"brillo_crema":7.97,"brillo_offset":7.87,"brillo_semi":8.89},"mediano_dura":{"pages":330,"crema":14.72,"offset":14.52,"semi":15.44},"grande_dura":{"pages":330,"crema":18.93,"offset":18.67,"semi":20.51}},"Testimonios para la Iglesia, Tomo 9":{"bolsillo":{"pages":260,"mate_crema":5.77,"mate_offset":5.64,"mate_semi":6.36,"brillo_crema":5.79,"brillo_offset":5.66,"brillo_semi":6.38},"a5":{"pages":260,"mate_crema":7.36,"mate_offset":7.17,"mate_semi":8.06,"brillo_crema":7.15,"brillo_offset":7.05,"brillo_semi":8.03},"mediano_blanda":{"pages":260,"mate_crema":7.62,"mate_offset":7.42,"mate_semi":8.34,"brillo_crema":7.38,"brillo_offset":7.28,"brillo_semi":8.3},"mediano_dura":{"pages":260,"crema":14.05,"offset":13.85,"semi":14.77},"grande_dura":{"pages":260,"crema":18.26,"offset":18.0,"semi":19.84}},"Testimonios para los Ministros":{"bolsillo":{"pages":450,"mate_crema":7.38,"mate_offset":7.25,"mate_semi":7.97,"brillo_crema":7.4,"brillo_offset":7.27,"brillo_semi":7.99},"a5":{"pages":450,"mate_crema":8.96,"mate_offset":8.77,"mate_semi":9.67,"brillo_crema":8.76,"brillo_offset":8.66,"brillo_semi":9.63},"mediano_blanda":{"pages":450,"mate_crema":9.23,"mate_offset":9.03,"mate_semi":9.95,"brillo_crema":8.99,"brillo_offset":8.89,"brillo_semi":9.91},"mediano_dura":{"pages":450,"crema":15.85,"offset":15.65,"semi":16.57},"grande_dura":{"pages":450,"crema":20.06,"offset":19.8,"semi":21.64}},"Sermones Escogidos Tomo 1":{"bolsillo":{"pages":351,"mate_crema":6.54,"mate_offset":6.41,"mate_semi":7.13,"brillo_crema":6.56,"brillo_offset":6.43,"brillo_semi":7.15},"a5":{"pages":351,"mate_crema":8.13,"mate_offset":7.94,"mate_semi":8.83,"brillo_crema":7.92,"brillo_offset":7.82,"brillo_semi":8.8},"mediano_blanda":{"pages":351,"mate_crema":8.39,"mate_offset":8.19,"mate_semi":9.11,"brillo_crema":8.15,"brillo_offset":8.05,"brillo_semi":9.07},"mediano_dura":{"pages":351,"crema":14.92,"offset":14.72,"semi":15.64},"grande_dura":{"pages":351,"crema":19.13,"offset":18.87,"semi":20.71}},"Sermones Escogidos Tomo 2":{"bolsillo":{"pages":431,"mate_crema":7.22,"mate_offset":7.09,"mate_semi":7.81,"brillo_crema":7.24,"brillo_offset":7.11,"brillo_semi":7.83},"a5":{"pages":431,"mate_crema":8.8,"mate_offset":8.61,"mate_semi":9.5,"brillo_crema":8.6,"brillo_offset":8.5,"brillo_semi":9.47},"mediano_blanda":{"pages":431,"mate_crema":9.07,"mate_offset":8.87,"mate_semi":9.79,"brillo_crema":8.83,"brillo_offset":8.73,"brillo_semi":9.75},"mediano_dura":{"pages":431,"crema":15.67,"offset":15.47,"semi":16.39},"grande_dura":{"pages":431,"crema":19.88,"offset":19.62,"semi":21.46}},"Un Llamado a Ser Diferente":{"bolsillo":{"pages":113,"mate_crema":4.53,"mate_offset":4.4,"mate_semi":5.12,"brillo_crema":4.55,"brillo_offset":4.42,"brillo_semi":5.14},"a5":{"pages":113,"mate_crema":6.11,"mate_offset":5.92,"mate_semi":6.81,"brillo_crema":5.91,"brillo_offset":5.81,"brillo_semi":6.78},"mediano_blanda":{"pages":113,"mate_crema":6.38,"mate_offset":6.18,"mate_semi":7.1,"brillo_crema":6.14,"brillo_offset":6.04,"brillo_semi":7.06},"mediano_dura":{"pages":113,"crema":12.66,"offset":12.46,"semi":13.38},"grande_dura":{"pages":113,"crema":16.87,"offset":16.61,"semi":18.45}}};
+
+window.EW_BOOK_DEFAULTS = {"el-conflicto-de-los-siglos":{"title":"El Conflicto de los Siglos","price":20.04,"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","pdfTitle":"El Conflicto de los Siglos"},"el-deseado-de-todas-las-gentes":{"title":"El Deseado de Todas las Gentes","price":14.7,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Deseado de Todas las Gentes","extra":[{"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","price":18.08}]},"historia-de-los-patriarcas-y-profetas":{"title":"Historia de los Patriarcas y Profetas","price":26.7,"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","pdfTitle":"Historia de los Patriarcas y Profetas"},"profetas-y-reyes":{"title":"Profetas y Reyes","price":12.33,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Profetas y Reyes"},"la-fe-por-la-cual-vivo":{"title":"La Fe por la Cual Vivo","price":9.64,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Fe por la Cual Vivo"},"la-educacion":{"title":"La Educación","price":8.55,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Educación"},"edificacion-del-caracter":{"title":"Edificación del Carácter","price":7.02,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Edificación del Carácter"},"hijos-e-hijas-de-dios":{"title":"Hijos e Hijas de Dios","price":9.71,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Hijos e Hijas de Dios"},"exaltad-a-jesus":{"title":"Exaltad a Jesús","price":9.72,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Exaltad a Jesús"},"en-los-lugares-celestiales":{"title":"En los Lugares Celestiales","price":9.62,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"En los Lugares Celestiales"},"fe-y-obras":{"title":"Fe y Obras","price":7.25,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Fe y Obras"},"el-otro-poder":{"title":"El Otro Poder","price":7.53,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El otro Poder"},"el-ministerio-pastoral":{"title":"El Ministerio Pastoral","price":9.07,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Ministerio Pastoral"},"el-deseado-de-todas-las-gentes-tapa-blanda":{"title":"El Deseado de Todas las Gentes","price":10.82,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Deseado de Todas las Gentes"},"el-ministerio-de-publicaciones":{"title":"El Ministerio de Publicaciones","price":9.64,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Ministerio de Publicaciones"},"el-ministerio-de-la-bondad":{"title":"El Ministerio de la Bondad","price":8.73,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Ministerio de la Bondad"},"el-ministerio-medico":{"title":"El Ministerio Médico","price":11.44,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Ministerio Médico"},"el-hogar-cristiano":{"title":"El Hogar Cristiano","price":10.18,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Hogar Cristiano"},"el-evangelismo":{"title":"El Evangelismo","price":11.26,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Evangelismo"},"el-conflicto-inminente":{"title":"El Conflicto Inminente","price":7.34,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Conflicto Inminente"},"el-colportor-evangelico":{"title":"El Colportor Evangélico","price":7.99,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Colportor Evangélico"},"dios-nos-cuida":{"title":"Dios Nos Cuida","price":9.81,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Dios nos Cuida"},"de-la-ciudad-al-campo":{"title":"De la Ciudad al Campo","price":7.13,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"De la Cuidad al Campo"},"la-pasion-del-amor":{"title":"La Pasión del Amor","price":8.51,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":null},"cristo-nuestro-salvador":{"title":"Cristo Nuestro Salvador","price":7.43,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Cristo Nuestro Salvador"},"cristo-en-su-santuario":{"title":"Cristo en Su Santuario","price":7.43,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Cristo en Su Santuario"},"el-deseado-de-todas-las-gentes-tapa-dura":{"title":"El Deseado de Todas las Gentes","price":18.08,"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","pdfTitle":"El Deseado de Todas las Gentes"},"consejos-sobre-la-mayordomia-cristiana":{"title":"Consejos sobre la Mayordomía Cristiana","price":9.01,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Consejos sobre Mayordomía Cristiana"},"consejos-sobre-la-obra-de-escuela-sabatica":{"title":"Consejos sobre la Obra de Escuela Sabática","price":8.19,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Consejos Sobre la Obra de la Escuela Sabática"},"consejos-para-los-maestros":{"title":"Consejos para los Maestros","price":10.15,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Consejos para los Maestros"},"consejos-para-la-iglesia":{"title":"Consejos para la Iglesia","price":10.46,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Consejos para la Iglesia"},"cada-dia-con-dios":{"title":"Cada Día con Dios","price":9.63,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Cada Día con Dios"},"el-poder-de-la-oracion":{"title":"El Poder Increíble de la Oración","price":7.26,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":null},"alza-tus-ojos":{"title":"Alza Tus Ojos","price":9.62,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Alza tus Ojos"},"a-fin-de-conocerle":{"title":"A Fin de Conocerle","price":9.7,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"A Fin de Conocerle"},"review-and-herald":{"title":"Review and Herald","price":16.24,"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","pdfTitle":null},"la-verdad-acerca-de-los-angeles":{"title":"La Verdad Acerca de los Ángeles","price":8.4,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Verdad acerca de los Ángeles"},"la-historia-de-la-redencion":{"title":"La Historia de la Redención","price":10.36,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Historia de la Redención"},"la-iglesia-remanente":{"title":"La Iglesia Remanente","price":6.98,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Iglesia Remanente"},"la-maravillosa-gracia-de-dios":{"title":"La Maravillosa Gracia de Dios","price":9.65,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Maravillosa Gracia de Dios"},"la-musica":{"title":"La Música","price":6.94,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Música"},"la-segunda-venida-y-el-cielo":{"title":"La Segunda Venida y el Cielo","price":7.55,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Segunda Venida y el Cielo"},"la-temperancia":{"title":"La Temperancia","price":8.94,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Temperancia"},"la-unica-esperanza":{"title":"La Única Esperanza","price":7.38,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Única Esperanza"},"la-verdad-acerca-de-los-angeles-2":{"title":"La Verdad Acerca de los Ángeles","price":8.26,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Verdad acerca de los Ángeles"},"la-voz-su-educacion-y-uso-correcto":{"title":"La Voz, su Educación y Uso Correcto","price":9.25,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Voz, Su Educación y Uso Correcto"},"los-hechos-de-los-apostoles":{"title":"Los Hechos de los Apóstoles","price":16.9,"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","pdfTitle":"Los Hechos de los Apóstoles","extra":[{"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","price":9.89}]},"los-hechos-de-los-apostoles-tapa-blanda":{"title":"Los Hechos de los Apóstoles","price":9.89,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Los Hechos de los Apóstoles"},"palabras-de-vida-del-gran-maestro":{"title":"Palabras de Vida del Gran Maestro","price":9,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Palabras de Vida del Gran Maestro"},"primeros-escritos":{"title":"Primeros Escritos","price":9.18,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Primeros Escritos","extra":[{"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","price":16.07}]},"primeros-escritos-tapa-dura":{"title":"Primeros Escritos","price":16.07,"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","pdfTitle":"Primeros Escritos"},"testimonios-para-la-iglesia-tomo-2":{"title":"Testimonios para la Iglesia, Tomo 2","price":12.2,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para la Iglesia, Tomo 2"},"testimonios-para-la-iglesia-tomo-3":{"title":"Testimonios para la Iglesia, Tomo 3","price":10.3,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para la Iglesia, Tomo 3"},"testimonios-para-la-iglesia-tomo-4":{"title":"Testimonios para la Iglesia, Tomo 4","price":12.11,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para la Iglesia, Tomo 4"},"testimonios-para-la-iglesia-tomo-6":{"title":"Testimonios para la Iglesia, Tomo 6","price":10.33,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para la Iglesia, Tomo 6"},"testimonios-para-la-iglesia-tomo-7":{"title":"Testimonios para la Iglesia, Tomo 7","price":8.98,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para la Iglesia, Tomo 7"},"testimonios-para-la-iglesia-tomo-8":{"title":"Testimonios para la Iglesia, Tomo 8","price":9.3,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para la Iglesia, Tomo 8"},"testimonios-para-la-iglesia-tomo-9":{"title":"Testimonios para la Iglesia, Tomo 9","price":8.69,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para la Iglesia, Tomo 9"},"eventos-de-los-ultimos-dias":{"title":"Eventos de los Últimos Días","price":8.37,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Eventos de los Últimos Días"},"testimonios-selectos-tomo-i":{"title":"Testimonios Selectos, Tomo I","price":8.18,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios Selectos Tomo 1"},"testimonios-selectos-tomo-ii":{"title":"Testimonios Selectos, Tomo II","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios Selectos Tomo 2"},"testimonios-selectos-tomo-iii":{"title":"Testimonios Selectos, Tomo III","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios Selectos Tomo 3"},"testimonios-selectos-tomo-iv":{"title":"Testimonios Selectos, Tomo IV","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios Selectos Tomo 4"},"testimonios-selectos-tomo-v":{"title":"Testimonios Selectos, Tomo V","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios Selectos Tomo 5"},"testimonios-para-la-iglesia-tomo-1":{"title":"Testimonios para la Iglesia, Tomo 1","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para la Iglesia, Tomo 1"},"testimonios-para-la-iglesia-tomo-5":{"title":"Testimonios para la Iglesia, Tomo 5","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para la Iglesia, Tomo 5"},"testimonios-para-los-ministros":{"title":"Testimonios para los Ministros","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para los Ministros"},"testimonios-conducta-sexual-adulterio-divorcio":{"title":"Testimonios acerca de Conducta Sexual, Adulterio y Divorcio","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios Acerca de Conducta Sexual, Adulterio y Divorcio"},"sermones-escogidos-1":{"title":"Sermones Escogidos 1","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Sermones Escogidos Tomo 1"},"sermones-escogidos-2":{"title":"Sermones Escogidos 2","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Sermones Escogidos Tomo 2"},"servicio-cristiano":{"title":"Servicio Cristiano","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Servicio Cristiano"},"ser-semejante-a-jesus":{"title":"Ser Semejante a Jesús","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Ser Semejante a Jesús"},"un-llamado-a-ser-diferente":{"title":"Un Llamado a Ser Diferente","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Un Llamado a Ser Diferente"},"liderazgo-cristiano":{"title":"Liderazgo Cristiano","price":7.27,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Liderazgo Cristiano"},"maranatha-el-senor-viene":{"title":"Maranatha, el Señor Viene","price":9.71,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Maranata, El Señor Viene"},"mensajes-selectos-tomo-i":{"title":"Mensajes Selectos, Tomo I","price":9.86,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Mensajes Selectos Tomo 1"},"mensajes-selectos-tomo-ii":{"title":"Mensajes Selectos, Tomo II","price":10.63,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Mensajes Selectos Tomo 2"},"mensajes-selectos-tomo-iii":{"title":"Mensajes Selectos, Tomo III","price":10.14,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Mensajes Selectos Tomo 3"},"discurso-maestro-de-jesucristo":{"title":"El Discurso Maestro de Jesucristo","price":7.34,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Discurso Maestro de Jesucristo","extra":[{"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","price":14.16}]},"discurso-maestro-de-jesucristo-tapa-dura":{"title":"El Discurso Maestro de Jesucristo","price":14.16,"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","pdfTitle":"El Discurso Maestro de Jesucristo"},"el-camino-a-cristo":{"title":"El Camino a Cristo","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Camino a Cristo"},"desde-el-corazon":{"title":"Desde el Corazón","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Desde el Corazón"},"leyes-de-la-salud":{"title":"Leyes de la Salud","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":null},"leyes-sobre-el-regimen-alimenticio":{"title":"Leyes sobre el Régimen Alimenticio","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":null},"conflicto-y-valor":{"title":"Conflicto y Valor","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Conflicto y Valor"},"conduccion-del-nino":{"title":"Conducción del Niño","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Conducción del Niño"},"coleccion-kress":{"title":"Colección Kress","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Colección Kress"},"cartas-a-jovenes-enamorados":{"title":"Cartas a Jóvenes Enamorados","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Cartas a Jóvenes Enamorados"},"hijas-de-dios":{"title":"Hijas de Dios","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Hijas de Dios"},"en-el-desierto-de-la-tentacion":{"title":"En el Desierto de la Tentación","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"En el Desierto de la Tentación"},"el-ministerio-de-curacion":{"title":"El Ministerio de Curación","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Ministerio de Curación"},"el-cristo-triunfante":{"title":"El Cristo Triunfante","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Cristo Triunfante"},"la-oracion":{"title":"La Oración","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Oración"},"la-educacion-cristiana":{"title":"La Educación Cristiana","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Educación Cristiana"},"joyas-de-los-testimonios-1":{"title":"Joyas de los Testimonios 1","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Joyas de los Testimonios 1"},"joyas-de-los-testimonios-2":{"title":"Joyas de los Testimonios 2","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Joyas de los Testimonios 2"},"joyas-de-los-testimonios-3":{"title":"Joyas de los Testimonios 3","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Joyas de los Testimonios 3"}};
+
+// ==========================================================================
+// AÑADIDO — «Las Bellas Historias de la Biblia» (Arthur S. Maxwell), 10 tomos.
+// No están en el PDF de 99 títulos, así que sus precios de fábrica se calculan
+// con la MISMA fórmula del proveedor: el PDF es lineal en las páginas
+// (precio = a·páginas + b, distinto para cada tamaño/papel/acabado; la fórmula
+// reproduce los 99 títulos del PDF al céntimo). Por defecto: tapa blanda A5,
+// brillo, papel blanco offset = precio de fábrica + 1,50 € (igual que el resto).
+// Formato BOLSILLO NO DISPONIBLE: estos tomos no tienen la clave "bolsillo",
+// así que el configurador no lo ofrece y el servidor lo rechaza.
+// Si el PDF del proveedor trae precios reales para estos tomos, sustituye las
+// cifras de aquí (y las de functions/ew-pricing.js) por las del PDF.
+// ==========================================================================
+Object.assign(window.EW_PRICE_TABLE, {"Las Bellas Historias de la Biblia, Tomo 1":{"a5":{"pages":172,"mate_crema":6.61,"mate_offset":6.42,"mate_semi":7.31,"brillo_crema":6.41,"brillo_offset":6.31,"brillo_semi":7.28},"mediano_blanda":{"pages":172,"mate_crema":6.88,"mate_offset":6.68,"mate_semi":7.6,"brillo_crema":6.64,"brillo_offset":6.54,"brillo_semi":7.56},"mediano_dura":{"pages":172,"crema":13.22,"offset":13.02,"semi":13.94},"grande_dura":{"pages":172,"crema":17.43,"offset":17.17,"semi":19.01}},"Las Bellas Historias de la Biblia, Tomo 2":{"a5":{"pages":190,"mate_crema":6.76,"mate_offset":6.57,"mate_semi":7.47,"brillo_crema":6.56,"brillo_offset":6.46,"brillo_semi":7.43},"mediano_blanda":{"pages":190,"mate_crema":7.03,"mate_offset":6.83,"mate_semi":7.75,"brillo_crema":6.79,"brillo_offset":6.69,"brillo_semi":7.71},"mediano_dura":{"pages":190,"crema":13.39,"offset":13.19,"semi":14.11},"grande_dura":{"pages":190,"crema":17.6,"offset":17.34,"semi":19.18}},"Las Bellas Historias de la Biblia, Tomo 3":{"a5":{"pages":192,"mate_crema":6.78,"mate_offset":6.59,"mate_semi":7.48,"brillo_crema":6.58,"brillo_offset":6.47,"brillo_semi":7.45},"mediano_blanda":{"pages":192,"mate_crema":7.05,"mate_offset":6.85,"mate_semi":7.77,"brillo_crema":6.81,"brillo_offset":6.71,"brillo_semi":7.73},"mediano_dura":{"pages":192,"crema":13.41,"offset":13.21,"semi":14.13},"grande_dura":{"pages":192,"crema":17.62,"offset":17.36,"semi":19.2}},"Las Bellas Historias de la Biblia, Tomo 4":{"a5":{"pages":193,"mate_crema":6.79,"mate_offset":6.6,"mate_semi":7.49,"brillo_crema":6.59,"brillo_offset":6.48,"brillo_semi":7.46},"mediano_blanda":{"pages":193,"mate_crema":7.05,"mate_offset":6.85,"mate_semi":7.77,"brillo_crema":6.81,"brillo_offset":6.71,"brillo_semi":7.73},"mediano_dura":{"pages":193,"crema":13.42,"offset":13.22,"semi":14.14},"grande_dura":{"pages":193,"crema":17.63,"offset":17.37,"semi":19.21}},"Las Bellas Historias de la Biblia, Tomo 5":{"a5":{"pages":193,"mate_crema":6.79,"mate_offset":6.6,"mate_semi":7.49,"brillo_crema":6.59,"brillo_offset":6.48,"brillo_semi":7.46},"mediano_blanda":{"pages":193,"mate_crema":7.05,"mate_offset":6.85,"mate_semi":7.77,"brillo_crema":6.81,"brillo_offset":6.71,"brillo_semi":7.73},"mediano_dura":{"pages":193,"crema":13.42,"offset":13.22,"semi":14.14},"grande_dura":{"pages":193,"crema":17.63,"offset":17.37,"semi":19.21}},"Las Bellas Historias de la Biblia, Tomo 6":{"a5":{"pages":193,"mate_crema":6.79,"mate_offset":6.6,"mate_semi":7.49,"brillo_crema":6.59,"brillo_offset":6.48,"brillo_semi":7.46},"mediano_blanda":{"pages":193,"mate_crema":7.05,"mate_offset":6.85,"mate_semi":7.77,"brillo_crema":6.81,"brillo_offset":6.71,"brillo_semi":7.73},"mediano_dura":{"pages":193,"crema":13.42,"offset":13.22,"semi":14.14},"grande_dura":{"pages":193,"crema":17.63,"offset":17.37,"semi":19.21}},"Las Bellas Historias de la Biblia, Tomo 7":{"a5":{"pages":193,"mate_crema":6.79,"mate_offset":6.6,"mate_semi":7.49,"brillo_crema":6.59,"brillo_offset":6.48,"brillo_semi":7.46},"mediano_blanda":{"pages":193,"mate_crema":7.05,"mate_offset":6.85,"mate_semi":7.77,"brillo_crema":6.81,"brillo_offset":6.71,"brillo_semi":7.73},"mediano_dura":{"pages":193,"crema":13.42,"offset":13.22,"semi":14.14},"grande_dura":{"pages":193,"crema":17.63,"offset":17.37,"semi":19.21}},"Las Bellas Historias de la Biblia, Tomo 8":{"a5":{"pages":193,"mate_crema":6.79,"mate_offset":6.6,"mate_semi":7.49,"brillo_crema":6.59,"brillo_offset":6.48,"brillo_semi":7.46},"mediano_blanda":{"pages":193,"mate_crema":7.05,"mate_offset":6.85,"mate_semi":7.77,"brillo_crema":6.81,"brillo_offset":6.71,"brillo_semi":7.73},"mediano_dura":{"pages":193,"crema":13.42,"offset":13.22,"semi":14.14},"grande_dura":{"pages":193,"crema":17.63,"offset":17.37,"semi":19.21}},"Las Bellas Historias de la Biblia, Tomo 9":{"a5":{"pages":193,"mate_crema":6.79,"mate_offset":6.6,"mate_semi":7.49,"brillo_crema":6.59,"brillo_offset":6.48,"brillo_semi":7.46},"mediano_blanda":{"pages":193,"mate_crema":7.05,"mate_offset":6.85,"mate_semi":7.77,"brillo_crema":6.81,"brillo_offset":6.71,"brillo_semi":7.73},"mediano_dura":{"pages":193,"crema":13.42,"offset":13.22,"semi":14.14},"grande_dura":{"pages":193,"crema":17.63,"offset":17.37,"semi":19.21}},"Las Bellas Historias de la Biblia, Tomo 10":{"a5":{"pages":209,"mate_crema":6.93,"mate_offset":6.74,"mate_semi":7.63,"brillo_crema":6.72,"brillo_offset":6.62,"brillo_semi":7.6},"mediano_blanda":{"pages":209,"mate_crema":7.19,"mate_offset":6.99,"mate_semi":7.91,"brillo_crema":6.95,"brillo_offset":6.85,"brillo_semi":7.87},"mediano_dura":{"pages":209,"crema":13.57,"offset":13.37,"semi":14.29},"grande_dura":{"pages":209,"crema":17.78,"offset":17.52,"semi":19.36}}});
+Object.assign(window.EW_BOOK_DEFAULTS, {"las-bellas-historias-de-la-biblia-1":{"title":"Las Bellas Historias de la Biblia, Tomo 1","price":14.31,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 1"},"las-bellas-historias-de-la-biblia-2":{"title":"Las Bellas Historias de la Biblia, Tomo 2","price":14.46,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 2"},"las-bellas-historias-de-la-biblia-3":{"title":"Las Bellas Historias de la Biblia, Tomo 3","price":14.47,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 3"},"las-bellas-historias-de-la-biblia-4":{"title":"Las Bellas Historias de la Biblia, Tomo 4","price":14.48,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 4"},"las-bellas-historias-de-la-biblia-5":{"title":"Las Bellas Historias de la Biblia, Tomo 5","price":14.48,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 5"},"las-bellas-historias-de-la-biblia-6":{"title":"Las Bellas Historias de la Biblia, Tomo 6","price":14.48,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 6"},"las-bellas-historias-de-la-biblia-7":{"title":"Las Bellas Historias de la Biblia, Tomo 7","price":14.48,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 7"},"las-bellas-historias-de-la-biblia-8":{"title":"Las Bellas Historias de la Biblia, Tomo 8","price":14.48,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 8"},"las-bellas-historias-de-la-biblia-9":{"title":"Las Bellas Historias de la Biblia, Tomo 9","price":14.48,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 9"},"las-bellas-historias-de-la-biblia-10":{"title":"Las Bellas Historias de la Biblia, Tomo 10","price":14.62,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 10"}});
+
+// ==========================================================================
+// AÑADIDO — «El Buey Adventista» (222 pág.), «Un Soldado sin Descanso» (295 pág.)
+// y «Un Viaje a lo Sobrenatural» (138 pág.). No están en el PDF de 99 títulos:
+// precios de fábrica calculados con la MISMA fórmula lineal del proveedor
+// (reproduce los 99 títulos del PDF al céntimo). Cada combinación que elija el
+// cliente (tamaño, tapa, acabado, papel) = precio de fábrica + 5,00 € (surcharge).
+// ==========================================================================
+Object.assign(window.EW_PRICE_TABLE, {"El Buey Adventista":{"bolsillo":{"pages":222,"mate_crema":5.45,"mate_offset":5.32,"mate_semi":6.04,"brillo_crema":5.47,"brillo_offset":5.34,"brillo_semi":6.06},"a5":{"pages":222,"mate_crema":7.04,"mate_offset":6.85,"mate_semi":7.74,"brillo_crema":6.83,"brillo_offset":6.73,"brillo_semi":7.71},"mediano_blanda":{"pages":222,"mate_crema":7.3,"mate_offset":7.1,"mate_semi":8.02,"brillo_crema":7.06,"brillo_offset":6.96,"brillo_semi":7.98},"mediano_dura":{"pages":222,"crema":13.69,"offset":13.49,"semi":14.41},"grande_dura":{"pages":222,"crema":17.9,"offset":17.64,"semi":19.48}},"Un Soldado sin Descanso":{"bolsillo":{"pages":295,"mate_crema":6.07,"mate_offset":5.94,"mate_semi":6.66,"brillo_crema":6.09,"brillo_offset":5.96,"brillo_semi":6.68},"a5":{"pages":295,"mate_crema":7.65,"mate_offset":7.46,"mate_semi":8.35,"brillo_crema":7.45,"brillo_offset":7.35,"brillo_semi":8.32},"mediano_blanda":{"pages":295,"mate_crema":7.92,"mate_offset":7.72,"mate_semi":8.64,"brillo_crema":7.68,"brillo_offset":7.58,"brillo_semi":8.6},"mediano_dura":{"pages":295,"crema":14.38,"offset":14.18,"semi":15.1},"grande_dura":{"pages":295,"crema":18.59,"offset":18.33,"semi":20.17}},"Un Viaje a lo Sobrenatural":{"bolsillo":{"pages":138,"mate_crema":4.74,"mate_offset":4.61,"mate_semi":5.33,"brillo_crema":4.76,"brillo_offset":4.63,"brillo_semi":5.35},"a5":{"pages":138,"mate_crema":6.33,"mate_offset":6.14,"mate_semi":7.03,"brillo_crema":6.12,"brillo_offset":6.02,"brillo_semi":7},"mediano_blanda":{"pages":138,"mate_crema":6.59,"mate_offset":6.39,"mate_semi":7.31,"brillo_crema":6.35,"brillo_offset":6.25,"brillo_semi":7.27},"mediano_dura":{"pages":138,"crema":12.9,"offset":12.7,"semi":13.62},"grande_dura":{"pages":138,"crema":17.11,"offset":16.85,"semi":18.69}}});
+Object.assign(window.EW_BOOK_DEFAULTS, {"el-buey-adventista":{"title":"El Buey Adventista","price":11.73,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Buey Adventista"},"un-soldado-sin-descanso":{"title":"Un Soldado sin Descanso","price":12.35,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Un Soldado sin Descanso"},"un-viaje-a-lo-sobrenatural":{"title":"Un Viaje a lo Sobrenatural","price":11.02,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Un Viaje a lo Sobrenatural"}});
+
+// ==========================================================================
+// AÑADIDO — Colección en INGLÉS (dominio público), 29 títulos de Ellen G. White.
+// Páginas = ediciones ORIGINALES en inglés (bibliografía del White Estate). Precios de
+// fábrica con la MISMA fórmula lineal del proveedor que ya usas (a·páginas + b por
+// tamaño/papel/acabado) y cada combinación = precio de fábrica + 5,00 € (surcharge).
+// ==========================================================================
+Object.assign(window.EW_PRICE_TABLE, {"Steps to Christ":{"bolsillo":{"pages":153,"mate_crema":4.87,"mate_offset":4.74,"mate_semi":5.46,"brillo_crema":4.89,"brillo_offset":4.76,"brillo_semi":5.48},"a5":{"pages":153,"mate_crema":6.45,"mate_offset":6.26,"mate_semi":7.15,"brillo_crema":6.25,"brillo_offset":6.14,"brillo_semi":7.12},"mediano_blanda":{"pages":153,"mate_crema":6.72,"mate_offset":6.52,"mate_semi":7.44,"brillo_crema":6.48,"brillo_offset":6.38,"brillo_semi":7.4},"mediano_dura":{"pages":153,"crema":13.04,"offset":12.84,"semi":13.76},"grande_dura":{"pages":153,"crema":17.25,"offset":16.99,"semi":18.83}},"The Desire of Ages":{"bolsillo":{"pages":835,"mate_crema":10.63,"mate_offset":10.5,"mate_semi":11.22,"brillo_crema":10.65,"brillo_offset":10.52,"brillo_semi":11.24},"a5":{"pages":835,"mate_crema":12.22,"mate_offset":12.03,"mate_semi":12.92,"brillo_crema":12.02,"brillo_offset":11.91,"brillo_semi":12.89},"mediano_blanda":{"pages":835,"mate_crema":12.48,"mate_offset":12.28,"mate_semi":13.2,"brillo_crema":12.24,"brillo_offset":12.14,"brillo_semi":13.16},"mediano_dura":{"pages":835,"crema":19.49,"offset":19.29,"semi":20.21},"grande_dura":{"pages":835,"crema":23.7,"offset":23.44,"semi":25.28}},"Patriarchs and Prophets":{"bolsillo":{"pages":764,"mate_crema":10.03,"mate_offset":9.9,"mate_semi":10.62,"brillo_crema":10.05,"brillo_offset":9.92,"brillo_semi":10.64},"a5":{"pages":764,"mate_crema":11.62,"mate_offset":11.43,"mate_semi":12.32,"brillo_crema":11.42,"brillo_offset":11.31,"brillo_semi":12.29},"mediano_blanda":{"pages":764,"mate_crema":11.88,"mate_offset":11.68,"mate_semi":12.6,"brillo_crema":11.64,"brillo_offset":11.54,"brillo_semi":12.56},"mediano_dura":{"pages":764,"crema":18.82,"offset":18.62,"semi":19.54},"grande_dura":{"pages":764,"crema":23.03,"offset":22.77,"semi":24.61}},"Prophets and Kings":{"bolsillo":{"pages":733,"mate_crema":9.77,"mate_offset":9.64,"mate_semi":10.36,"brillo_crema":9.79,"brillo_offset":9.66,"brillo_semi":10.38},"a5":{"pages":733,"mate_crema":11.36,"mate_offset":11.17,"mate_semi":12.06,"brillo_crema":11.16,"brillo_offset":11.05,"brillo_semi":12.03},"mediano_blanda":{"pages":733,"mate_crema":11.62,"mate_offset":11.42,"mate_semi":12.34,"brillo_crema":11.38,"brillo_offset":11.28,"brillo_semi":12.3},"mediano_dura":{"pages":733,"crema":18.53,"offset":18.33,"semi":19.25},"grande_dura":{"pages":733,"crema":22.74,"offset":22.48,"semi":24.32}},"The Acts of the Apostles":{"bolsillo":{"pages":633,"mate_crema":8.93,"mate_offset":8.8,"mate_semi":9.52,"brillo_crema":8.95,"brillo_offset":8.82,"brillo_semi":9.54},"a5":{"pages":633,"mate_crema":10.51,"mate_offset":10.32,"mate_semi":11.21,"brillo_crema":10.31,"brillo_offset":10.2,"brillo_semi":11.18},"mediano_blanda":{"pages":633,"mate_crema":10.78,"mate_offset":10.58,"mate_semi":11.5,"brillo_crema":10.54,"brillo_offset":10.44,"brillo_semi":11.46},"mediano_dura":{"pages":633,"crema":17.58,"offset":17.38,"semi":18.3},"grande_dura":{"pages":633,"crema":21.79,"offset":21.53,"semi":23.37}},"Christ's Object Lessons":{"bolsillo":{"pages":421,"mate_crema":7.13,"mate_offset":7.0,"mate_semi":7.72,"brillo_crema":7.15,"brillo_offset":7.02,"brillo_semi":7.74},"a5":{"pages":421,"mate_crema":8.72,"mate_offset":8.53,"mate_semi":9.42,"brillo_crema":8.52,"brillo_offset":8.41,"brillo_semi":9.39},"mediano_blanda":{"pages":421,"mate_crema":8.98,"mate_offset":8.78,"mate_semi":9.7,"brillo_crema":8.74,"brillo_offset":8.64,"brillo_semi":9.66},"mediano_dura":{"pages":421,"crema":15.58,"offset":15.38,"semi":16.3},"grande_dura":{"pages":421,"crema":19.79,"offset":19.53,"semi":21.37}},"Thoughts from the Mount of Blessing":{"bolsillo":{"pages":152,"mate_crema":4.86,"mate_offset":4.73,"mate_semi":5.45,"brillo_crema":4.88,"brillo_offset":4.75,"brillo_semi":5.47},"a5":{"pages":152,"mate_crema":6.44,"mate_offset":6.25,"mate_semi":7.14,"brillo_crema":6.24,"brillo_offset":6.14,"brillo_semi":7.11},"mediano_blanda":{"pages":152,"mate_crema":6.71,"mate_offset":6.51,"mate_semi":7.43,"brillo_crema":6.47,"brillo_offset":6.37,"brillo_semi":7.39},"mediano_dura":{"pages":152,"crema":13.03,"offset":12.83,"semi":13.75},"grande_dura":{"pages":152,"crema":17.24,"offset":16.98,"semi":18.82}},"The Story of Jesus":{"bolsillo":{"pages":186,"mate_crema":5.14,"mate_offset":5.01,"mate_semi":5.73,"brillo_crema":5.16,"brillo_offset":5.03,"brillo_semi":5.75},"a5":{"pages":186,"mate_crema":6.73,"mate_offset":6.54,"mate_semi":7.43,"brillo_crema":6.53,"brillo_offset":6.42,"brillo_semi":7.4},"mediano_blanda":{"pages":186,"mate_crema":6.99,"mate_offset":6.79,"mate_semi":7.71,"brillo_crema":6.75,"brillo_offset":6.65,"brillo_semi":7.67},"mediano_dura":{"pages":186,"crema":13.35,"offset":13.15,"semi":14.07},"grande_dura":{"pages":186,"crema":17.56,"offset":17.3,"semi":19.14}},"Early Writings":{"bolsillo":{"pages":304,"mate_crema":6.14,"mate_offset":6.01,"mate_semi":6.73,"brillo_crema":6.16,"brillo_offset":6.03,"brillo_semi":6.75},"a5":{"pages":304,"mate_crema":7.73,"mate_offset":7.54,"mate_semi":8.43,"brillo_crema":7.53,"brillo_offset":7.42,"brillo_semi":8.4},"mediano_blanda":{"pages":304,"mate_crema":7.99,"mate_offset":7.79,"mate_semi":8.71,"brillo_crema":7.75,"brillo_offset":7.65,"brillo_semi":8.67},"mediano_dura":{"pages":304,"crema":14.47,"offset":14.27,"semi":15.19},"grande_dura":{"pages":304,"crema":18.68,"offset":18.42,"semi":20.26}},"Life Sketches of Ellen G. White":{"bolsillo":{"pages":480,"mate_crema":7.63,"mate_offset":7.5,"mate_semi":8.22,"brillo_crema":7.65,"brillo_offset":7.52,"brillo_semi":8.24},"a5":{"pages":480,"mate_crema":9.22,"mate_offset":9.03,"mate_semi":9.92,"brillo_crema":9.02,"brillo_offset":8.91,"brillo_semi":9.89},"mediano_blanda":{"pages":480,"mate_crema":9.48,"mate_offset":9.28,"mate_semi":10.2,"brillo_crema":9.24,"brillo_offset":9.14,"brillo_semi":10.16},"mediano_dura":{"pages":480,"crema":16.14,"offset":15.94,"semi":16.86},"grande_dura":{"pages":480,"crema":20.35,"offset":20.09,"semi":21.93}},"Christian Experience and Teachings of Ellen G. White":{"bolsillo":{"pages":260,"mate_crema":5.77,"mate_offset":5.64,"mate_semi":6.36,"brillo_crema":5.79,"brillo_offset":5.66,"brillo_semi":6.38},"a5":{"pages":260,"mate_crema":7.36,"mate_offset":7.17,"mate_semi":8.06,"brillo_crema":7.15,"brillo_offset":7.05,"brillo_semi":8.03},"mediano_blanda":{"pages":260,"mate_crema":7.62,"mate_offset":7.42,"mate_semi":8.34,"brillo_crema":7.38,"brillo_offset":7.28,"brillo_semi":8.3},"mediano_dura":{"pages":260,"crema":14.05,"offset":13.85,"semi":14.77},"grande_dura":{"pages":260,"crema":18.26,"offset":18.0,"semi":19.84}},"A Sketch of the Christian Experience and Views of Ellen G. White":{"bolsillo":{"pages":64,"mate_crema":4.11,"mate_offset":3.98,"mate_semi":4.7,"brillo_crema":4.13,"brillo_offset":4.0,"brillo_semi":4.72},"a5":{"pages":64,"mate_crema":5.7,"mate_offset":5.51,"mate_semi":6.4,"brillo_crema":5.5,"brillo_offset":5.39,"brillo_semi":6.37},"mediano_blanda":{"pages":64,"mate_crema":5.96,"mate_offset":5.76,"mate_semi":6.68,"brillo_crema":5.72,"brillo_offset":5.62,"brillo_semi":6.64},"mediano_dura":{"pages":64,"crema":12.2,"offset":12.0,"semi":12.92},"grande_dura":{"pages":64,"crema":16.41,"offset":16.15,"semi":17.99}},"Spiritual Gifts, Vol. 2":{"bolsillo":{"pages":304,"mate_crema":6.14,"mate_offset":6.01,"mate_semi":6.73,"brillo_crema":6.16,"brillo_offset":6.03,"brillo_semi":6.75},"a5":{"pages":304,"mate_crema":7.73,"mate_offset":7.54,"mate_semi":8.43,"brillo_crema":7.53,"brillo_offset":7.42,"brillo_semi":8.4},"mediano_blanda":{"pages":304,"mate_crema":7.99,"mate_offset":7.79,"mate_semi":8.71,"brillo_crema":7.75,"brillo_offset":7.65,"brillo_semi":8.67},"mediano_dura":{"pages":304,"crema":14.47,"offset":14.27,"semi":15.19},"grande_dura":{"pages":304,"crema":18.68,"offset":18.42,"semi":20.26}},"An Appeal to Mothers":{"bolsillo":{"pages":63,"mate_crema":4.1,"mate_offset":3.97,"mate_semi":4.69,"brillo_crema":4.12,"brillo_offset":3.99,"brillo_semi":4.71},"a5":{"pages":63,"mate_crema":5.69,"mate_offset":5.5,"mate_semi":6.39,"brillo_crema":5.49,"brillo_offset":5.38,"brillo_semi":6.36},"mediano_blanda":{"pages":63,"mate_crema":5.95,"mate_offset":5.75,"mate_semi":6.67,"brillo_crema":5.71,"brillo_offset":5.61,"brillo_semi":6.63},"mediano_dura":{"pages":63,"crema":12.19,"offset":11.99,"semi":12.91},"grande_dura":{"pages":63,"crema":16.4,"offset":16.14,"semi":17.98}},"An Appeal to the Youth":{"bolsillo":{"pages":80,"mate_crema":4.25,"mate_offset":4.12,"mate_semi":4.84,"brillo_crema":4.27,"brillo_offset":4.14,"brillo_semi":4.86},"a5":{"pages":80,"mate_crema":5.83,"mate_offset":5.64,"mate_semi":6.54,"brillo_crema":5.63,"brillo_offset":5.53,"brillo_semi":6.5},"mediano_blanda":{"pages":80,"mate_crema":6.1,"mate_offset":5.9,"mate_semi":6.82,"brillo_crema":5.86,"brillo_offset":5.76,"brillo_semi":6.78},"mediano_dura":{"pages":80,"crema":12.35,"offset":12.15,"semi":13.07},"grande_dura":{"pages":80,"crema":16.56,"offset":16.3,"semi":18.14}},"Christian Temperance and Bible Hygiene":{"bolsillo":{"pages":162,"mate_crema":4.94,"mate_offset":4.81,"mate_semi":5.53,"brillo_crema":4.96,"brillo_offset":4.83,"brillo_semi":5.55},"a5":{"pages":162,"mate_crema":6.53,"mate_offset":6.34,"mate_semi":7.23,"brillo_crema":6.32,"brillo_offset":6.22,"brillo_semi":7.2},"mediano_blanda":{"pages":162,"mate_crema":6.79,"mate_offset":6.59,"mate_semi":7.51,"brillo_crema":6.55,"brillo_offset":6.45,"brillo_semi":7.47},"mediano_dura":{"pages":162,"crema":13.13,"offset":12.93,"semi":13.85},"grande_dura":{"pages":162,"crema":17.34,"offset":17.08,"semi":18.92}},"Christian Education":{"bolsillo":{"pages":248,"mate_crema":5.67,"mate_offset":5.54,"mate_semi":6.26,"brillo_crema":5.69,"brillo_offset":5.56,"brillo_semi":6.28},"a5":{"pages":248,"mate_crema":7.26,"mate_offset":7.07,"mate_semi":7.96,"brillo_crema":7.05,"brillo_offset":6.95,"brillo_semi":7.93},"mediano_blanda":{"pages":248,"mate_crema":7.52,"mate_offset":7.32,"mate_semi":8.24,"brillo_crema":7.28,"brillo_offset":7.18,"brillo_semi":8.2},"mediano_dura":{"pages":248,"crema":13.94,"offset":13.74,"semi":14.66},"grande_dura":{"pages":248,"crema":18.15,"offset":17.89,"semi":19.73}},"Education":{"bolsillo":{"pages":309,"mate_crema":6.19,"mate_offset":6.06,"mate_semi":6.78,"brillo_crema":6.21,"brillo_offset":6.08,"brillo_semi":6.8},"a5":{"pages":309,"mate_crema":7.77,"mate_offset":7.58,"mate_semi":8.47,"brillo_crema":7.57,"brillo_offset":7.46,"brillo_semi":8.44},"mediano_blanda":{"pages":309,"mate_crema":8.04,"mate_offset":7.84,"mate_semi":8.76,"brillo_crema":7.8,"brillo_offset":7.7,"brillo_semi":8.72},"mediano_dura":{"pages":309,"crema":14.52,"offset":14.32,"semi":15.24},"grande_dura":{"pages":309,"crema":18.73,"offset":18.47,"semi":20.31}},"Counsels to Parents, Teachers, and Students":{"bolsillo":{"pages":556,"mate_crema":8.27,"mate_offset":8.14,"mate_semi":8.86,"brillo_crema":8.29,"brillo_offset":8.16,"brillo_semi":8.88},"a5":{"pages":556,"mate_crema":9.86,"mate_offset":9.67,"mate_semi":10.56,"brillo_crema":9.66,"brillo_offset":9.55,"brillo_semi":10.53},"mediano_blanda":{"pages":556,"mate_crema":10.12,"mate_offset":9.92,"mate_semi":10.84,"brillo_crema":9.88,"brillo_offset":9.78,"brillo_semi":10.8},"mediano_dura":{"pages":556,"crema":16.85,"offset":16.65,"semi":17.57},"grande_dura":{"pages":556,"crema":21.06,"offset":20.8,"semi":22.64}},"Messages to Young People":{"bolsillo":{"pages":466,"mate_crema":7.51,"mate_offset":7.38,"mate_semi":8.1,"brillo_crema":7.53,"brillo_offset":7.4,"brillo_semi":8.12},"a5":{"pages":466,"mate_crema":9.1,"mate_offset":8.91,"mate_semi":9.8,"brillo_crema":8.9,"brillo_offset":8.79,"brillo_semi":9.77},"mediano_blanda":{"pages":466,"mate_crema":9.36,"mate_offset":9.16,"mate_semi":10.08,"brillo_crema":9.12,"brillo_offset":9.02,"brillo_semi":10.04},"mediano_dura":{"pages":466,"crema":16.0,"offset":15.8,"semi":16.72},"grande_dura":{"pages":466,"crema":20.21,"offset":19.95,"semi":21.79}},"Manual for Canvassers":{"bolsillo":{"pages":78,"mate_crema":4.23,"mate_offset":4.1,"mate_semi":4.82,"brillo_crema":4.25,"brillo_offset":4.12,"brillo_semi":4.84},"a5":{"pages":78,"mate_crema":5.82,"mate_offset":5.63,"mate_semi":6.52,"brillo_crema":5.61,"brillo_offset":5.51,"brillo_semi":6.49},"mediano_blanda":{"pages":78,"mate_crema":6.08,"mate_offset":5.88,"mate_semi":6.8,"brillo_crema":5.84,"brillo_offset":5.74,"brillo_semi":6.76},"mediano_dura":{"pages":78,"crema":12.33,"offset":12.13,"semi":13.05},"grande_dura":{"pages":78,"crema":16.54,"offset":16.28,"semi":18.12}},"The Colporteur Evangelist":{"bolsillo":{"pages":103,"mate_crema":4.44,"mate_offset":4.31,"mate_semi":5.03,"brillo_crema":4.46,"brillo_offset":4.33,"brillo_semi":5.05},"a5":{"pages":103,"mate_crema":6.03,"mate_offset":5.84,"mate_semi":6.73,"brillo_crema":5.83,"brillo_offset":5.72,"brillo_semi":6.7},"mediano_blanda":{"pages":103,"mate_crema":6.29,"mate_offset":6.09,"mate_semi":7.01,"brillo_crema":6.05,"brillo_offset":5.95,"brillo_semi":6.97},"mediano_dura":{"pages":103,"crema":12.57,"offset":12.37,"semi":13.29},"grande_dura":{"pages":103,"crema":16.78,"offset":16.52,"semi":18.36}},"Historical Sketches of the Foreign Missions of the Seventh-day Adventists":{"bolsillo":{"pages":294,"mate_crema":6.06,"mate_offset":5.93,"mate_semi":6.65,"brillo_crema":6.08,"brillo_offset":5.95,"brillo_semi":6.67},"a5":{"pages":294,"mate_crema":7.64,"mate_offset":7.45,"mate_semi":8.35,"brillo_crema":7.44,"brillo_offset":7.34,"brillo_semi":8.31},"mediano_blanda":{"pages":294,"mate_crema":7.91,"mate_offset":7.71,"mate_semi":8.63,"brillo_crema":7.67,"brillo_offset":7.57,"brillo_semi":8.59},"mediano_dura":{"pages":294,"crema":14.38,"offset":14.18,"semi":15.1},"grande_dura":{"pages":294,"crema":18.59,"offset":18.33,"semi":20.17}},"The Sanctified Life":{"bolsillo":{"pages":96,"mate_crema":4.38,"mate_offset":4.25,"mate_semi":4.97,"brillo_crema":4.4,"brillo_offset":4.27,"brillo_semi":4.99},"a5":{"pages":96,"mate_crema":5.97,"mate_offset":5.78,"mate_semi":6.67,"brillo_crema":5.77,"brillo_offset":5.66,"brillo_semi":6.64},"mediano_blanda":{"pages":96,"mate_crema":6.23,"mate_offset":6.03,"mate_semi":6.95,"brillo_crema":5.99,"brillo_offset":5.89,"brillo_semi":6.91},"mediano_dura":{"pages":96,"crema":12.5,"offset":12.3,"semi":13.22},"grande_dura":{"pages":96,"crema":16.71,"offset":16.45,"semi":18.29}},"Sketches from the Life of Paul":{"bolsillo":{"pages":334,"mate_crema":6.4,"mate_offset":6.27,"mate_semi":6.99,"brillo_crema":6.42,"brillo_offset":6.29,"brillo_semi":7.01},"a5":{"pages":334,"mate_crema":7.98,"mate_offset":7.79,"mate_semi":8.68,"brillo_crema":7.78,"brillo_offset":7.68,"brillo_semi":8.65},"mediano_blanda":{"pages":334,"mate_crema":8.25,"mate_offset":8.05,"mate_semi":8.97,"brillo_crema":8.01,"brillo_offset":7.91,"brillo_semi":8.93},"mediano_dura":{"pages":334,"crema":14.75,"offset":14.55,"semi":15.47},"grande_dura":{"pages":334,"crema":18.96,"offset":18.7,"semi":20.54}},"The Spirit of Prophecy, Vol. 1":{"bolsillo":{"pages":414,"mate_crema":7.07,"mate_offset":6.94,"mate_semi":7.66,"brillo_crema":7.09,"brillo_offset":6.96,"brillo_semi":7.68},"a5":{"pages":414,"mate_crema":8.66,"mate_offset":8.47,"mate_semi":9.36,"brillo_crema":8.46,"brillo_offset":8.35,"brillo_semi":9.33},"mediano_blanda":{"pages":414,"mate_crema":8.92,"mate_offset":8.72,"mate_semi":9.64,"brillo_crema":8.68,"brillo_offset":8.58,"brillo_semi":9.6},"mediano_dura":{"pages":414,"crema":15.51,"offset":15.31,"semi":16.23},"grande_dura":{"pages":414,"crema":19.72,"offset":19.46,"semi":21.3}},"The Spirit of Prophecy, Vol. 2":{"bolsillo":{"pages":398,"mate_crema":6.94,"mate_offset":6.81,"mate_semi":7.53,"brillo_crema":6.96,"brillo_offset":6.83,"brillo_semi":7.55},"a5":{"pages":398,"mate_crema":8.52,"mate_offset":8.33,"mate_semi":9.23,"brillo_crema":8.32,"brillo_offset":8.22,"brillo_semi":9.19},"mediano_blanda":{"pages":398,"mate_crema":8.79,"mate_offset":8.59,"mate_semi":9.51,"brillo_crema":8.55,"brillo_offset":8.45,"brillo_semi":9.47},"mediano_dura":{"pages":398,"crema":15.36,"offset":15.16,"semi":16.08},"grande_dura":{"pages":398,"crema":19.57,"offset":19.31,"semi":21.15}},"The Spirit of Prophecy, Vol. 3":{"bolsillo":{"pages":392,"mate_crema":6.89,"mate_offset":6.76,"mate_semi":7.48,"brillo_crema":6.91,"brillo_offset":6.78,"brillo_semi":7.5},"a5":{"pages":392,"mate_crema":8.47,"mate_offset":8.28,"mate_semi":9.17,"brillo_crema":8.27,"brillo_offset":8.17,"brillo_semi":9.14},"mediano_blanda":{"pages":392,"mate_crema":8.74,"mate_offset":8.54,"mate_semi":9.46,"brillo_crema":8.5,"brillo_offset":8.4,"brillo_semi":9.42},"mediano_dura":{"pages":392,"crema":15.3,"offset":15.1,"semi":16.02},"grande_dura":{"pages":392,"crema":19.51,"offset":19.25,"semi":21.09}},"The Spirit of Prophecy, Vol. 4":{"bolsillo":{"pages":506,"mate_crema":7.85,"mate_offset":7.72,"mate_semi":8.44,"brillo_crema":7.87,"brillo_offset":7.74,"brillo_semi":8.46},"a5":{"pages":506,"mate_crema":9.44,"mate_offset":9.25,"mate_semi":10.14,"brillo_crema":9.24,"brillo_offset":9.13,"brillo_semi":10.11},"mediano_blanda":{"pages":506,"mate_crema":9.7,"mate_offset":9.5,"mate_semi":10.42,"brillo_crema":9.46,"brillo_offset":9.36,"brillo_semi":10.38},"mediano_dura":{"pages":506,"crema":16.38,"offset":16.18,"semi":17.1},"grande_dura":{"pages":506,"crema":20.59,"offset":20.33,"semi":22.17}}});
+Object.assign(window.EW_BOOK_DEFAULTS, {"en-steps-to-christ":{"title":"Steps to Christ","price":11.14,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Steps to Christ"},"en-the-desire-of-ages":{"title":"The Desire of Ages","price":16.91,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"The Desire of Ages"},"en-patriarchs-and-prophets":{"title":"Patriarchs and Prophets","price":16.31,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Patriarchs and Prophets"},"en-prophets-and-kings":{"title":"Prophets and Kings","price":16.05,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Prophets and Kings"},"en-the-acts-of-the-apostles":{"title":"The Acts of the Apostles","price":15.2,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"The Acts of the Apostles"},"en-christs-object-lessons":{"title":"Christ's Object Lessons","price":13.41,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Christ's Object Lessons"},"en-thoughts-from-the-mount-of-blessing":{"title":"Thoughts from the Mount of Blessing","price":11.14,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Thoughts from the Mount of Blessing"},"en-the-story-of-jesus":{"title":"The Story of Jesus","price":11.42,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"The Story of Jesus"},"en-early-writings":{"title":"Early Writings","price":12.42,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Early Writings"},"en-life-sketches-of-ellen-g-white":{"title":"Life Sketches of Ellen G. White","price":13.91,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Life Sketches of Ellen G. White"},"en-christian-experience-and-teachings-of-ellen-g-white":{"title":"Christian Experience and Teachings of Ellen G. White","price":12.05,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Christian Experience and Teachings of Ellen G. White"},"en-a-sketch-of-the-christian-experience-and-views":{"title":"A Sketch of the Christian Experience and Views of Ellen G. White","price":10.39,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"A Sketch of the Christian Experience and Views of Ellen G. White"},"en-spiritual-gifts-vol-2":{"title":"Spiritual Gifts, Vol. 2","price":12.42,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Spiritual Gifts, Vol. 2"},"en-an-appeal-to-mothers":{"title":"An Appeal to Mothers","price":10.38,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"An Appeal to Mothers"},"en-an-appeal-to-the-youth":{"title":"An Appeal to the Youth","price":10.53,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"An Appeal to the Youth"},"en-christian-temperance-and-bible-hygiene":{"title":"Christian Temperance and Bible Hygiene","price":11.22,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Christian Temperance and Bible Hygiene"},"en-christian-education":{"title":"Christian Education","price":11.95,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Christian Education"},"en-education":{"title":"Education","price":12.46,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Education"},"en-counsels-to-parents-teachers-and-students":{"title":"Counsels to Parents, Teachers, and Students","price":14.55,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Counsels to Parents, Teachers, and Students"},"en-messages-to-young-people":{"title":"Messages to Young People","price":13.79,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Messages to Young People"},"en-manual-for-canvassers":{"title":"Manual for Canvassers","price":10.51,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Manual for Canvassers"},"en-the-colporteur-evangelist":{"title":"The Colporteur Evangelist","price":10.72,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"The Colporteur Evangelist"},"en-historical-sketches-of-the-foreign-missions":{"title":"Historical Sketches of the Foreign Missions of the Seventh-day Adventists","price":12.34,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Historical Sketches of the Foreign Missions of the Seventh-day Adventists"},"en-the-sanctified-life":{"title":"The Sanctified Life","price":10.66,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"The Sanctified Life"},"en-sketches-from-the-life-of-paul":{"title":"Sketches from the Life of Paul","price":12.68,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Sketches from the Life of Paul"},"en-the-spirit-of-prophecy-vol-1":{"title":"The Spirit of Prophecy, Vol. 1","price":13.35,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"The Spirit of Prophecy, Vol. 1"},"en-the-spirit-of-prophecy-vol-2":{"title":"The Spirit of Prophecy, Vol. 2","price":13.22,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"The Spirit of Prophecy, Vol. 2"},"en-the-spirit-of-prophecy-vol-3":{"title":"The Spirit of Prophecy, Vol. 3","price":13.17,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"The Spirit of Prophecy, Vol. 3"},"en-the-spirit-of-prophecy-vol-4":{"title":"The Spirit of Prophecy, Vol. 4","price":14.13,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"The Spirit of Prophecy, Vol. 4"}});
+
+// AÑADIDO — «Cristo, justicia nuestra» (154 pág.), 2026-11-19. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).
+Object.assign(window.EW_PRICE_TABLE, {"Cristo, justicia nuestra":{"bolsillo":{"pages":154,"mate_crema":4.87,"mate_offset":4.74,"mate_semi":5.46,"brillo_crema":4.89,"brillo_offset":4.76,"brillo_semi":5.48},"a5":{"pages":154,"mate_crema":6.46,"mate_offset":6.27,"mate_semi":7.16,"brillo_crema":6.26,"brillo_offset":6.15,"brillo_semi":7.13},"mediano_blanda":{"pages":154,"mate_crema":6.72,"mate_offset":6.52,"mate_semi":7.44,"brillo_crema":6.48,"brillo_offset":6.38,"brillo_semi":7.4},"mediano_dura":{"pages":154,"crema":13.05,"offset":12.85,"semi":13.77},"grande_dura":{"pages":154,"crema":17.26,"offset":17,"semi":18.84}}});
+Object.assign(window.EW_BOOK_DEFAULTS, {"cristo-justicia-nuestra":{"title":"Cristo, justicia nuestra","price":11.15,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Cristo, justicia nuestra"}});
+
+// AÑADIDO — «Cristo y Su justicia» (60 pág.), 2026-11-19. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).
+Object.assign(window.EW_PRICE_TABLE, {"Cristo y Su justicia":{"bolsillo":{"pages":60,"mate_crema":4.08,"mate_offset":3.95,"mate_semi":4.67,"brillo_crema":4.1,"brillo_offset":3.97,"brillo_semi":4.69},"a5":{"pages":60,"mate_crema":5.67,"mate_offset":5.48,"mate_semi":6.37,"brillo_crema":5.46,"brillo_offset":5.36,"brillo_semi":6.34},"mediano_blanda":{"pages":60,"mate_crema":5.93,"mate_offset":5.73,"mate_semi":6.65,"brillo_crema":5.69,"brillo_offset":5.59,"brillo_semi":6.61},"mediano_dura":{"pages":60,"crema":12.16,"offset":11.96,"semi":12.88},"grande_dura":{"pages":60,"crema":16.37,"offset":16.11,"semi":17.95}}});
+Object.assign(window.EW_BOOK_DEFAULTS, {"cristo-y-su-justicia":{"title":"Cristo y Su justicia","price":10.36,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Cristo y Su justicia"}});
+
+// AÑADIDO — «El progreso del peregrino» (180 pág.), 2026-11-19. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).
+Object.assign(window.EW_PRICE_TABLE, {"El progreso del peregrino":{"bolsillo":{"pages":180,"mate_crema":5.09,"mate_offset":4.96,"mate_semi":5.68,"brillo_crema":5.11,"brillo_offset":4.98,"brillo_semi":5.7},"a5":{"pages":180,"mate_crema":6.68,"mate_offset":6.49,"mate_semi":7.38,"brillo_crema":6.48,"brillo_offset":6.37,"brillo_semi":7.35},"mediano_blanda":{"pages":180,"mate_crema":6.94,"mate_offset":6.74,"mate_semi":7.66,"brillo_crema":6.7,"brillo_offset":6.6,"brillo_semi":7.62},"mediano_dura":{"pages":180,"crema":13.3,"offset":13.1,"semi":14.02},"grande_dura":{"pages":180,"crema":17.51,"offset":17.25,"semi":19.09}}});
+Object.assign(window.EW_BOOK_DEFAULTS, {"el-progreso-del-peregrino":{"title":"El progreso del peregrino","price":11.37,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El progreso del peregrino"}});
+
+// AÑADIDO — «El tesoro de David: Devocional sobre los Salmos» (748 pág.), 2026-11-19. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).
+Object.assign(window.EW_PRICE_TABLE, {"El tesoro de David: Devocional sobre los Salmos":{"bolsillo":{"pages":748,"mate_crema":9.9,"mate_offset":9.77,"mate_semi":10.49,"brillo_crema":9.92,"brillo_offset":9.79,"brillo_semi":10.51},"a5":{"pages":748,"mate_crema":11.49,"mate_offset":11.3,"mate_semi":12.19,"brillo_crema":11.28,"brillo_offset":11.18,"brillo_semi":12.16},"mediano_blanda":{"pages":748,"mate_crema":11.75,"mate_offset":11.55,"mate_semi":12.47,"brillo_crema":11.51,"brillo_offset":11.41,"brillo_semi":12.43},"mediano_dura":{"pages":748,"crema":18.67,"offset":18.47,"semi":19.39},"grande_dura":{"pages":748,"crema":22.88,"offset":22.62,"semi":24.46}}});
+Object.assign(window.EW_BOOK_DEFAULTS, {"el-tesoro-de-david":{"title":"El tesoro de David: Devocional sobre los Salmos","price":16.18,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El tesoro de David: Devocional sobre los Salmos"}});
+
+// AÑADIDO — «El libro de los mártires» (278 pág.), 2026-11-19. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).
+Object.assign(window.EW_PRICE_TABLE, {"El libro de los mártires":{"bolsillo":{"pages":278,"mate_crema":5.92,"mate_offset":5.79,"mate_semi":6.51,"brillo_crema":5.94,"brillo_offset":5.81,"brillo_semi":6.53},"a5":{"pages":278,"mate_crema":7.51,"mate_offset":7.32,"mate_semi":8.21,"brillo_crema":7.31,"brillo_offset":7.2,"brillo_semi":8.18},"mediano_blanda":{"pages":278,"mate_crema":7.77,"mate_offset":7.57,"mate_semi":8.49,"brillo_crema":7.53,"brillo_offset":7.43,"brillo_semi":8.45},"mediano_dura":{"pages":278,"crema":14.22,"offset":14.02,"semi":14.94},"grande_dura":{"pages":278,"crema":18.43,"offset":18.17,"semi":20.01}}});
+Object.assign(window.EW_BOOK_DEFAULTS, {"el-libro-de-los-martires":{"title":"El libro de los mártires","price":12.2,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El libro de los mártires"}});
+
+// AÑADIDO — «Daniel y el Apocalipsis» (469 pág.), 2026-11-19. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).
+Object.assign(window.EW_PRICE_TABLE, {"Daniel y el Apocalipsis":{"bolsillo":{"pages":469,"mate_crema":7.54,"mate_offset":7.41,"mate_semi":8.13,"brillo_crema":7.56,"brillo_offset":7.43,"brillo_semi":8.15},"a5":{"pages":469,"mate_crema":9.13,"mate_offset":8.94,"mate_semi":9.83,"brillo_crema":8.92,"brillo_offset":8.82,"brillo_semi":9.8},"mediano_blanda":{"pages":469,"mate_crema":9.39,"mate_offset":9.19,"mate_semi":10.11,"brillo_crema":9.15,"brillo_offset":9.05,"brillo_semi":10.07},"mediano_dura":{"pages":469,"crema":16.03,"offset":15.83,"semi":16.75},"grande_dura":{"pages":469,"crema":20.24,"offset":19.98,"semi":21.82}}});
+Object.assign(window.EW_BOOK_DEFAULTS, {"daniel-y-el-apocalipsis":{"title":"Daniel y el Apocalipsis","price":13.82,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Daniel y el Apocalipsis"}});
+
+// AÑADIDO — «El Santuario y su servicio» (272 pág.), 2026-11-19. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).
+Object.assign(window.EW_PRICE_TABLE, {"El Santuario y su servicio":{"bolsillo":{"pages":272,"mate_crema":5.87,"mate_offset":5.74,"mate_semi":6.46,"brillo_crema":5.89,"brillo_offset":5.76,"brillo_semi":6.48},"a5":{"pages":272,"mate_crema":7.46,"mate_offset":7.27,"mate_semi":8.16,"brillo_crema":7.26,"brillo_offset":7.15,"brillo_semi":8.13},"mediano_blanda":{"pages":272,"mate_crema":7.72,"mate_offset":7.52,"mate_semi":8.44,"brillo_crema":7.48,"brillo_offset":7.38,"brillo_semi":8.4},"mediano_dura":{"pages":272,"crema":14.17,"offset":13.97,"semi":14.89},"grande_dura":{"pages":272,"crema":18.38,"offset":18.12,"semi":19.96}}});
+Object.assign(window.EW_BOOK_DEFAULTS, {"el-santuario-y-su-servicio":{"title":"El Santuario y su servicio","price":12.15,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Santuario y su servicio"}});
+
+// AÑADIDO — «Imitación de Cristo» (113 pág.), 2026-11-19. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).
+Object.assign(window.EW_PRICE_TABLE, {"Imitación de Cristo":{"bolsillo":{"pages":113,"mate_crema":4.53,"mate_offset":4.4,"mate_semi":5.12,"brillo_crema":4.55,"brillo_offset":4.42,"brillo_semi":5.14},"a5":{"pages":113,"mate_crema":6.11,"mate_offset":5.92,"mate_semi":6.81,"brillo_crema":5.91,"brillo_offset":5.81,"brillo_semi":6.78},"mediano_blanda":{"pages":113,"mate_crema":6.38,"mate_offset":6.18,"mate_semi":7.1,"brillo_crema":6.14,"brillo_offset":6.04,"brillo_semi":7.06},"mediano_dura":{"pages":113,"crema":12.66,"offset":12.46,"semi":13.38},"grande_dura":{"pages":113,"crema":16.87,"offset":16.61,"semi":18.45}}});
+Object.assign(window.EW_BOOK_DEFAULTS, {"imitacion-de-cristo":{"title":"Imitación de Cristo","price":10.81,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Imitación de Cristo"}});
+
+// AÑADIDO — «Morning and Evening Readings» (538 pág.), 2026-11-19. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).
+Object.assign(window.EW_PRICE_TABLE, {"Morning and Evening Readings":{"bolsillo":{"pages":538,"mate_crema":8.12,"mate_offset":7.99,"mate_semi":8.71,"brillo_crema":8.14,"brillo_offset":8.01,"brillo_semi":8.73},"a5":{"pages":538,"mate_crema":9.71,"mate_offset":9.52,"mate_semi":10.41,"brillo_crema":9.51,"brillo_offset":9.4,"brillo_semi":10.38},"mediano_blanda":{"pages":538,"mate_crema":9.97,"mate_offset":9.77,"mate_semi":10.69,"brillo_crema":9.73,"brillo_offset":9.63,"brillo_semi":10.65},"mediano_dura":{"pages":538,"crema":16.68,"offset":16.48,"semi":17.4},"grande_dura":{"pages":538,"crema":20.89,"offset":20.63,"semi":22.47}}});
+Object.assign(window.EW_BOOK_DEFAULTS, {"en-morning-and-evening-readings":{"title":"Morning and Evening Readings","price":14.4,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Morning and Evening Readings"}});
+
+// Tamaños disponibles según el tipo de tapa (solo los que tienen precio
+// calculado en el PDF; el proveedor ofrece más tamaños, pero no se han
+// pedido precios para todos, así que no se muestran en la tienda).
+window.EW_SIZES_BY_TIPO = {
+  blanda: [
+    { slug: 'bolsillo', label: 'Bolsillo', dims: '110 x 180 mm' },
+    { slug: 'a5',       label: 'A5',       dims: '148 x 210 mm' },
+    { slug: 'mediano',  label: 'Mediano',  dims: '155 x 235 mm' }
+  ],
+  dura: [
+    { slug: 'mediano',  label: 'Mediano',  dims: '155 x 235 mm' },
+    { slug: 'grande',   label: 'Grande',   dims: '193 x 260 mm' }
+  ]
+};
+
+window.EW_PAPERS = [
+  { slug: 'crema',  label: 'Papel crema' },
+  { slug: 'offset', label: 'Papel blanco (Offset)' },
+  { slug: 'semi',   label: 'Papel blanco semi brillante' }
+];
+
+window.EW_FINISHES = [
+  { slug: 'mate',   label: 'Mate' },
+  { slug: 'brillo', label: 'Brillo' }
+];
+
+// Tamaños de un tipo de tapa que de verdad tienen precio PARA ESE LIBRO.
+// Para casi todos son todos; p. ej. «Las Bellas Historias de la Biblia» no
+// tiene «bolsillo», así que ahí solo salen A5 y Mediano.
+window.getEWSizes = function (bookId, tipo) {
+  var all = window.EW_SIZES_BY_TIPO[tipo] || [];
+  if (!bookId || typeof window.getEWPrice !== 'function') return all;
+  return all.filter(function (s) { return window.getEWPrice(bookId, tipo, s.slug, 'brillo', 'offset') !== null; });
+};
+
+// Combinación por defecto cuando el cliente no elige nada (o para libros
+// nuevos sin publicar aún): Tapa blanda, A5, Brillo, Blanco offset.
+window.EW_DEFAULT_SELECTION = { tipo: 'blanda', tamano: 'a5', acabado: 'brillo', papel: 'offset' };
+
+// Recargo aplicado a cualquier combinación que NO sea una de las ya
+// publicadas para ese libro (ni la de por defecto ni ninguna de "extra").
+window.EW_PDF_SURCHARGE = 1.50;
+
+// --- Helpers internos --------------------------------------------------
+function ewTableKey(tipo, tamano) {
+  if (tipo === 'blanda') {
+    if (tamano === 'bolsillo') return 'bolsillo';
+    if (tamano === 'a5') return 'a5';
+    if (tamano === 'mediano') return 'mediano_blanda';
+  } else if (tipo === 'dura') {
+    if (tamano === 'mediano') return 'mediano_dura';
+    if (tamano === 'grande') return 'grande_dura';
+  }
+  return null;
+}
+
+function ewColumnKey(tipo, acabado, papel) {
+  if (tipo === 'blanda') {
+    var ac = (acabado === 'mate') ? 'mate' : 'brillo';
+    var pa = (papel === 'crema') ? 'crema' : (papel === 'semi') ? 'semi' : 'offset';
+    return ac + '_' + pa;
+  }
+  // tapa dura: el acabado no afecta al precio
+  return (papel === 'crema') ? 'crema' : (papel === 'semi') ? 'semi' : 'offset';
+}
+
+function ewComboMatches(a, tipo, tamano, acabado, papel) {
+  return a.tipo === tipo && a.tamano === tamano && a.acabado === acabado && a.papel === papel;
+}
+
+// Precio de fábrica (PDF, sin el euro extra) para un título exacto del PDF.
+window.getEWRawPrice = function (pdfTitle, tipo, tamano, acabado, papel) {
+  var byTitle = window.EW_PRICE_TABLE[pdfTitle];
+  if (!byTitle) return null;
+  var sizeKey = ewTableKey(tipo, tamano);
+  if (!sizeKey) return null;
+  var sizeData = byTitle[sizeKey];
+  if (!sizeData) return null;
+  var col = ewColumnKey(tipo, acabado, papel);
+  var v = sizeData[col];
+  return (typeof v === 'number') ? v : null;
+};
+
+// Precio final a cobrar (ya con la regla de "precio ya publicado se queda
+// igual" / "+1€ para el resto") para un libro de la tienda (por su id).
+window.getEWPrice = function (bookId, tipo, tamano, acabado, papel) {
+  var def = window.EW_BOOK_DEFAULTS[bookId];
+  if (!def || !def.pdfTitle) return null;
+
+  if (ewComboMatches(def, tipo, tamano, acabado, papel)) return def.price;
+
+  if (def.extra) {
+    for (var i = 0; i < def.extra.length; i++) {
+      if (ewComboMatches(def.extra[i], tipo, tamano, acabado, papel)) return def.extra[i].price;
+    }
+  }
+
+  var raw = window.getEWRawPrice(def.pdfTitle, tipo, tamano, acabado, papel);
+  if (raw === null) return null;
+  return Math.round((raw + (typeof def.surcharge === 'number' ? def.surcharge : window.EW_PDF_SURCHARGE)) * 100) / 100;
+};
+
+// ¿Tiene este libro tabla de precios de impresión (configurador) o es un
+// libro con precio fijo (no está en el PDF de 99 títulos)?
+window.hasEWPrintOptions = function (bookId) {
+  var def = window.EW_BOOK_DEFAULTS[bookId];
+  if (!def || !def.pdfTitle) return false;
+  // Solo hay configurador si de verdad existe precio para la combinación por
+  // defecto. Si no, el libro se vende como libro de precio fijo (el de la web),
+  // igual en el navegador y en el servidor, y así nunca se puede pedir algo
+  // que el servidor luego rechace.
+  var p = window.getEWPrice(bookId, def.tipo, def.tamano, def.acabado, def.papel);
+  return p !== null && p !== undefined;
+};
+
+// Fichas antiguas que se han fusionado dentro de otra: id antiguo → id
+// canónico + el "tipo" (tapa) que representaba, para poder redirigir
+// automáticamente (ver js/pages/product.js) y no romper enlaces ya compartidos.
+window.EW_MERGED_REDIRECTS = {
+  'consejos-sobre-la-obra-de-la-escuela-sabatica': { id: 'consejos-sobre-la-obra-de-escuela-sabatica', tipo: 'blanda' },
+  'consejos-sobre-mayordomia-cristiana': { id: 'consejos-sobre-la-mayordomia-cristiana', tipo: 'blanda' },
+  'el-deseado-de-todas-las-gentes-tapa-blanda': { id: 'el-deseado-de-todas-las-gentes', tipo: 'blanda' },
+  'el-deseado-de-todas-las-gentes-tapa-dura': { id: 'el-deseado-de-todas-las-gentes', tipo: 'dura' },
+  'los-hechos-de-los-apostoles-tapa-blanda': { id: 'los-hechos-de-los-apostoles', tipo: 'blanda' },
+  'primeros-escritos-tapa-dura': { id: 'primeros-escritos', tipo: 'dura' },
+  'discurso-maestro-de-jesucristo-tapa-dura': { id: 'discurso-maestro-de-jesucristo', tipo: 'dura' }
+};
+
+// ==========================================================================
+// COLECCIONES: un "libro" cuyo precio es la SUMA de los libros que lo forman,
+// con la misma combinación de tapa, tamaño, acabado y papel, multiplicada por EW_COLLECTION_FACTOR
+// (Tesoros de Vida: ×1,3047 → 79,99 € en tapa blanda A5; Las Bellas Historias: ×0,69).
+// Así la colección ofrece el mismo configurador que el resto de libros.
+// Debe ser idéntico en functions/ew-pricing.js.
+// ==========================================================================
+// Descuento por llevarse la colección completa (multiplicador sobre la suma de los tomos).
+// Igual en functions/ew-pricing.js.
+// Puede ser un número (igual para todos los formatos) o un objeto con «default» y
+// excepciones por 'tipo/tamaño'. Tesoros de Vida: tapa dura con factor propio para
+// quedar en 105,40 € (mediano) y 120,06 € (grande) con brillo + offset.
+window.EW_COLLECTION_FACTOR = {
+  'coleccion-las-bellas-historias-de-la-biblia': 0.69,
+  'coleccion-tesoros-de-vida': { 'default': 1.3047, 'dura/mediano': 1.0627, 'dura/grande': 1.05085 }
+};
+window.getEWCollectionFactor = function (bookId, tipo, tamano) {
+  var f = window.EW_COLLECTION_FACTOR[bookId];
+  if (f && typeof f === 'object') return f[tipo + '/' + tamano] || f['default'] || 1;
+  return f || 1;
+};
+window.EW_COLLECTIONS = {
+  'coleccion-las-bellas-historias-de-la-biblia': ["las-bellas-historias-de-la-biblia-1", "las-bellas-historias-de-la-biblia-2", "las-bellas-historias-de-la-biblia-3", "las-bellas-historias-de-la-biblia-4", "las-bellas-historias-de-la-biblia-5", "las-bellas-historias-de-la-biblia-6", "las-bellas-historias-de-la-biblia-7", "las-bellas-historias-de-la-biblia-8", "las-bellas-historias-de-la-biblia-9", "las-bellas-historias-de-la-biblia-10"],
+  'coleccion-tesoros-de-vida': ["historia-de-los-patriarcas-y-profetas","profetas-y-reyes","el-deseado-de-todas-las-gentes","los-hechos-de-los-apostoles","el-conflicto-de-los-siglos"]
+};
+window.EW_BOOK_DEFAULTS['coleccion-las-bellas-historias-de-la-biblia'] = {
+  title: 'Colección Las Bellas Historias de la Biblia', price: 99.87, tipo: 'blanda', tamano: 'a5',
+  acabado: 'brillo', papel: 'offset', pdfTitle: 'Colección Las Bellas Historias de la Biblia'
+};
+window.EW_BOOK_DEFAULTS['coleccion-tesoros-de-vida'] = {
+  title: 'Colección Tesoros de Vida', price: 79.99, tipo: 'blanda', tamano: 'a5',
+  acabado: 'brillo', papel: 'offset', pdfTitle: 'Colección Tesoros de Vida'
+};
+(function () {
+  var precioIndividual = window.getEWPrice;
+  window.getEWPrice = function (bookId, tipo, tamano, acabado, papel) {
+    var partes = window.EW_COLLECTIONS[bookId];
+    if (!partes) return precioIndividual(bookId, tipo, tamano, acabado, papel);
+    var total = 0;
+    for (var i = 0; i < partes.length; i++) {
+      var p = precioIndividual(partes[i], tipo, tamano, acabado, papel);
+      if (p === null || p === undefined) return null;
+      total += p;
+    }
+    return Math.round(total * window.getEWCollectionFactor(bookId, tipo, tamano) * 100) / 100;
+  };
+})();
+````
+
+## File: js/data/shipping-rates.js
+````javascript
+// ==========================================================================
+// Tarifas de envío por país y nº de ejemplares — Librería tu mayor tesoro
+//
+// 👉 ESTE ARCHIVO ES IDÉNTICO EN DOS SITIOS (js/data/shipping-rates.js para la web
+//    y functions/shipping-rates.js para el servidor). Si cambias algo, cámbialo
+//    en los dos (copia y pega el archivo entero). «node verificar-catalogo.js»
+//    —que se ejecuta solo antes de cada «firebase deploy»— PARA el despliegue
+//    si no son idénticos.
+//
+// Cómo se calcula lo que paga el cliente:
+//    precio al cliente = lo que te cuesta a ti (tabla COSTES) + RECARGO (1,10 €)
+//    Sin redondeos a números "bonitos": justo tu coste + 1,10 €.
+//
+// Los costes son los de tu tabla del transportista, por tramo de ejemplares
+// (cada colección cuenta como los libros que lleva; los extras de regalo no).
+// El Reino Unido te lo cobran en LIBRAS: se pasa a euros con TASA_GBP_EUR
+// (mira «TASA_GBP_EUR» abajo) y luego se suma el recargo en euros.
+// ==========================================================================
+(function (root) {
+  'use strict';
+
+  var RECARGO = 1.10;       // € que se suman a tu coste (exactos)
+  var TASA_GBP_EUR = 1.20;  // 1 £ = 1,20 € → revísala de vez en cuando (solo afecta al Reino Unido)
+
+  // Tramos de ejemplares: "hasta" es el máximo de cada tramo.
+  var TRAMOS = [
+    { hasta: 2,        etiqueta: '1 – 2' },
+    { hasta: 9,        etiqueta: '3 – 9' },
+    { hasta: 49,       etiqueta: '10 – 49' },
+    { hasta: 99,       etiqueta: '50 – 99' },
+    { hasta: 249,      etiqueta: '100 – 249' },
+    { hasta: 499,      etiqueta: '250 – 499' },
+    { hasta: Infinity, etiqueta: '500 +' }
+  ];
+
+  // Lo que te cuesta a ti, por país y tramo (mismo orden que TRAMOS).
+  var PAISES = {
+    ES: { nombre: 'España',       moneda: 'EUR', costes: [5.91, 5.59, 5.01, 4.48, 4.08, 3.73, 3.73] },
+    PT: { nombre: 'Portugal',     moneda: 'EUR', costes: [5.91, 5.59, 5.01, 4.48, 4.08, 3.73, 3.73] },
+    FR: { nombre: 'Francia',      moneda: 'EUR', costes: [7.72, 7.12, 6.78, 6.51, 6.25, 6.00, 5.50] },
+    DE: { nombre: 'Alemania',     moneda: 'EUR', costes: [7.42, 6.43, 5.99, 5.82, 5.72, 5.71, 5.71] },
+    NL: { nombre: 'Países Bajos', moneda: 'EUR', costes: [8.89, 8.52, 8.21, 7.30, 6.18, 5.07, 4.33] },
+    GB: { nombre: 'Reino Unido',  moneda: 'GBP', costes: [7.50, 6.85, 6.32, 6.04, 5.79, 5.55, 5.55] }
+  };
+  var ORDEN = ['ES', 'PT', 'FR', 'DE', 'NL', 'GB'];
+
+  function indiceTramo(numLibros) {
+    var n = Math.max(1, Math.floor(Number(numLibros) || 1));
+    for (var i = 0; i < TRAMOS.length; i++) if (n <= TRAMOS[i].hasta) return i;
+    return TRAMOS.length - 1;
+  }
+
+  // Céntimos que paga el cliente (número entero → sin errores de decimales).
+  function centimosTramo(pais, i) {
+    var p = PAISES[pais];
+    if (!p) return null;
+    var coste = p.costes[i];
+    var centimosCoste = p.moneda === 'GBP' ? Math.round(coste * 100 * TASA_GBP_EUR) : Math.round(coste * 100);
+    return centimosCoste + Math.round(RECARGO * 100);
+  }
+
+  // Euros de envío para un país y un nº de ejemplares.
+  function costeEnvio(pais, numLibros) {
+    var c = centimosTramo(pais, indiceTramo(numLibros));
+    return c === null ? null : c / 100;
+  }
+
+  function paisValido(pais) { return Object.prototype.hasOwnProperty.call(PAISES, pais); }
+
+  // Valida y normaliza el código postal de cada país.
+  // Devuelve { ok: true, cp: '...' } o { ok: false, mensaje: '...' }.
+  function validarCP(pais, cpBruto) {
+    var cp = String(cpBruto == null ? '' : cpBruto).trim();
+    var m;
+    switch (pais) {
+      case 'ES':
+        cp = cp.replace(/\s+/g, '');
+        if (!/^\d{5}$/.test(cp) || Number(cp.slice(0, 2)) < 1 || Number(cp.slice(0, 2)) > 52) {
+          return { ok: false, mensaje: 'El código postal no es válido (5 cifras).' };
+        }
+        if (['35', '38', '51', '52'].indexOf(cp.slice(0, 2)) !== -1) {
+          return { ok: false, mensaje: 'Ahora mismo solo enviamos a la península y Baleares. Escríbenos a libreriamayortesoro@gmail.com y lo miramos.' };
+        }
+        return { ok: true, cp: cp };
+      case 'PT':
+        m = cp.replace(/\s+/g, '').match(/^(\d{4})-?(\d{3})$/);
+        if (!m) return { ok: false, mensaje: 'El código postal de Portugal no es válido (formato 1234-567).' };
+        if (m[1].charAt(0) === '9') {
+          return { ok: false, mensaje: 'Ahora mismo solo enviamos a Portugal continental (no a Azores ni Madeira). Escríbenos a libreriamayortesoro@gmail.com y lo miramos.' };
+        }
+        return { ok: true, cp: m[1] + '-' + m[2] };
+      case 'FR':
+        cp = cp.replace(/\s+/g, '');
+        if (!/^\d{5}$/.test(cp) || Number(cp.slice(0, 2)) < 1 || Number(cp.slice(0, 2)) > 98) {
+          return { ok: false, mensaje: 'El código postal de Francia no es válido (5 cifras).' };
+        }
+        if (Number(cp.slice(0, 2)) > 95) {
+          return { ok: false, mensaje: 'Ahora mismo solo enviamos a Francia metropolitana. Escríbenos a libreriamayortesoro@gmail.com y lo miramos.' };
+        }
+        return { ok: true, cp: cp };
+      case 'DE':
+        cp = cp.replace(/\s+/g, '');
+        if (!/^\d{5}$/.test(cp)) return { ok: false, mensaje: 'El código postal de Alemania no es válido (5 cifras).' };
+        return { ok: true, cp: cp };
+      case 'NL':
+        m = cp.replace(/\s+/g, '').match(/^(\d{4})([A-Za-z]{2})$/);
+        if (!m) return { ok: false, mensaje: 'El código postal de Países Bajos no es válido (formato 1234 AB).' };
+        return { ok: true, cp: m[1] + ' ' + m[2].toUpperCase() };
+      case 'GB':
+        m = cp.replace(/\s+/g, '').toUpperCase().match(/^([A-Z]{1,2}\d[A-Z\d]?)(\d[A-Z]{2})$/);
+        if (!m) return { ok: false, mensaje: 'El código postal del Reino Unido no es válido (por ejemplo SW1A 1AA).' };
+        if (/^(GY|JE|IM)/.test(m[1])) {
+          return { ok: false, mensaje: 'Ahora mismo no enviamos a las Islas del Canal ni a la Isla de Man. Escríbenos a libreriamayortesoro@gmail.com y lo miramos.' };
+        }
+        return { ok: true, cp: m[1] + ' ' + m[2] };
+      default:
+        return { ok: false, mensaje: 'País de envío no válido.' };
+    }
+  }
+
+  var API = {
+    RECARGO: RECARGO,
+    TASA_GBP_EUR: TASA_GBP_EUR,
+    TRAMOS: TRAMOS,
+    PAISES: PAISES,
+    ORDEN: ORDEN,
+    indiceTramo: indiceTramo,
+    centimosTramo: centimosTramo,
+    costeEnvio: costeEnvio,
+    paisValido: paisValido,
+    validarCP: validarCP
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  else root.ShippingRates = API;
+})(typeof window !== 'undefined' ? window : this);
+````
+
+## File: js/pages/checkout.js
+````javascript
+// ==========================================================================
+// Checkout Nativo de Marca Blanca — Librería tu mayor tesoro
+//
+// Integra Stripe Elements dentro de la misma pantalla del carrito/checkout,
+// precarga y guarda direcciones en el perfil de Firestore del cliente, llama
+// a "crearPedido" y "crearIntentPago" en el backend, procesa el pago in-site,
+// vacía el carrito y envía las notificaciones por EmailJS tras confirmarse.
+// ==========================================================================
+(function () {
+  var checkoutBtn = document.getElementById('checkoutBtn');
+  var loginNotice = document.getElementById('checkoutLoginNotice');
+  var shippingSection = document.getElementById('checkoutShipping');
+  var shippingForm = document.getElementById('shippingForm');
+  var confirmation = document.getElementById('orderConfirmation');
+  var paymentPending = document.getElementById('paymentPending');
+  var paymentCancelled = document.getElementById('paymentCancelled');
+  var retryPaymentBtn = document.getElementById('retryPaymentBtn');
+  var cartLayout = document.getElementById('cartLayout');
+
+  var stripe = null;
+  var elements = null;
+  var card = null;
+  var orderConfirmationBizum = document.getElementById('orderConfirmationBizum');
+
+  // ------------------------------------------------------------------------
+  // 0. Alternar entre Bizum y Tarjeta según el método elegido
+  // ------------------------------------------------------------------------
+  var metodoPagoRadios = document.querySelectorAll('input[name="metodoPago"]');
+  var bizumBlock = document.getElementById('bizumPaymentBlock');
+  var cardBlock = document.getElementById('cardPaymentBlock');
+  var btnSubmitOrderEl = document.getElementById('btnSubmitOrder');
+
+  function metodoPagoActual() {
+    var seleccionado = document.querySelector('input[name="metodoPago"]:checked');
+    return seleccionado ? seleccionado.value : 'bizum';
+  }
+
+  function pintarMetodoPago() {
+    var esBizum = metodoPagoActual() === 'bizum';
+    if (bizumBlock) bizumBlock.hidden = !esBizum;
+    if (cardBlock) cardBlock.hidden = esBizum;
+    if (btnSubmitOrderEl) {
+      btnSubmitOrderEl.dataset.textoOriginal = esBizum ? 'Confirmar pedido con obligación de pago (pagar por Bizum)' : 'Pagar (pedido con obligación de pago)';
+      btnSubmitOrderEl.textContent = btnSubmitOrderEl.dataset.textoOriginal;
+    }
+  }
+
+  if (metodoPagoRadios.length) {
+    metodoPagoRadios.forEach(function (radio) {
+      radio.addEventListener('change', pintarMetodoPago);
+    });
+    pintarMetodoPago();
+  }
+
+  // Bizum solo funciona con cuentas españolas: si el país de envío no es
+  // España, se oculta esa opción y se deja el pago con tarjeta.
+  function ajustarBizumPorPais() {
+    var radioBizum = document.getElementById('metodoPagoBizum');
+    var radioTarjeta = document.getElementById('metodoPagoTarjeta');
+    if (!radioBizum) return;
+    var esEspana = !window.Cart || !Cart.getPais || Cart.getPais() === 'ES';
+    var etiqueta = radioBizum.closest ? radioBizum.closest('label') : radioBizum.parentNode;
+    if (etiqueta) etiqueta.hidden = !esEspana;
+    if (!esEspana && radioBizum.checked && radioTarjeta) {
+      radioTarjeta.checked = true;
+      pintarMetodoPago();
+    }
+  }
+  ajustarBizumPorPais();
+  document.addEventListener('cart:change', ajustarBizumPorPais);
+  document.addEventListener('pais:change', ajustarBizumPorPais);
+
+  // ------------------------------------------------------------------------
+  // 1. Inicializar Stripe Elements al cargar el DOM
+  // ------------------------------------------------------------------------
+  document.addEventListener('DOMContentLoaded', function () {
+    var cardElementContainer = document.getElementById('card-element');
+    if (!cardElementContainer) return;
+
+    // Sustituye con tu Clave Publicable de Stripe (pk_live_... o pk_test_...)
+    stripe = Stripe('pk_live_51UADO2L8aFj5g4tzzrr2Hu6XSBy9z9rRY6ooWgOgXxDz7DxqnD0geQba6HnKVJfIQ0g1jyAfWQpk5nwVKZve4u2E00a5iZP0aN');
+    elements = stripe.elements();
+
+    var style = {
+      base: {
+        color: '#1f2b45',
+        fontFamily: '"Source Sans 3", "Segoe UI", system-ui, sans-serif',
+        fontSmoothing: 'antialiased',
+        fontSize: '16px',
+        '::placeholder': { color: '#aab7c4' }
+      },
+      invalid: {
+        color: '#b3402a',
+        iconColor: '#b3402a'
+      }
+    };
+
+    card = elements.create('card', { style: style, hidePostalCode: true });
+    card.mount('#card-element');
+
+    card.on('change', function (event) {
+      var paymentErrors = document.getElementById('payment-errors');
+      if (paymentErrors) {
+        paymentErrors.textContent = event.error ? event.error.message : '';
+      }
+    });
+  });
+
+  // ------------------------------------------------------------------------
+  // 2. Interacción inicial y gestión de direcciones
+  // ------------------------------------------------------------------------
+  // ------------------------------------------------------------------------
+  // Estado de sesión (arreglo)
+  // ------------------------------------------------------------------------
+  // Firebase restaura la sesión de forma ASÍNCRONA al cargar la página: durante
+  // el primer segundo, "fbAuth.currentUser" todavía es null aunque el cliente
+  // sí haya iniciado sesión. Antes se leía ese valor directamente al pulsar
+  // "Finalizar compra", así que quien añadía al carrito, iniciaba sesión y
+  // volvía al carrito se encontraba otra vez el aviso de "inicia sesión" y no
+  // podía continuar. Al borrar y volver a añadir el artículo pasaba el tiempo
+  // suficiente y ya funcionaba — de ahí el comportamiento raro.
+  // Ahora escuchamos el estado real de la sesión y, si aún no se ha resuelto,
+  // esperamos a que lo haga antes de decidir nada.
+  var authResuelto = false;
+  var usuarioActual = null;
+  var accionPendiente = null;
+
+  function esperandoBoton(activo) {
+    if (!checkoutBtn) return;
+    if (activo) {
+      checkoutBtn.dataset.textoOriginal = checkoutBtn.dataset.textoOriginal || checkoutBtn.textContent;
+      checkoutBtn.disabled = true;
+      checkoutBtn.textContent = 'Comprobando tu sesión…';
+    } else {
+      checkoutBtn.disabled = false;
+      if (checkoutBtn.dataset.textoOriginal) checkoutBtn.textContent = checkoutBtn.dataset.textoOriginal;
+    }
+  }
+
+  function marcarSesion(user) {
+    authResuelto = true;
+    usuarioActual = user || null;
+    if (user && loginNotice) loginNotice.hidden = true;
+    if (accionPendiente) {
+      var pendiente = accionPendiente;
+      accionPendiente = null;
+      esperandoBoton(false);
+      pendiente(usuarioActual);
+    }
+  }
+
+  if (window.fbAuth && window.fbAuth.onAuthStateChanged) {
+    window.fbAuth.onAuthStateChanged(marcarSesion);
+  } else {
+    // Si Firebase no ha cargado, no dejamos la interfaz bloqueada para siempre.
+    setTimeout(function () { marcarSesion(null); }, 3000);
+  }
+
+  function conSesion(callback) {
+    if (authResuelto) return callback(usuarioActual);
+    accionPendiente = callback;
+    esperandoBoton(true);
+    // Red de seguridad por si Firebase no responde.
+    setTimeout(function () {
+      if (!authResuelto) marcarSesion(window.fbAuth ? window.fbAuth.currentUser : null);
+    }, 6000);
+  }
+
+  if (checkoutBtn) {
+    checkoutBtn.addEventListener('click', function () {
+      conSesion(function (user) {
+      if (!user) {
+        if (loginNotice) loginNotice.hidden = false;
+        if (shippingSection) shippingSection.hidden = true;
+        if (loginNotice) loginNotice.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      var verifyNotice = document.getElementById('checkoutVerifyNotice');
+      if (window.authNeedsEmailVerification && window.authNeedsEmailVerification(user)) {
+        if (loginNotice) loginNotice.hidden = true;
+        if (shippingSection) shippingSection.hidden = true;
+        if (verifyNotice) {
+          verifyNotice.hidden = false;
+          verifyNotice.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        return;
+      }
+      if (verifyNotice) verifyNotice.hidden = true;
+      if (loginNotice) loginNotice.hidden = true;
+      if (shippingSection) {
+        shippingSection.hidden = false;
+        shippingSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      precargarDireccionGuardada(user);
+      });
+    });
+  }
+
+  function precargarDireccionGuardada(user) {
+    if (!window.fbDb || !shippingForm) return;
+    window.fbDb.collection('usuarios').doc(user.uid).get().then(function (doc) {
+      if (!doc.exists) return;
+      var direcciones = doc.data().direcciones || [];
+      if (direcciones.length === 0) return;
+      var elegida = direcciones.filter(function (d) { return d.predeterminada; })[0] || direcciones[0];
+      if (!elegida) return;
+      if (shippingForm.elements.nombre) shippingForm.elements.nombre.value = elegida.nombre || user.displayName || '';
+      if (shippingForm.elements.direccion) shippingForm.elements.direccion.value = elegida.direccion || '';
+      if (shippingForm.elements.ciudad) shippingForm.elements.ciudad.value = elegida.ciudad || '';
+      if (shippingForm.elements.cp) shippingForm.elements.cp.value = elegida.cp || '';
+      if (shippingForm.elements.telefono) shippingForm.elements.telefono.value = elegida.telefono || '';
+      if (window.Cart && Cart.setPais && window.ShippingRates) {
+        var paisGuardado = ShippingRates.paisValido(elegida.pais) ? elegida.pais : 'ES';
+        Cart.setPais(paisGuardado);
+      }
+      if (shippingForm.elements.addressId) shippingForm.elements.addressId.value = elegida.id || '';
+    }).catch(function (err) {
+      console.error('Error al precargar la dirección guardada', err);
+    });
+  }
+
+  function guardarDireccionSiProcede(user, envio, addressId) {
+    if (!window.fbDb) return Promise.resolve();
+    return window.fbDb.collection('usuarios').doc(user.uid).get().then(function (doc) {
+      var direcciones = (doc.exists && doc.data().direcciones) || [];
+      var existente = addressId && direcciones.filter(function (d) { return d.id === addressId; })[0];
+      var nueva = {
+        id: addressId || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+        etiqueta: (existente && existente.etiqueta) || 'Dirección de envío',
+        nombre: envio.nombre,
+        direccion: envio.direccion,
+        ciudad: envio.ciudad,
+        cp: envio.cp,
+        pais: envio.pais || 'ES',
+        telefono: envio.telefono,
+        predeterminada: true
+      };
+      var siguientes = direcciones.filter(function (d) { return d.id !== nueva.id; });
+      siguientes.forEach(function (d) { d.predeterminada = false; });
+      siguientes.push(nueva);
+      return window.fbDb.collection('usuarios').doc(user.uid).set({ direcciones: siguientes }, { merge: true });
+    }).catch(function (err) {
+      console.error('No se pudo guardar la dirección para la próxima compra', err);
+    });
+  }
+
+  function mensajeErrorPedido(err) {
+    var codigo = err && err.code;
+    if (codigo === 'unauthenticated') {
+      return 'Tu sesión ha caducado. Vuelve a iniciar sesión e inténtalo de nuevo.';
+    }
+    if (codigo === 'invalid-argument' && err.message) {
+      return err.message;
+    }
+    if (codigo === 'internal' || codigo === 'unavailable' || codigo === 'deadline-exceeded') {
+      return 'No se ha podido registrar tu pedido. Comprueba tu conexión e inténtalo de nuevo; si el problema continúa, escríbenos a libreriamayortesoro@gmail.com.';
+    }
+    return (err && err.message) || 'No se ha podido registrar tu pedido. Inténtalo de nuevo o escríbenos a libreriamayortesoro@gmail.com.';
+  }
+
+  // ------------------------------------------------------------------------
+  // 3. Procesamiento del pago nativo (Submit del Formulario)
+  // ------------------------------------------------------------------------
+  var checkoutForm = document.getElementById('checkoutForm') || shippingForm;
+
+  if (checkoutForm) {
+    checkoutForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+
+      var user = usuarioActual || (window.fbAuth ? window.fbAuth.currentUser : null);
+      var paymentErrors = document.getElementById('payment-errors') || document.getElementById('checkoutError');
+      var btnSubmit = document.getElementById('btnSubmitOrder') || checkoutForm.querySelector('button[type="submit"]');
+      var textoOriginal = btnSubmit ? btnSubmit.textContent : 'Pagar (pedido con obligación de pago)';
+
+      // Con Bizum el bloque de tarjeta está oculto: sus errores no se verían.
+      if (metodoPagoActual() === 'bizum') {
+        paymentErrors = document.getElementById('checkoutError') || paymentErrors;
+      }
+
+      if (paymentErrors) {
+        paymentErrors.textContent = '';
+        paymentErrors.hidden = true;
+      }
+
+      var chkTerminos = document.getElementById('aceptaTerminos');
+      if (chkTerminos && !chkTerminos.checked) {
+        if (paymentErrors) {
+          paymentErrors.textContent = 'Para continuar debes aceptar los términos y condiciones y la política de privacidad.';
+          paymentErrors.hidden = false;
+        }
+        return;
+      }
+
+      if (!user) {
+        if (paymentErrors) {
+          paymentErrors.textContent = 'Debes iniciar sesión para realizar la compra.';
+          paymentErrors.hidden = false;
+        }
+        return;
+      }
+
+      var items = Cart.getItems();
+      if (items.length === 0) return;
+
+      var metodoPago = metodoPagoActual();
+
+      if (btnSubmit) {
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = metodoPago === 'bizum' ? 'Registrando pedido...' : 'Procesando pago...';
+      }
+
+      try {
+        var fd = new FormData(checkoutForm);
+        var envio = {
+          nombre: fd.get('nombre') || (document.getElementById('shippingName') ? document.getElementById('shippingName').value : ''),
+          direccion: fd.get('direccion') || (document.getElementById('shippingAddress') ? document.getElementById('shippingAddress').value : ''),
+          ciudad: fd.get('ciudad') || (document.getElementById('shippingCity') ? document.getElementById('shippingCity').value : ''),
+          cp: fd.get('cp') || (document.getElementById('shippingZip') ? document.getElementById('shippingZip').value : ''),
+          pais: fd.get('pais') || (window.Cart && Cart.getPais ? Cart.getPais() : 'ES'),
+          telefono: fd.get('telefono') || (document.getElementById('shippingPhone') ? document.getElementById('shippingPhone').value : '')
+        };
+
+        // Comprueba el código postal según el país (el servidor lo vuelve a
+        // comprobar, esto solo evita ir y volver para un simple error).
+        if (window.ShippingRates) {
+          var cpComprobado = ShippingRates.validarCP(envio.pais, envio.cp);
+          if (!cpComprobado.ok) {
+            if (paymentErrors) {
+              paymentErrors.textContent = cpComprobado.mensaje;
+              paymentErrors.hidden = false;
+            }
+            if (btnSubmit) {
+              btnSubmit.disabled = false;
+              btnSubmit.textContent = textoOriginal;
+            }
+            return;
+          }
+          envio.cp = cpComprobado.cp;
+        }
+
+        // Código promocional aplicado en el carrito (si hay). El descuento
+        // real lo vuelve a calcular "crearPedido" en el servidor: aquí solo
+        // le decimos QUÉ código usar, nunca cuánto debería descontar.
+        var promoActual = Cart.getPromo();
+
+        var guardarDireccion = fd.get('guardarDireccion') === 'on';
+        var addressIdActual = fd.get('addressId') || '';
+        if (guardarDireccion) guardarDireccionSiProcede(user, envio, addressIdActual);
+
+        // Además del id y la cantidad se manda la portada elegida (solo el
+        // nombre del estilo: "ilustrada" / "tipografica"). El precio lo
+        // sigue calculando el servidor; la portada solo se guarda en el
+        // pedido para saber qué versión del libro hay que enviar.
+        var itemsParaEnviar = items.map(function (i) {
+          return { id: i.id, qty: i.qty, portada: i.coverStyle || '', regalo: i.regalo || null, imp: i.imp || null };
+        });
+
+        // Step 1: Crear pedido en backend. Si el pago con tarjeta falló y el
+        // cliente reintenta con lo mismo, se reutiliza el pedido ya creado
+        // (así no se duplican pedidos ni se gasta otra vez el código promo).
+        var firmaPedido = JSON.stringify([itemsParaEnviar, envio, promoActual ? promoActual.codigo : '', metodoPago]);
+        var resultadoPedido;
+        if (window.__pedidoTarjetaPendiente && window.__pedidoTarjetaPendiente.firma === firmaPedido) {
+          resultadoPedido = window.__pedidoTarjetaPendiente.resultado;
+        } else {
+          var crearPedidoFn = firebase.functions().httpsCallable('crearPedido');
+          resultadoPedido = await crearPedidoFn({ items: itemsParaEnviar, envio: envio, codigoPromo: promoActual ? promoActual.codigo : '', metodoPago: metodoPago });
+          window.__pedidoTarjetaPendiente = metodoPago === 'tarjeta' ? { firma: firmaPedido, resultado: resultadoPedido } : null;
+        }
+        var pedidoId = resultadoPedido.data.id;
+
+        // Pago por Bizum: no hay pasarela que confirmar aquí. El pedido ya
+        // ha quedado registrado (pendiente de verificar el ingreso a mano
+        // desde el panel de administración), así que mostramos directamente
+        // la confirmación con las instrucciones de pago.
+        if (metodoPago === 'bizum') {
+          Cart.clear();
+          Cart.clearPromo();
+          // Como aquí no hay webhook que avise de que el dinero ha llegado,
+          // se manda ya el correo (al cliente y a la tienda) para que se
+          // sepa que hay un pedido nuevo pendiente de comprobar por Bizum.
+          enviarCorreos(resultadoPedido.data).catch(function (err) {
+            console.error('Error al enviar los correos de confirmación', err);
+          });
+          mostrarConfirmacionBizum(resultadoPedido.data.numero, resultadoPedido.data.total);
+          return;
+        }
+
+        // Step 2: Obtener Client Secret de Stripe
+        var crearIntentFn = firebase.functions().httpsCallable('crearIntentPago');
+        var resultadoIntent = await crearIntentFn({ pedidoId: pedidoId });
+        var clientSecret = resultadoIntent.data.clientSecret;
+
+        // Step 3: Confirmar pago directamente sin salir de la página
+        var result = await stripe.confirmCardPayment(clientSecret, {
+          payment_method: {
+            card: card,
+            billing_details: {
+              name: envio.nombre,
+              phone: envio.telefono
+            }
+          }
+        });
+
+        if (result.error) {
+          if (paymentErrors) {
+            paymentErrors.textContent = result.error.message;
+            paymentErrors.hidden = false;
+          }
+          if (btnSubmit) {
+            btnSubmit.disabled = false;
+            btnSubmit.textContent = textoOriginal;
+          }
+        } else if (result.paymentIntent && result.paymentIntent.status === 'succeeded') {
+          window.location.href = 'carrito.html?pago=exito&pedido=' + encodeURIComponent(pedidoId);
+        }
+      } catch (err) {
+        console.error('Error al procesar la transacción:', err);
+        if (paymentErrors) {
+          paymentErrors.textContent = mensajeErrorPedido(err);
+          paymentErrors.hidden = false;
+        }
+        if (btnSubmit) {
+          btnSubmit.disabled = false;
+          btnSubmit.textContent = textoOriginal;
+        }
+      }
+    });
+  }
+
+  // ------------------------------------------------------------------------
+  // 4. Notificaciones por email y post-procesamiento
+  // ------------------------------------------------------------------------
+  function enviarCorreos(pedido) {
+    if (typeof emailjs === 'undefined' || typeof emailjsConfig === 'undefined') return Promise.resolve();
+
+    // Cada artículo lleva TODO el detalle: formato completo (tapa, tamaño,
+    // acabado, papel y PORTADA elegida, que ya viene dentro de "formato") y su
+    // precio. Así el correo del dueño y el del cliente dicen exactamente qué
+    // hay que preparar, sin tener que abrir Firebase.
+    var eur = function (n) { return Number(n || 0).toFixed(2).replace('.', ',') + ' €'; };
+    var listaItems = pedido.items.map(function (i) {
+      return i.cantidad + ' × ' + i.titulo +
+        (i.formato ? '\n    Edición: ' + i.formato : '') +
+        '\n    Precio: ' + eur(i.precio * i.cantidad);
+    }).join('\n\n');
+
+    var ahora = new Date().toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' });
+
+    var datosComunes = {
+      name: pedido.clienteNombre,
+      email: pedido.clienteEmail,
+      time: ahora,
+      numero_pedido: pedido.numero,
+      cliente_nombre: pedido.clienteNombre,
+      cliente_email: pedido.clienteEmail,
+      lista_articulos: listaItems,
+      subtotal: eur(pedido.subtotal),
+      gastos_envio: pedido.gastosEnvio ? eur(pedido.gastosEnvio) : 'Gratis',
+      descuento: ((pedido.descuento || 0) + (pedido.descuentoCantidad || 0)) > 0 ? '-' + eur((pedido.descuento || 0) + (pedido.descuentoCantidad || 0)) : '0,00 €',
+      total: pedido.total.toFixed(2).replace('.', ',') + ' €',
+      direccion_envio: pedido.envio.direccion + ', ' + pedido.envio.cp + ' ' + pedido.envio.ciudad + (window.ShippingRates && ShippingRates.PAISES[pedido.envio.pais] ? ', ' + ShippingRates.PAISES[pedido.envio.pais].nombre : ''),
+      telefono: pedido.envio.telefono,
+      // 👉 Variable nueva para la plantilla de EmailJS: un enlace directo a
+      // seguimiento.html con el número de pedido ya escrito. Si quieres que
+      // salga en el correo que recibe el cliente, añade {{enlace_seguimiento}}
+      // en tu plantilla "customerTemplateId" (en el propio EmailJS, sin
+      // tocar código); en la plantilla del dueño no hace falta.
+      enlace_seguimiento: 'https://libreriatumayortesoro.com/seguimiento.html?numero=' + encodeURIComponent(pedido.numero)
+    };
+
+    var correoCliente = emailjs.send(
+      emailjsConfig.serviceId,
+      emailjsConfig.customerTemplateId,
+      Object.assign({ to_email: pedido.clienteEmail }, datosComunes)
+    );
+
+    var correoTienda = emailjs.send(
+      emailjsConfig.serviceId,
+      emailjsConfig.ownerTemplateId,
+      Object.assign({ to_email: emailjsConfig.ownerEmail }, datosComunes)
+    );
+
+    return Promise.all([correoCliente, correoTienda]).catch(function (err) {
+      console.error('Error al enviar los correos de confirmación', err);
+    });
+  }
+
+  function ocultarTodo() {
+    if (cartLayout) cartLayout.hidden = true;
+    if (shippingSection) shippingSection.hidden = true;
+    if (paymentPending) paymentPending.hidden = true;
+    if (paymentCancelled) paymentCancelled.hidden = true;
+    if (confirmation) confirmation.hidden = true;
+    if (orderConfirmationBizum) orderConfirmationBizum.hidden = true;
+    if (loginNotice) loginNotice.hidden = true;
+  }
+
+  function mostrarConfirmacion(numero, total) {
+    ocultarTodo();
+    if (confirmation) {
+      confirmation.hidden = false;
+      var num = confirmation.querySelector('[data-order-number]');
+      var tot = confirmation.querySelector('[data-order-total]');
+      if (num) num.textContent = numero;
+      if (tot) tot.textContent = typeof fmtEUR === 'function' ? fmtEUR(total) : total.toFixed(2) + ' €';
+      confirmation.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  function mostrarConfirmacionBizum(numero, total) {
+    ocultarTodo();
+    if (orderConfirmationBizum) {
+      orderConfirmationBizum.hidden = false;
+      var num = orderConfirmationBizum.querySelector('[data-order-number]');
+      var tot = orderConfirmationBizum.querySelector('[data-order-total]');
+      if (num) num.textContent = numero;
+      if (tot) tot.textContent = typeof fmtEUR === 'function' ? fmtEUR(total) : total.toFixed(2) + ' €';
+      orderConfirmationBizum.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  // ------------------------------------------------------------------------
+  // 5. Verificación tras completar el pago
+  // ------------------------------------------------------------------------
+  function comprobarVueltaDeStripe() {
+    var params = new URLSearchParams(window.location.search);
+    var pago = params.get('pago');
+    var pedidoId = params.get('pedido');
+    if (!pago || !pedidoId) return;
+
+    if (pago === 'cancelado') {
+      ocultarTodo();
+      if (paymentCancelled) {
+        paymentCancelled.hidden = false;
+        paymentCancelled.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      return;
+    }
+
+    if (pago !== 'exito') return;
+
+    ocultarTodo();
+    if (paymentPending) paymentPending.hidden = false;
+
+    if (!window.fbAuth || !window.fbDb) return;
+
+    var yaProcesado = false;
+    window.fbAuth.onAuthStateChanged(function (user) {
+      if (!user || yaProcesado) return;
+      yaProcesado = true;
+      esperarConfirmacionDePago(pedidoId);
+    });
+  }
+
+  function esperarConfirmacionDePago(pedidoId) {
+    var intentos = 0;
+    var maxIntentos = 20;
+    var flagCorreo = 'correoEnviado:' + pedidoId;
+
+    function intentar() {
+      intentos++;
+      window.fbDb.collection('pedidos').doc(pedidoId).get().then(function (doc) {
+        if (!doc.exists) return;
+        var pedido = doc.data();
+
+        if (pedido.pagado) {
+          // Los correos del pedido pagado con tarjeta los envía ahora el servidor
+          // (stripeWebhook), aunque el cliente cierre esta página.
+          Cart.clear();
+          Cart.clearPromo();
+          mostrarConfirmacion(pedido.numero, pedido.total);
+          history.replaceState(null, '', 'carrito.html');
+          return;
+        }
+
+        if (intentos < maxIntentos) {
+          setTimeout(intentar, 1500);
+        } else {
+          if (paymentPending) {
+            var texto = paymentPending.querySelector('p');
+            if (texto) texto.textContent = 'Estamos terminando de confirmar tu pago. Si tarda más de un minuto, escríbenos a libreriamayortesoro@gmail.com con tu número de pedido y no te preocupes: no se te cobrará dos veces.';
+          }
+        }
+      }).catch(function (err) {
+        console.error('Error al comprobar el estado del pedido', err);
+      });
+    }
+
+    intentar();
+  }
+
+  comprobarVueltaDeStripe();
+})();
+````
+
+## File: js/pages/consejo.js
+````javascript
+// ==========================================================================
+// "Pide consejo a nuestro librero" — consejo.html
+// --------------------------------------------------------------------------
+// Manda la consulta por correo a la librería usando el MISMO EmailJS que ya
+// usa la web para los pedidos (js/core/config.js → emailjsConfig). No hace falta
+// crear ninguna plantilla nueva ni tocar las reglas de Firestore: la consulta
+// llega al buzón de la tienda con la plantilla del dueño
+// (ownerTemplateId), reutilizando sus variables:
+//
+//   name / cliente_nombre .... nombre de quien pregunta
+//   email / cliente_email .... su correo (ahí hay que responderle)
+//   lista_articulos .......... el texto de la consulta (destinatario,
+//                              tipo de lectura y lo que ha escrito)
+//   total .................... "Consulta de asesoramiento"
+//
+// Si algún día quieres una plantilla propia y más bonita para estas
+// consultas, créala en EmailJS y cambia solo la constante PLANTILLA de
+// aquí abajo por su id.
+// ==========================================================================
+(function () {
+  var form = document.getElementById('adviceForm');
+  if (!form) return;
+
+  var PLANTILLA = (typeof emailjsConfig !== 'undefined' && emailjsConfig.ownerTemplateId) || '';
+
+  var errorEl = document.getElementById('adviceError');
+  var submitBtn = document.getElementById('adviceSubmit');
+  var doneBox = document.getElementById('adviceDone');
+  var doneEmail = document.getElementById('adviceDoneEmail');
+
+  function fallar(mensaje) {
+    if (errorEl) { errorEl.textContent = mensaje; errorEl.hidden = false; }
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Enviar mi consulta'; }
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (errorEl) errorEl.hidden = true;
+
+    var datos = new FormData(form);
+    var nombre = (datos.get('nombre') || '').toString().trim();
+    var email = (datos.get('email') || '').toString().trim();
+    var mensaje = (datos.get('mensaje') || '').toString().trim();
+
+    if (!nombre || !email || !mensaje) return fallar('Completa tu nombre, tu correo y la consulta.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fallar('Revisa tu dirección de correo.');
+    if (!datos.get('privacidad')) return fallar('Necesitamos tu consentimiento para poder responderte.');
+
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Enviando…'; }
+
+    var cuerpo =
+      'CONSULTA DESDE "PIDE CONSEJO A NUESTRO LIBRERO"\n\n' +
+      'Para quién es el libro: ' + (datos.get('destinatario') || '—') + '\n' +
+      'Tipo de lectura que prefiere: ' + (datos.get('profundidad') || '—') + '\n\n' +
+      'Lo que nos cuenta:\n' + mensaje;
+
+    var ahora = new Date().toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' });
+
+    if (typeof emailjs === 'undefined' || !PLANTILLA) {
+      return fallar('No hemos podido enviar la consulta. Escríbenos a libreriamayortesoro@gmail.com o por WhatsApp y te atendemos igual.');
+    }
+
+    emailjs.send(emailjsConfig.serviceId, PLANTILLA, {
+      to_email: emailjsConfig.ownerEmail,
+      name: nombre,
+      email: email,
+      cliente_nombre: nombre,
+      cliente_email: email,
+      time: ahora,
+      numero_pedido: 'CONSEJO',
+      lista_articulos: cuerpo,
+      total: 'Consulta de asesoramiento',
+      direccion_envio: '—',
+      telefono: '—',
+      enlace_seguimiento: ''
+    }).then(function () {
+      if (doneEmail) doneEmail.textContent = email;
+      form.hidden = true;
+      if (doneBox) doneBox.hidden = false;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }).catch(function (err) {
+      console.error('No se pudo enviar la consulta', err);
+      fallar('No hemos podido enviar la consulta. Inténtalo de nuevo o escríbenos a libreriamayortesoro@gmail.com.');
+    });
+  });
+})();
+````
+
+## File: js/pages/cover-carousel.js
+````javascript
+// ==========================================================================
+// Carrusel automático de portadas en las tarjetas de libro
+// --------------------------------------------------------------------------
+// Algunos libros son el MISMO libro con dos diseños de cubierta distintos
+// (ver "covers" en js/data/books-data.js). En lugar de duplicar el producto,
+// la tarjeta va alternando las portadas sola, con una transición suave,
+// para que el cliente vea las dos opciones antes de entrar en la ficha.
+//
+// Funciona en cualquier página que pinte tarjetas .book-card con
+// data-product-id: home (destacados), catálogo, relacionados y "vistos
+// recientemente". No hace falta configurar nada: se ejecuta solo al cargar
+// y también se puede volver a lanzar con window.CoverCarousel.init() si
+// alguna sección se repinta por JavaScript.
+//
+// Detalles pensados para que no moleste ni gaste batería:
+//   · solo rota cuando la tarjeta está visible en pantalla (IntersectionObserver)
+//   · se para al pasar el ratón o el dedo por encima (y al enfocar con teclado)
+//   · se para si la pestaña del navegador no está activa
+//   · respeta "prefiero menos animaciones" del sistema: entonces no rota
+//     sola, pero el cliente puede cambiar de portada con los puntitos
+//   · cada tarjeta arranca con un pequeño desfase, para que no cambien
+//     todas a la vez (queda mucho más natural)
+//
+// NUEVO — control manual desde fuera de la ficha (sin entrar al libro):
+//   · deslizar con el dedo (móvil) o arrastrar con el ratón: la portada
+//     sigue al dedo y, al soltar, se queda con la siguiente/anterior
+//   · dos dedos en el trackpad (gesto horizontal) o rueda lateral
+//   · flechas ‹ › al pasar el ratón (escritorio) y flechas del teclado
+//   · un toque/clic normal sigue abriendo la ficha; si se ha arrastrado,
+//     NO se abre (así no entras al libro sin querer al deslizar)
+//   · funciona con cualquier número de portadas: cuando publiques más
+//     portadas en "covers" (js/data/books-data.js) se adapta solo. Hasta 6 se
+//     muestran puntitos; con más, un contador "3 / 8".
+// ==========================================================================
+window.CoverCarousel = (function () {
+  var INTERVAL_MS = 4200;   // tiempo que se ve cada portada
+  var STAGGER_MS = 650;     // desfase entre tarjetas
+  var MANUAL_PAUSE_MS = 6000; // pausa extra del auto-giro tras tocar tú
+  var MAX_DOTS = 6;         // a partir de aquí se usa contador en vez de puntitos
+  var SLIDE_MS = 280;       // duración del deslizamiento al soltar
+  var reduceMotion = false;
+  try {
+    reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch (e) {}
+
+  var instances = [];
+  var staggerIndex = 0;
+
+  function buildCard(card) {
+    if (card.dataset.coverCarousel === 'ready') return;
+
+    var id = card.dataset.productId;
+    if (!id || !window.BOOKS || !window.BooksCatalog) return;
+    var book = window.BooksCatalog.getById(id);
+    if (!book) return;
+
+    var covers = window.bookCovers(book);
+    // Guarda siempre la portada activa en la propia tarjeta: el botón
+    // "Añadir" (js/core/cart.js) la lee para meter en el carrito exactamente la
+    // versión que el cliente está viendo en ese momento.
+    card.dataset.coverStyle = covers[0].style;
+    card.dataset.coverFile = covers[0].file;
+    card.dataset.coverLabel = covers[0].short;
+
+    if (covers.length < 2) {
+      card.dataset.coverCarousel = 'ready';
+      return;
+    }
+
+    var link = card.querySelector('.book-cover');
+    var baseImg = link ? link.querySelector('img') : null;
+    if (!link || !baseImg) return;
+
+    link.classList.add('cover-swap');
+
+    var alt = baseImg.getAttribute('alt') || ('Portada de «' + book.title + '»');
+    var imgs = [baseImg];
+    baseImg.classList.add('cover-swap-img', 'is-active');
+    baseImg.setAttribute('alt', alt + ' — ' + covers[0].short.toLowerCase());
+
+    // Las portadas alternativas se añaden encima, apiladas y transparentes.
+    for (var i = 1; i < covers.length; i++) {
+      var img = document.createElement('img');
+      img.className = 'cover-swap-img';
+      img.src = window.toWebp ? window.toWebp(covers[i].file) : covers[i].file;
+      img.setAttribute('data-fallback', covers[i].file);
+      img.onerror = function () { this.onerror = null; this.src = this.getAttribute('data-fallback'); };
+      img.alt = alt + ' — ' + covers[i].short.toLowerCase();
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.width = 400;
+      img.height = 600;
+      link.appendChild(img);
+      imgs.push(img);
+    }
+
+    // Aviso discreto de que hay más de un diseño + puntitos para cambiar
+    // a mano (también sirven de indicador de en qué portada estamos).
+    var note = document.createElement('span');
+    note.className = 'cover-swap-note';
+    note.innerHTML =
+      '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="3" y="3" width="13" height="18" rx="2"/><path d="M8 21h10a3 3 0 0 0 3-3V7"/></svg>' +
+      '<span>' + covers.length + ' portadas</span>';
+    link.appendChild(note);
+
+    var inst = {
+      card: card, link: link, imgs: imgs, covers: covers,
+      index: 0, timer: null, visible: false, paused: false,
+      busy: false, dots: [], counter: null, lastDragEnd: 0
+    };
+
+    if (covers.length <= MAX_DOTS) {
+      var dots = document.createElement('div');
+      dots.className = 'cover-swap-dots';
+      dots.setAttribute('role', 'tablist');
+      dots.setAttribute('aria-label', 'Diseños de portada disponibles');
+      link.appendChild(dots);
+
+      covers.forEach(function (cover, i) {
+        var dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'cover-swap-dot' + (i === 0 ? ' is-active' : '');
+        dot.setAttribute('aria-label', 'Ver ' + cover.short.toLowerCase());
+        dot.addEventListener('click', function (e) {
+          // El contenedor es un enlace a la ficha: aquí solo cambiamos de
+          // portada, no queremos navegar.
+          e.preventDefault();
+          e.stopPropagation();
+          if (inst.busy) return;
+          show(inst, i);
+          restart(inst, MANUAL_PAUSE_MS);
+        });
+        dots.appendChild(dot);
+      });
+      inst.dots = Array.prototype.slice.call(dots.children);
+    } else {
+      // Muchas portadas: un contador discreto es más limpio que 10 puntitos.
+      var counter = document.createElement('span');
+      counter.className = 'cover-swap-count';
+      counter.textContent = '1 / ' + covers.length;
+      link.appendChild(counter);
+      inst.counter = counter;
+    }
+
+    // Flechas ‹ › (solo se ven con ratón; en móvil se desliza con el dedo).
+    [['prev', -1, 'Portada anterior', 'M15 18l-6-6 6-6'], ['next', 1, 'Portada siguiente', 'M9 18l6-6-6-6']]
+      .forEach(function (def) {
+        var arrow = document.createElement('button');
+        arrow.type = 'button';
+        arrow.className = 'cover-swap-arrow cover-swap-arrow--' + def[0];
+        arrow.setAttribute('aria-label', def[2]);
+        arrow.innerHTML =
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + def[3] + '"/></svg>';
+        arrow.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          slideBy(inst, def[1]);
+          restart(inst, MANUAL_PAUSE_MS);
+        });
+        link.appendChild(arrow);
+      });
+
+    attachGestures(inst);
+
+    ['mouseenter', 'focusin', 'touchstart'].forEach(function (evt) {
+      card.addEventListener(evt, function () { inst.paused = true; stop(inst); }, { passive: true });
+    });
+    ['mouseleave', 'focusout'].forEach(function (evt) {
+      card.addEventListener(evt, function () { inst.paused = false; start(inst); });
+    });
+    // En pantallas táctiles no hay "mouseleave" fiable: al levantar el dedo
+    // se reanuda el giro automático tras una pausa.
+    ['touchend', 'touchcancel'].forEach(function (evt) {
+      card.addEventListener(evt, function () { inst.paused = false; restart(inst, MANUAL_PAUSE_MS); }, { passive: true });
+    });
+
+    instances.push(inst);
+    card.dataset.coverCarousel = 'ready';
+
+    if (window.IntersectionObserver) {
+      observer.observe(card);
+    } else {
+      inst.visible = true;
+      start(inst, (staggerIndex++ % 6) * STAGGER_MS);
+    }
+  }
+
+  var observer = window.IntersectionObserver ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      var inst = instances.filter(function (i) { return i.card === entry.target; })[0];
+      if (!inst) return;
+      inst.visible = entry.isIntersecting;
+      if (entry.isIntersecting) start(inst, (staggerIndex++ % 6) * STAGGER_MS);
+      else stop(inst);
+    });
+  }, { rootMargin: '80px' }) : null;
+
+  function show(inst, index) {
+    inst.index = (index + inst.covers.length) % inst.covers.length;
+    inst.imgs.forEach(function (img, i) { img.classList.toggle('is-active', i === inst.index); });
+    if (inst.dots) {
+      inst.dots.forEach(function (dot, i) {
+        dot.classList.toggle('is-active', i === inst.index);
+        dot.setAttribute('aria-selected', i === inst.index ? 'true' : 'false');
+      });
+    }
+    if (inst.counter) inst.counter.textContent = (inst.index + 1) + ' / ' + inst.covers.length;
+    var cover = inst.covers[inst.index];
+    inst.card.dataset.coverStyle = cover.style;
+    inst.card.dataset.coverFile = cover.file;
+    inst.card.dataset.coverLabel = cover.short;
+  }
+
+  function start(inst, delay) {
+    if (reduceMotion || inst.timer || inst.busy || !inst.visible || inst.paused || document.hidden) return;
+    inst.timer = setTimeout(function () {
+      inst.timer = null;
+      show(inst, inst.index + 1);
+      start(inst);
+    }, INTERVAL_MS + (delay || 0));
+  }
+
+  function stop(inst) {
+    if (inst.timer) { clearTimeout(inst.timer); inst.timer = null; }
+  }
+
+  function restart(inst, extraDelay) {
+    stop(inst);
+    start(inst, extraDelay);
+  }
+
+  // ---- Deslizar a mano ----------------------------------------------------
+  // Las imágenes están apiladas (todas en el mismo sitio). Al arrastrar, la
+  // portada activa se desplaza con el dedo y la vecina entra desde el lado
+  // contrario; al soltar, se completa o se vuelve atrás según cuánto se haya
+  // arrastrado (o la velocidad del gesto).
+  function neighborIndex(inst, dir) {
+    return (inst.index + dir + inst.covers.length) % inst.covers.length;
+  }
+
+  function place(img, x, transition) {
+    img.style.transition = transition || 'none';
+    img.style.opacity = '1';
+    img.style.zIndex = '1';
+    img.style.transform = 'translate3d(' + x + 'px,0,0)';
+  }
+
+  function hide(img) {
+    img.style.transition = 'none';
+    img.style.opacity = '0';
+    img.style.zIndex = '';
+    img.style.transform = '';
+  }
+
+  function clearInline(inst) {
+    inst.imgs.forEach(function (img) {
+      img.style.transition = 'none';
+      img.style.opacity = '';
+      img.style.zIndex = '';
+      img.style.transform = '';
+    });
+  }
+
+  // Termina un deslizamiento: limpia estilos en línea y fija la portada.
+  function finishSlide(inst, targetIndex) {
+    clearInline(inst);
+    if (targetIndex !== null && targetIndex !== inst.index) show(inst, targetIndex);
+    void inst.link.offsetWidth; // fuerza el repintado sin transición
+    inst.imgs.forEach(function (img) { img.style.transition = ''; });
+    inst.link.classList.remove('is-dragging');
+    inst.busy = false;
+    inst.dragDir = 0;
+    start(inst, MANUAL_PAUSE_MS);
+  }
+
+  function settle(inst, dir, commit) {
+    var width = inst.width || inst.link.getBoundingClientRect().width;
+    var active = inst.imgs[inst.index];
+    var neighbor = inst.imgs[neighborIndex(inst, dir)];
+    var t = reduceMotion ? 'none' : 'transform ' + SLIDE_MS + 'ms cubic-bezier(0.22, 0.7, 0.2, 1)';
+    var target = commit ? neighborIndex(inst, dir) : null;
+
+    if (commit) {
+      place(active, -dir * width, t);
+      place(neighbor, 0, t);
+    } else {
+      place(active, 0, t);
+      place(neighbor, dir * width, t);
+    }
+    setTimeout(function () { finishSlide(inst, target); }, reduceMotion ? 0 : SLIDE_MS + 30);
+  }
+
+  // Cambio animado a la portada vecina (flechas, teclado, rueda).
+  function slideBy(inst, dir) {
+    if (inst.busy || inst.covers.length < 2) return;
+    inst.busy = true;
+    stop(inst);
+    inst.width = inst.link.getBoundingClientRect().width;
+    var active = inst.imgs[inst.index];
+    var neighbor = inst.imgs[neighborIndex(inst, dir)];
+    place(active, 0);
+    place(neighbor, dir * inst.width);
+    void inst.link.offsetWidth;
+    settle(inst, dir, true);
+  }
+
+  function attachGestures(inst) {
+    var link = inst.link;
+    var tracking = false, dragging = false, pid = null;
+    var startX = 0, startY = 0, startT = 0, dx = 0;
+
+    link.classList.add('cover-swap--interactive');
+
+    // Sin esto el navegador intenta arrastrar el enlace/la imagen como un
+    // "elemento" y el gesto no llega a funcionar con el ratón.
+    link.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    inst.imgs.forEach(function (img) { img.draggable = false; });
+
+    link.addEventListener('pointerdown', function (e) {
+      if (inst.busy) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      tracking = true;
+      dragging = false;
+      pid = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
+      startT = Date.now();
+      dx = 0;
+    });
+
+    link.addEventListener('pointermove', function (e) {
+      if (!tracking || e.pointerId !== pid) return;
+      var mx = e.clientX - startX;
+      var my = e.clientY - startY;
+
+      if (!dragging) {
+        if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+        // Gesto más vertical que horizontal: es scroll de la página.
+        if (Math.abs(my) > Math.abs(mx)) { tracking = false; return; }
+        dragging = true;
+        inst.busy = true;
+        inst.dragDir = 0;
+        inst.width = link.getBoundingClientRect().width;
+        stop(inst);
+        link.classList.add('is-dragging');
+        try { link.setPointerCapture(pid); } catch (err) {}
+      }
+
+      var width = inst.width;
+      dx = Math.max(-width, Math.min(width, mx));
+      var dir = dx < 0 ? 1 : -1;
+
+      // Si el dedo cambia de sentido, la vecina anterior se esconde.
+      if (inst.dragDir && inst.dragDir !== dir) hide(inst.imgs[neighborIndex(inst, inst.dragDir)]);
+      inst.dragDir = dir;
+
+      place(inst.imgs[inst.index], dx);
+      place(inst.imgs[neighborIndex(inst, dir)], dx + dir * width);
+    });
+
+    function end(e, cancelled) {
+      if (!tracking || (e && e.pointerId !== pid)) return;
+      tracking = false;
+      if (!dragging) return;
+      dragging = false;
+      try { link.releasePointerCapture(pid); } catch (err) {}
+
+      inst.lastDragEnd = Date.now();
+      var elapsed = Math.max(1, Date.now() - startT);
+      var fast = Math.abs(dx) / elapsed > 0.45 && Math.abs(dx) > 24;
+      var far = Math.abs(dx) > inst.width * 0.22;
+      var dir = inst.dragDir || (dx < 0 ? 1 : -1);
+      settle(inst, dir, !cancelled && (far || fast));
+    }
+    link.addEventListener('pointerup', function (e) { end(e, false); });
+    link.addEventListener('pointercancel', function (e) { end(e, true); });
+
+    // Tras arrastrar, el navegador dispara un "click" sobre el enlace: lo
+    // anulamos para no entrar en la ficha sin querer.
+    link.addEventListener('click', function (e) {
+      if (Date.now() - inst.lastDragEnd < 400) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    // Teclado: con la portada enfocada, ← y → cambian de diseño.
+    link.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        slideBy(inst, e.key === 'ArrowRight' ? 1 : -1);
+        restart(inst, MANUAL_PAUSE_MS);
+      }
+    });
+
+    // Trackpad (dos dedos en horizontal) o rueda lateral del ratón.
+    var wheelAcc = 0, wheelLock = false, wheelReset = null;
+    link.addEventListener('wheel', function (e) {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; // scroll vertical normal
+      e.preventDefault();
+      if (wheelLock) return;
+      wheelAcc += e.deltaX;
+      clearTimeout(wheelReset);
+      wheelReset = setTimeout(function () { wheelAcc = 0; }, 180);
+      if (Math.abs(wheelAcc) > 40) {
+        var dir = wheelAcc > 0 ? 1 : -1;
+        wheelAcc = 0;
+        wheelLock = true;
+        setTimeout(function () { wheelLock = false; }, 520);
+        slideBy(inst, dir);
+        restart(inst, MANUAL_PAUSE_MS);
+      }
+    }, { passive: false });
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    instances.forEach(function (inst) {
+      if (document.hidden) stop(inst); else start(inst);
+    });
+  });
+
+  function init(root) {
+    // Si alguna sección se ha repintado, descarta las tarjetas que ya no están.
+    instances = instances.filter(function (inst) {
+      if (document.body.contains(inst.card)) return true;
+      stop(inst);
+      if (observer) observer.unobserve(inst.card);
+      return false;
+    });
+    var scope = root || document;
+    Array.prototype.slice.call(scope.querySelectorAll('.book-card[data-product-id]')).forEach(buildCard);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { init(); });
+  } else {
+    init();
+  }
+
+  // Si alguna sección se repinta más tarde (filtros, relacionados…), basta
+  // con volver a llamar a init(): las tarjetas ya preparadas se ignoran.
+  document.addEventListener('catalog:rendered', function () { init(); });
+
+  return { init: init };
+})();
+````
+
+## File: js/pages/gift-product.js
+````javascript
+// ==========================================================================
+// "Regala con propósito" — bloque de la ficha de producto
+// --------------------------------------------------------------------------
+// DESACTIVADO TEMPORALMENTE (mientras el plan de envoltorio/dedicatoria/
+// exlibris/funda todavía no está en marcha): ya no se pueden pedir estos
+// extras, así que aquí NO se pinta el panel de opciones ni se calcula nada.
+//
+// Se deja, a propósito, el apartado con su título y su flecha debajo de los
+// botones de compra (mismo aspecto de siempre), pero al pulsarlo no pasa
+// nada: no se despliega ningún panel. Así no desaparece de golpe el bloque
+// de la ficha, pero tampoco se puede seleccionar ni comprar ningún extra.
+//
+// Para reactivarlo cuando el plan esté listo: recupera la versión anterior
+// de este archivo (con el <div class="gift-panel">... y toda la lógica de
+// checkboxes/textos/total) del historial, o pide que te la vuelva a poner.
+// ==========================================================================
+(function () {
+  var addBtn = document.getElementById('addToCartBtn');
+  var actions = document.querySelector('.product-actions');
+  if (!addBtn || !actions || !window.GIFT_EXTRAS) return;
+
+  // En un libro que todavía no está a la venta no tiene sentido mostrarlo.
+  if (addBtn.disabled) return;
+
+  var box = document.createElement('section');
+  box.className = 'gift-box';
+  box.innerHTML =
+    '<button type="button" class="gift-toggle" aria-expanded="false" aria-disabled="true">' +
+      '<span class="gift-toggle-icon" aria-hidden="true">' +
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+        '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18"/>' +
+        '<path d="M12 8S10 3 7.5 3a2.5 2.5 0 0 0 0 5M12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>' +
+      '</span>' +
+      '<span class="gift-toggle-text">' +
+        '<strong>Regala con propósito</strong>' +
+        '<small>Envoltorio, dedicatoria, exlibris o funda de tela</small>' +
+      '</span>' +
+      '<span class="gift-toggle-chevron" aria-hidden="true">' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>' +
+      '</span>' +
+    '</button>';
+
+  actions.insertAdjacentElement('afterend', box);
+
+  // A propósito, sin listener de click ni panel: el botón se ve exactamente
+  // igual (con su flecha), pero no abre nada.
+})();
+````
+
+## File: js/pages/glosario.js
+````javascript
+// ==========================================================================
+// Glosario de términos — glosario.html
+// --------------------------------------------------------------------------
+// Diccionario breve de términos bíblicos y de espiritualidad. Cada entrada
+// puede llevar un "libro" (id del catálogo) y, si ese libro existe y está a
+// la venta, se muestra un enlace a su ficha: el visitante que llega desde
+// Google buscando "qué es la justificación" acaba descubriendo el catálogo.
+//
+// PARA AÑADIR UN TÉRMINO: copia una línea de TERMINOS y rellena
+//   termino → la palabra
+//   def     → la explicación (2-4 frases, en lenguaje llano)
+//   libro   → (opcional) id de un libro de js/data/books-data.js
+// El buscador, el contador y los datos estructurados de Google se
+// actualizan solos.
+// ==========================================================================
+(function () {
+  var TERMINOS = [
+    { termino: 'Adventista', def: 'Quien espera («adviento» significa venida) el regreso de Jesús. Como nombre propio designa a la Iglesia Adventista del Séptimo Día, nacida en el siglo XIX.', libro: 'creencias-de-los-adventistas-del-septimo-dia' },
+    { termino: 'Apocalipsis', def: 'Último libro de la Biblia. La palabra griega significa «revelación»: no es solo un anuncio de catástrofes, sino la revelación de Jesucristo y del final de la historia.', libro: 'el-conflicto-de-los-siglos' },
+    { termino: 'Arrepentimiento', def: 'Cambio de dirección: reconocer el error, dolerse de él y volverse a Dios. No es solo sentir culpa, sino dar la vuelta.', libro: 'el-camino-a-cristo' },
+    { termino: 'Bautismo', def: 'Señal pública de que alguien ha decidido seguir a Cristo. Representa la muerte a la vida antigua y el comienzo de una nueva.', libro: 'creencias-de-los-adventistas-del-septimo-dia' },
+    { termino: 'Colportor', def: 'Quien distribuye libros de contenido cristiano de casa en casa. Un oficio con mucha historia en el mundo editorial religioso.', libro: 'el-colportor-evangelico' },
+    { termino: 'Devocional', def: 'Libro de lecturas breves, normalmente una para cada día, pensado para el momento diario de reflexión y oración.', libro: 'cada-dia-con-dios' },
+    { termino: 'Discipulado', def: 'Proceso de aprender de Jesús como se aprende de un maestro: acompañando, imitando y practicando, no solo estudiando.', libro: 'palabras-de-vida-del-gran-maestro' },
+    { termino: 'Don espiritual', def: 'Capacidad que Dios da a una persona para servir a los demás: enseñar, animar, administrar, cuidar enfermos, dar con generosidad.', libro: 'los-hechos-de-los-apostoles' },
+    { termino: 'Escatología', def: 'Parte de la teología que estudia «las últimas cosas»: la segunda venida de Cristo, la resurrección, el juicio y la vida eterna.', libro: 'eventos-de-los-ultimos-dias' },
+    { termino: 'Escuela Sabática', def: 'Clase de estudio de la Biblia que se celebra cada sábado antes del culto, organizada por grupos de edad.', libro: 'consejos-sobre-la-obra-de-escuela-sabatica' },
+    { termino: 'Espíritu de Profecía', def: 'Expresión bíblica (Apocalipsis 19:10) que designa el don profético. En el ámbito adventista se usa también para referirse al conjunto de los escritos de Elena G. White.', libro: 'primeros-escritos' },
+    { termino: 'Evangelio', def: 'Literalmente, «buena noticia»: que Dios ha venido a salvar por amor y no por mérito. También es el nombre de los cuatro primeros libros del Nuevo Testamento.', libro: 'el-deseado-de-todas-las-gentes' },
+    { termino: 'Evangelismo', def: 'Dar a conocer el evangelio a otras personas, de palabra y de obra, respetando siempre su libertad.', libro: 'el-evangelismo' },
+    { termino: 'Expiación', def: 'Lo que Cristo hizo en la cruz para reconciliar al ser humano con Dios: cubrir la culpa y quitar de en medio lo que separaba.', libro: 'cristo-en-su-santuario' },
+    { termino: 'Gracia', def: 'Favor que no se merece ni se paga. Es la palabra clave del cristianismo: Dios actúa primero, por amor, antes de que hagamos nada.', libro: 'la-maravillosa-gracia-de-dios' },
+    { termino: 'Iglesia remanente', def: 'Grupo que permanece fiel cuando la mayoría se aparta. En la Biblia aparece muchas veces: siempre queda un resto por el que Dios sigue obrando.', libro: 'la-iglesia-remanente' },
+    { termino: 'Inspiración', def: 'La acción del Espíritu de Dios sobre quien escribe o habla de su parte. No dicta palabra por palabra: comunica la verdad a través de una persona real, con su estilo y su cultura.', libro: 'mensajes-selectos-tomo-i' },
+    { termino: 'Juicio investigador', def: 'Doctrina que entiende que, antes del regreso de Cristo, se revisa ante todo el universo quién ha aceptado de verdad la salvación. Es un juicio a favor del creyente, no en su contra.', libro: 'cristo-en-su-santuario' },
+    { termino: 'Justificación', def: 'Ser declarado justo ante Dios por la fe en Cristo, no por las propias obras. Es un cambio de situación legal: el reo sale absuelto.', libro: 'fe-y-obras' },
+    { termino: 'Ley de Dios', def: 'Los diez mandamientos y, en general, la voluntad de Dios expresada en normas. Para el cristiano no es el camino para salvarse, sino la forma que toma el amor.', libro: 'el-conflicto-de-los-siglos' },
+    { termino: 'Mayordomía', def: 'Administrar bien lo que no es nuestro: el tiempo, el dinero, la salud, los talentos y la propia tierra. El mayordomo cuida, no posee.', libro: 'consejos-sobre-la-mayordomia-cristiana' },
+    { termino: 'Milenio', def: 'Los mil años mencionados en Apocalipsis 20. Distintas tradiciones cristianas los sitúan y los interpretan de forma diferente.', libro: 'el-conflicto-de-los-siglos' },
+    { termino: 'Nuevo nacimiento', def: 'La expresión que Jesús usó con Nicodemo para describir el cambio interior que produce el Espíritu: empezar de cero por dentro.', libro: 'el-camino-a-cristo' },
+    { termino: 'Providencia', def: 'El cuidado de Dios sobre la historia y sobre cada vida. No significa que todo lo que pasa lo quiera Dios, sino que nada queda fuera de su alcance.', libro: 'dios-nos-cuida' },
+    { termino: 'Reforma pro salud', def: 'Movimiento del siglo XIX, muy presente en el adventismo, que unió la fe con hábitos sanos: alimentación sencilla, descanso, ejercicio, aire puro y agua.', libro: 'consejos-sobre-la-salud' },
+    { termino: 'Remanente', def: 'Ver «Iglesia remanente». En los profetas designa a los que vuelven del exilio y mantienen la fe.', libro: 'la-iglesia-remanente' },
+    { termino: 'Resurrección', def: 'Volver a la vida por el poder de Dios. La de Jesús es el centro de la fe cristiana; la de los creyentes se espera para su regreso.', libro: 'la-segunda-venida-y-el-cielo' },
+    { termino: 'Sábado', def: 'Séptimo día de la semana, apartado en el relato de la creación y en el cuarto mandamiento para el descanso y el encuentro con Dios.', libro: 'el-conflicto-de-los-siglos' },
+    { termino: 'Salvación', def: 'Ser rescatado del pecado y de la muerte. Es don de Dios y abarca el perdón, la transformación presente y la vida eterna.', libro: 'el-camino-a-cristo' },
+    { termino: 'Santificación', def: 'El trabajo de toda una vida: crecer en el carácter de Cristo. Empieza en la conversión y no acaba hasta el final.', libro: 'edificacion-del-caracter' },
+    { termino: 'Santuario', def: 'La tienda de reunión del desierto y, más tarde, el templo de Jerusalén. Sus servicios y su mobiliario explican de forma visual el plan de salvación.', libro: 'cristo-en-su-santuario' },
+    { termino: 'Segunda venida', def: 'El regreso visible y personal de Jesús a esta tierra. La esperanza que sostiene toda la fe cristiana y de la que habla todo el Nuevo Testamento.', libro: 'la-segunda-venida-y-el-cielo' },
+    { termino: 'Temperancia', def: 'Dominio propio: usar con moderación lo que hace bien y dejar del todo lo que hace daño.', libro: 'la-temperancia' },
+    { termino: 'Testimonios para la Iglesia', def: 'Serie de nueve volúmenes con consejos de Elena G. White a las iglesias de su tiempo, sobre asuntos prácticos, espirituales y organizativos.', libro: 'testimonios-para-la-iglesia-tomo-2' },
+    { termino: 'Tipo y antitipo', def: 'Forma de leer la Biblia en la que algo del Antiguo Testamento (el cordero, el santuario) anticipa una realidad posterior (Cristo, su obra).', libro: 'cristo-en-su-santuario' },
+    { termino: 'Vida eterna', def: 'No solo una vida que dura siempre, sino una calidad de vida distinta que empieza ya en la relación con Dios.', libro: 'la-unica-esperanza' },
+    { termino: 'Abominación desoladora', def: 'Expresión de Daniel que Jesús retomó al hablar de la destrucción de Jerusalén (Mateo 24:15). Se refiere a un poder que profana lo sagrado y provoca desolación.', libro: 'el-conflicto-de-los-siglos' },
+    { termino: 'Alma', def: 'En la Biblia, la persona entera con su vida, no una parte inmortal separada del cuerpo. Es la enseñanza que sostiene la visión adventista sobre la muerte y la resurrección.', libro: 'la-unica-esperanza' },
+    { termino: 'Anciano de iglesia', def: 'Miembro elegido por la congregación para cuidar de la vida espiritual de la iglesia local, acompañar al pastor y visitar a los miembros.', libro: 'consejos-para-la-iglesia' },
+    { termino: 'Ángeles', def: 'Seres creados por Dios, superiores al ser humano en poder, que sirven como mensajeros y protectores de quienes heredan la salvación (Hebreos 1:14).', libro: 'la-verdad-acerca-de-los-angeles' },
+    { termino: 'Anticristo', def: 'Palabra que aparece en las cartas de Juan para designar a quien se opone a Cristo o pretende ocupar su lugar. En la interpretación profética histórica se aplica a un poder religioso concreto y no a una sola persona.', libro: 'el-conflicto-de-los-siglos' },
+    { termino: 'Antiguo Testamento', def: 'La primera parte de la Biblia, con 39 libros escritos antes de Cristo: la creación, la ley, la historia de Israel, la poesía y los profetas.', libro: 'historia-de-los-patriarcas-y-profetas' },
+    { termino: 'Apóstol', def: 'Palabra griega que significa «enviado». Nombra a los doce que Jesús escogió y, por extensión, a quienes fueron enviados a llevar el evangelio como Pablo.', libro: 'los-hechos-de-los-apostoles' },
+    { termino: 'Armagedón', def: 'Lugar simbólico que menciona Apocalipsis 16:16 como escenario de la batalla final entre el bien y el mal antes del regreso de Cristo.', libro: 'eventos-de-los-ultimos-dias' },
+    { termino: 'Ayuno', def: 'Abstenerse de comer, total o parcialmente, durante un tiempo para dedicarse con más atención a la oración y a buscar a Dios. Es una práctica que aparece en toda la Biblia.', libro: 'la-oracion' },
+    { termino: 'Babilonia', def: 'Ciudad que esclavizó a Israel y símbolo, en el Apocalipsis, de la confusión religiosa y de la oposición a Dios a lo largo de la historia.', libro: 'el-conflicto-de-los-siglos' },
+    { termino: 'Bienaventuranzas', def: 'Las declaraciones de felicidad con las que Jesús abre el Sermón del Monte («bienaventurados los de limpio corazón…»). Describen el carácter de quienes forman parte de su reino.', libro: 'discurso-maestro-de-jesucristo' },
+    { termino: 'Biblia bilingüe', def: 'Edición que presenta el texto bíblico en dos idiomas, en columnas o páginas enfrentadas. Es muy útil para quien estudia otro idioma o compara traducciones.', libro: 'biblia-bilingue-rvr-nkjv-marron' },
+    { termino: 'Biblia de apuntes', def: 'Edición con márgenes anchos o espacio en blanco para escribir notas, subrayar y anotar ideas mientras se estudia.', libro: 'biblia-apuntes-negro' },
+    { termino: 'Biblia de letra grande', def: 'Edición con tipografía ampliada, pensada para facilitar la lectura a personas con vista cansada o para quienes prefieren leer sin esfuerzo.', libro: 'biblia-rvr60-negro' },
+    { termino: 'Canon bíblico', def: 'La lista de libros reconocidos como inspirados que forman la Biblia. La palabra griega «canon» significa «regla» o «medida».', libro: 'mensajes-selectos-tomo-i' },
+    { termino: 'Carácter', def: 'El conjunto de hábitos, pensamientos y decisiones que forman a una persona por dentro. Para la Biblia, es lo único que llevaremos con nosotros más allá de esta vida.', libro: 'edificacion-del-caracter' },
+    { termino: 'Cena del Señor', def: 'Ceremonia de la iglesia cristiana con pan y vino (o jugo de uva) que recuerda la muerte de Jesús. Se acompaña en muchas iglesias del lavamiento de los pies.', libro: 'el-deseado-de-todas-las-gentes' },
+    { termino: 'Cielo', def: 'La morada de Dios y, en la esperanza cristiana, el lugar preparado para los redimidos. Las Escrituras terminan hablando de un cielo nuevo y una tierra nueva.', libro: 'la-segunda-venida-y-el-cielo' },
+    { termino: 'Cierre de la gracia', def: 'Momento, antes del regreso de Cristo, en el que termina el tiempo para decidirse por la salvación y cada persona queda fijada en su elección.', libro: 'eventos-de-los-ultimos-dias' },
+    { termino: 'Concordancia bíblica', def: 'Índice alfabético de las palabras de la Biblia con los versículos en los que aparecen. Es una herramienta clásica para estudiar un tema.', libro: 'biblia-apuntes-negro' },
+    { termino: 'Conflicto de los siglos', def: 'La idea de que la historia humana se desarrolla dentro de una gran batalla entre Cristo y Satanás sobre el carácter de Dios. Es el hilo conductor de la serie de cinco libros de Elena G. White.', libro: 'el-conflicto-de-los-siglos' },
+    { termino: 'Conversión', def: 'Cambio profundo que Dios produce en una persona: se aparta de su vida anterior y se vuelve hacia Él. Empieza con un acto y continúa como un proceso.', libro: 'el-camino-a-cristo' },
+    { termino: 'Creación', def: 'El acto por el cual Dios trajo a la existencia el universo y la vida. El relato de Génesis 1 y 2 es la base de la fe en un Dios personal que cuida de lo que hizo.', libro: 'historia-de-los-patriarcas-y-profetas' },
+    { termino: 'Cristo', def: 'Título que significa «ungido» (Mesías). Designa a Jesús de Nazaret como el enviado de Dios para salvar. Para el cristiano es a la vez Dios y hombre.', libro: 'el-deseado-de-todas-las-gentes' },
+    { termino: 'Culto familiar', def: 'Momento breve de lectura bíblica, oración y canto que la familia comparte en casa, normalmente por la mañana o al caer la tarde.', libro: 'el-hogar-cristiano' },
+    { termino: 'Daniel', def: 'Profeta que vivió en el exilio babilónico. Su libro contiene relatos de fidelidad y profecías, como las de los imperios y los 2300 días, en las que se apoya buena parte del mensaje adventista.', libro: 'profetas-y-reyes' },
+    { termino: 'Diablo', def: 'Nombre bíblico del ángel que se rebeló contra Dios. La palabra griega significa «acusador». La Biblia lo presenta como un ser real y no como una simple metáfora del mal.', libro: 'la-verdad-acerca-de-los-angeles' },
+    { termino: 'Día de la Expiación', def: 'Fiesta anual israelita en la que el sumo sacerdote entraba al lugar santísimo para purificar el santuario. Prefigura la obra final de Cristo.', libro: 'cristo-en-su-santuario' },
+    { termino: 'Diezmo', def: 'La décima parte de los ingresos, que en la Biblia se devuelve a Dios como reconocimiento de que todo procede de Él y para sostener la obra de la iglesia.', libro: 'consejos-sobre-la-mayordomia-cristiana' },
+    { termino: 'Discípulo', def: 'Aprendiz que sigue a un maestro. En el Nuevo Testamento, quien sigue a Jesús aprende de Él y vive como Él vivió.', libro: 'palabras-de-vida-del-gran-maestro' },
+    { termino: 'Doctrina', def: 'Enseñanza fundamental de una fe. La palabra viene del latín «doctrina» (enseñanza) y designa lo que una iglesia cree sobre Dios, el ser humano y la salvación.', libro: 'creencias-de-los-adventistas-del-septimo-dia' },
+    { termino: 'Educación integral', def: 'Enfoque que busca desarrollar a la vez la mente, el cuerpo y el espíritu, y no solo transmitir conocimientos. Es la idea central de los escritos sobre educación de Elena G. White.', libro: 'la-educacion' },
+    { termino: 'Elena G. White', def: 'Escritora cristiana estadounidense (1827-1915), cofundadora de la Iglesia Adventista del Séptimo Día. Sus escritos tratan de la vida de Cristo, la salud, la educación, la familia y la profecía.', libro: 'el-camino-a-cristo' },
+    { termino: 'Elías', def: 'Profeta del reino del norte de Israel que se enfrentó a la idolatría en el monte Carmelo. En Malaquías se anuncia un mensaje «con el espíritu de Elías» antes del regreso de Cristo.', libro: 'profetas-y-reyes' },
+    { termino: 'Encarnación', def: 'El hecho de que Dios, en la persona de Jesucristo, se hizo ser humano. Es la afirmación central de Juan 1:14: «el Verbo se hizo carne».', libro: 'el-deseado-de-todas-las-gentes' },
+    { termino: 'Espíritu Santo', def: 'La tercera persona de la Trinidad. Convence del pecado, guía a la verdad, transforma el carácter y da fuerza para el servicio.', libro: 'los-hechos-de-los-apostoles' },
+    { termino: 'Estado de los muertos', def: 'Lo que la Biblia enseña sobre la muerte. En la visión adventista, los muertos «duermen» sin conciencia hasta la resurrección, en la que esperan la vida eterna.', libro: 'la-unica-esperanza' },
+    { termino: 'Evangelios', def: 'Los cuatro relatos de la vida, muerte y resurrección de Jesús: Mateo, Marcos, Lucas y Juan.', libro: 'el-deseado-de-todas-las-gentes' },
+    { termino: 'Éxodo', def: 'Salida del pueblo de Israel de la esclavitud en Egipto guiado por Moisés. Es el gran relato de liberación del Antiguo Testamento.', libro: 'historia-de-los-patriarcas-y-profetas' },
+    { termino: 'Fe', def: 'Confianza en Dios y en lo que Él ha dicho, no solo aceptar unas ideas. La Biblia la describe como la mano con la que recibimos el regalo de la salvación.', libro: 'fe-y-obras' },
+    { termino: 'Fruto del Espíritu', def: 'El carácter que produce el Espíritu Santo en el creyente. Gálatas 5:22 lo resume así: amor, gozo, paz, paciencia, benignidad, bondad, fe, mansedumbre y templanza.', libro: 'edificacion-del-caracter' },
+    { termino: 'Génesis', def: 'Primer libro de la Biblia. Habla de los orígenes: la creación, la caída, el diluvio y las historias de Abraham, Isaac, Jacob y José.', libro: 'historia-de-los-patriarcas-y-profetas' },
+    { termino: 'Getsemaní', def: 'Huerto al pie del monte de los Olivos donde Jesús oró la noche antes de su crucifixión y fue arrestado.', libro: 'el-deseado-de-todas-las-gentes' },
+    { termino: 'Gran chasco', def: 'Nombre con el que se conoce la decepción de los seguidores de William Miller, que esperaban el regreso de Cristo el 22 de octubre de 1844. De ese grupo surgió más tarde el movimiento adventista.', libro: 'primeros-escritos' },
+    { termino: 'Gran comisión', def: 'El mandato final de Jesús a sus discípulos: ir por todo el mundo, hacer discípulos, bautizarlos y enseñarles (Mateo 28:19-20).', libro: 'el-evangelismo' },
+    { termino: 'Gran tribulación', def: 'Época de aflicción anunciada por Jesús en Mateo 24. Se aplica a la persecución del pasado y a un tiempo de dificultad final antes de su venida.', libro: 'el-conflicto-inminente' },
+    { termino: 'Hidroterapia', def: 'Uso del agua (baños, compresas, fomentos) con fines terapéuticos. Elena G. White la incluye entre los remedios naturales.', libro: 'el-ministerio-de-curacion' },
+    { termino: 'Hogar cristiano', def: 'La familia como primera escuela de fe: un hogar donde se ora, se lee la Biblia y se cultivan el respeto y el amor mutuo.', libro: 'el-hogar-cristiano' },
+    { termino: 'Idolatría', def: 'Poner a alguien o algo en el lugar que le corresponde solo a Dios. Puede ser una imagen, pero también el dinero, el poder o uno mismo.', libro: 'historia-de-los-patriarcas-y-profetas' },
+    { termino: 'Infierno', def: 'Término que en la Biblia traduce varias palabras. En la interpretación adventista, el fuego final destruye definitivamente el pecado y a quienes lo rechazan, en lugar de torturarlos para siempre.', libro: 'el-conflicto-de-los-siglos' },
+    { termino: 'Israel', def: 'Nombre que Dios dio a Jacob y luego al pueblo que descendió de él. En el Nuevo Testamento se extiende, en sentido espiritual, a todos los que creen en Cristo.', libro: 'historia-de-los-patriarcas-y-profetas' },
+    { termino: 'Jesús', def: 'Nombre hebreo que significa «Jehová salva». Nació en Belén, vivió en Nazaret, murió en la cruz y resucitó al tercer día.', libro: 'el-deseado-de-todas-las-gentes' },
+    { termino: 'Juan el Bautista', def: 'Profeta que preparó el camino de Jesús predicando arrepentimiento y bautizando en el Jordán. Fue el precursor anunciado por Isaías y Malaquías.', libro: 'el-deseado-de-todas-las-gentes' },
+    { termino: 'Lavamiento de los pies', def: 'Rito que Jesús instituyó la noche de la última cena (Juan 13) como expresión de humildad y servicio. Algunas iglesias, como la adventista, lo practican antes de la Cena del Señor.', libro: 'el-deseado-de-todas-las-gentes' },
+    { termino: 'Liderazgo cristiano', def: 'Dirigir a otros con el estilo de Jesús: sirviendo, escuchando y dando ejemplo, en lugar de mandar o imponer.', libro: 'liderazgo-cristiano' },
+    { termino: 'Lluvia tardía', def: 'Imagen tomada de la agricultura de Israel: la lluvia de primavera que madura la cosecha. Se usa para hablar de un derramamiento especial del Espíritu Santo antes del regreso de Cristo.', libro: 'eventos-de-los-ultimos-dias' },
+    { termino: 'Marca de la bestia', def: 'Símbolo de Apocalipsis 13 y 14 que identifica a quienes adoran a la bestia en lugar de a Dios. En la interpretación adventista, el conflicto final se centra en a quién se obedece.', libro: 'el-conflicto-inminente' },
+    { termino: 'Matrimonio', def: 'Unión de un hombre y una mujer que Dios instituyó en el Edén. La Biblia lo describe como un compromiso de por vida y como imagen del amor de Cristo por su iglesia.', libro: 'el-hogar-cristiano' },
+    { termino: 'Mediador', def: 'Quien se pone entre dos partes para reconciliarlas. La Biblia enseña que hay un solo mediador entre Dios y los hombres: Jesucristo (1 Timoteo 2:5).', libro: 'cristo-en-su-santuario' },
+    { termino: 'Mesías', def: 'Palabra hebrea que significa «ungido». Era el libertador prometido en las Escrituras hebreas. Los cristianos creen que es Jesús.', libro: 'el-deseado-de-todas-las-gentes' },
+    { termino: 'Miller, William', def: 'Predicador bautista estadounidense (1782-1849) que estudió las profecías de Daniel y anunció que Cristo volvería alrededor de 1844. Su movimiento dio origen al adventismo.', libro: 'el-conflicto-de-los-siglos' },
+    { termino: 'Ministerio', def: 'En la Biblia, servicio. Todo creyente participa del ministerio de la iglesia, aunque algunos lo ejercen como oficio, como pastores, ancianos o diáconos.', libro: 'el-ministerio-pastoral' },
+    { termino: 'Ministerio de la bondad', def: 'Ayudar a otros con actos concretos de amabilidad y compasión, como hizo Jesús, como puerta para compartir después el mensaje del evangelio.', libro: 'el-ministerio-de-la-bondad' },
+    { termino: 'Ministerio médico misionero', def: 'Servicio que une el cuidado de la salud con la predicación del evangelio. Cristo curaba y enseñaba, y esa es la pauta que se propone a la iglesia.', libro: 'el-ministerio-medico' },
+    { termino: 'Moisés', def: 'Profeta y libertador de Israel. Sacó al pueblo de Egipto, recibió la ley en el Sinaí y escribió los cinco primeros libros de la Biblia.', libro: 'historia-de-los-patriarcas-y-profetas' },
+    { termino: 'Música sacra', def: 'La música dedicada a la adoración. La Biblia recoge cánticos desde el Éxodo y los salmos hasta el Apocalipsis, y le da un papel central en el culto.', libro: 'la-musica' },
+    { termino: 'Naturaleza', def: 'La creación como libro abierto en el que Dios se revela. Los escritos sobre salud y educación la presentan como una fuente de descanso, aprendizaje y curación.', libro: 'de-la-ciudad-al-campo' },
+    { termino: 'Nueva tierra', def: 'La tierra renovada donde, según Apocalipsis 21, habitarán los redimidos con Dios, sin dolor ni muerte.', libro: 'la-segunda-venida-y-el-cielo' },
+    { termino: 'Nuevo Testamento', def: 'La segunda parte de la Biblia, con 27 libros: los cuatro evangelios, Hechos, las cartas de los apóstoles y el Apocalipsis.', libro: 'los-hechos-de-los-apostoles' },
+    { termino: 'Obrero bíblico', def: 'Persona que se dedica a dar estudios bíblicos y a visitar a quienes desean conocer más de la Palabra de Dios.', libro: 'obreros-evangelicos' },
+    { termino: 'Ocho remedios naturales', def: 'Los recursos sencillos que se recomiendan para la salud: aire puro, luz solar, abstinencia de lo dañino, descanso, ejercicio, alimentación adecuada, agua y confianza en Dios.', libro: 'el-ministerio-de-curacion' },
+    { termino: 'Oración', def: 'Hablar con Dios como se habla con un amigo. Incluye alabanza, gratitud, confesión y petición, y también escuchar.', libro: 'la-oracion' },
+    { termino: 'Pacto', def: 'Acuerdo solemne por el que Dios se compromete con su pueblo. La Biblia habla del pacto con Abraham, del pacto en el Sinaí y del nuevo pacto sellado con la sangre de Cristo.', libro: 'historia-de-los-patriarcas-y-profetas' },
+    { termino: 'Parábola', def: 'Relato breve tomado de la vida diaria con el que Jesús enseñaba verdades espirituales. Por ejemplo, el hijo pródigo, el sembrador o el buen samaritano.', libro: 'palabras-de-vida-del-gran-maestro' },
+    { termino: 'Pascua', def: 'Fiesta israelita que recuerda la liberación de Egipto. Cristo murió en la Pascua y el Nuevo Testamento lo presenta como el verdadero Cordero.', libro: 'el-deseado-de-todas-las-gentes' },
+    { termino: 'Pastor', def: 'Quien cuida de la iglesia como un pastor cuida de sus ovejas. Es también una imagen que Jesús aplicó a sí mismo: «yo soy el buen pastor».', libro: 'el-ministerio-pastoral' },
+    { termino: 'Patriarca', def: 'Cabeza de familia de los primeros tiempos bíblicos. Se aplica sobre todo a Abraham, Isaac y Jacob, y a los hijos de Jacob.', libro: 'historia-de-los-patriarcas-y-profetas' },
+    { termino: 'Pecado', def: 'En la Biblia, romper la ley de Dios y separarse de Él (1 Juan 3:4). No es solo una falta concreta, sino una condición de la que Cristo viene a liberarnos.', libro: 'el-camino-a-cristo' },
+    { termino: 'Pentecostés', def: 'Fiesta judía que, tras la ascensión de Jesús, fue el momento en que el Espíritu Santo descendió sobre los discípulos (Hechos 2) y nació la iglesia cristiana.', libro: 'los-hechos-de-los-apostoles' },
+    { termino: 'Perdón', def: 'Dios borra la culpa de quien se arrepiente y se vuelve a Él. Jesús enseñó que quien ha sido perdonado debe perdonar también.', libro: 'el-camino-a-cristo' },
+    { termino: 'Profecía', def: 'Mensaje que Dios comunica a través de un profeta. Puede anunciar el futuro, pero sobre todo llama a volver a Dios y a vivir conforme a su voluntad.', libro: 'primeros-escritos' },
+    { termino: 'Profeta', def: 'Portavoz de Dios: persona que transmite lo que Él quiere decir a su pueblo. La Biblia menciona muchos, desde Moisés hasta Juan el Bautista.', libro: 'profetas-y-reyes' },
+    { termino: 'Reavivamiento', def: 'Despertar espiritual en el que una persona o una comunidad renueva su relación con Dios. Suele ir de la mano de la oración, el estudio de la Biblia y la reforma de vida.', libro: 'reavivamientos-modernos' },
+    { termino: 'Redención', def: 'Rescate mediante un pago. En la Biblia describe lo que Cristo hizo por nosotros al entregar su vida para liberarnos del pecado.', libro: 'la-historia-de-la-redencion' },
+    { termino: 'Reforma protestante', def: 'Movimiento religioso del siglo XVI que buscó volver a la autoridad de la Biblia. Lo iniciaron figuras como Lutero, Calvino y Zuinglio.', libro: 'el-conflicto-de-los-siglos' },
+    { termino: 'Régimen alimenticio', def: 'Forma de alimentarse que cuida la salud. Los escritos adventistas recomiendan una dieta sencilla, basada en cereales, frutas, frutos secos y verduras, y sin carne.', libro: 'leyes-sobre-el-regimen-alimenticio' },
+    { termino: 'Reino de Dios', def: 'El gobierno de Dios sobre quienes lo aceptan. Jesús anunció que ya está entre nosotros y que se manifestará plenamente a su regreso.', libro: 'discurso-maestro-de-jesucristo' },
+    { termino: 'Reposo sabático', def: 'El descanso que Dios ofrece cada sábado y, en sentido más amplio, la paz que se encuentra al confiar en Él en lugar de en los propios esfuerzos.', libro: 'el-deseado-de-todas-las-gentes' },
+    { termino: 'Sacerdote', def: 'En el Antiguo Testamento, quien ofrecía sacrificios y servía en el santuario en nombre del pueblo. En el Nuevo se dice que Cristo es nuestro sumo sacerdote.', libro: 'cristo-en-su-santuario' },
+    { termino: 'Sacrificio', def: 'Ofrenda que se entregaba a Dios en el santuario. Los sacrificios de animales señalaban hacia la muerte de Cristo, el Cordero de Dios.', libro: 'cristo-en-su-santuario' },
+    { termino: 'Salmos', def: 'Colección de 150 poemas y cánticos que expresan adoración, queja, gratitud y esperanza. Han sido el libro de oración de judíos y cristianos durante siglos.', libro: 'la-musica' },
+    { termino: 'Satanás', def: 'Nombre hebreo del adversario, que significa «el que acusa». La Biblia lo identifica con el ángel caído que engañó a Adán y Eva y que se opone a Dios.', libro: 'la-verdad-acerca-de-los-angeles' },
+    { termino: 'Sello de Dios', def: 'Símbolo de Apocalipsis 7 que marca a los fieles. La interpretación adventista lo relaciona con un carácter transformado y con la observancia del sábado.', libro: 'eventos-de-los-ultimos-dias' },
+    { termino: 'Sermón del Monte', def: 'El discurso más conocido de Jesús (Mateo 5-7), donde enseña las bienaventuranzas, el Padre Nuestro y los principios de su reino.', libro: 'discurso-maestro-de-jesucristo' },
+    { termino: 'Siete iglesias', def: 'Las siete congregaciones de Asia Menor a las que Juan dirige cartas en Apocalipsis 2 y 3. Se interpretan como mensajes reales para su época y como etapas de la historia de la iglesia.', libro: 'el-conflicto-de-los-siglos' },
+    { termino: 'Sumo sacerdote', def: 'Jefe de los sacerdotes de Israel, el único que entraba una vez al año al lugar santísimo. Hebreos presenta a Cristo como nuestro sumo sacerdote en el santuario celestial.', libro: 'cristo-en-su-santuario' },
+    { termino: 'Tentación', def: 'Prueba que nos invita a alejarnos de Dios. Jesús fue tentado en el desierto y venció, y por eso puede ayudar a quienes son tentados.', libro: 'en-el-desierto-de-la-tentacion' },
+    { termino: 'Testimonio', def: 'Contar lo que Dios ha hecho en la propia vida. En los escritos de Elena G. White, la palabra se usa también para designar sus mensajes a la iglesia.', libro: 'testimonios-para-la-iglesia-tomo-1' },
+    { termino: 'Tiempo de angustia', def: 'Época de conflicto mundial anunciada en Daniel 12:1, previa al regreso de Cristo, en la que el pueblo de Dios es librado.', libro: 'eventos-de-los-ultimos-dias' },
+    { termino: 'Tres ángeles', def: 'Los mensajes de Apocalipsis 14:6-12: el evangelio eterno, la caída de Babilonia y la advertencia contra adorar a la bestia. El adventismo los considera su misión.', libro: 'el-conflicto-de-los-siglos' },
+    { termino: 'Trinidad', def: 'Doctrina cristiana que afirma que Dios es uno y se manifiesta como Padre, Hijo y Espíritu Santo, tres personas eternas y en perfecta unidad.', libro: 'creencias-de-los-adventistas-del-septimo-dia' },
+    { termino: 'Vegetarianismo', def: 'Dieta sin carne. Los adventistas la promueven por motivos de salud y por el ideal del Edén, donde el alimento era de origen vegetal.', libro: 'leyes-sobre-el-regimen-alimenticio' },
+    { termino: 'Versículo', def: 'Cada una de las pequeñas divisiones numeradas de los capítulos de la Biblia. Se cita con el nombre del libro, capítulo y versículo, por ejemplo Juan 3:16.', libro: 'biblia-rvr60-negro' },
+    { termino: 'Visión', def: 'Forma en la que Dios se comunica con sus profetas, mostrándoles escenas o mensajes de forma sobrenatural, a veces mientras están despiertos y a veces en sueños.', libro: 'primeros-escritos' }
+  ];
+
+  var list = document.getElementById('glossaryList');
+  var search = document.getElementById('glossarySearch');
+  var countEl = document.getElementById('glossaryCount');
+  var emptyEl = document.getElementById('glossaryEmpty');
+  if (!list) return;
+
+  function sinTildes(t) {
+    return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  TERMINOS.sort(function (a, b) { return a.termino.localeCompare(b.termino, 'es'); });
+
+  function libroDe(id) {
+    if (!id || !window.BooksCatalog) return null;
+    var b = window.BooksCatalog.getById(id);
+    if (!b) return null;
+    if (window.isComingSoon && window.isComingSoon(b)) return null;
+    return b;
+  }
+
+  list.innerHTML = TERMINOS.map(function (t) {
+    var libro = libroDe(t.libro);
+    return (
+      '<article class="glossary-item" id="' + sinTildes(t.termino).replace(/[^a-z0-9]+/g, '-') + '" data-term="' + escapeHTML(sinTildes(t.termino + ' ' + t.def)) + '">' +
+        '<h2 class="glossary-term">' + escapeHTML(t.termino) + '</h2>' +
+        '<p class="glossary-def">' + escapeHTML(t.def) + '</p>' +
+        (libro
+          ? '<p class="glossary-link">Para profundizar: <a href="producto.html?id=' + libro.id + '">' + escapeHTML(libro.title) + '</a></p>'
+          : '') +
+      '</article>'
+    );
+  }).join('');
+
+  var items = Array.prototype.slice.call(list.querySelectorAll('.glossary-item'));
+
+  function filtrar() {
+    var q = sinTildes((search && search.value ? search.value : '').trim());
+    var visibles = 0;
+    items.forEach(function (el) {
+      var coincide = !q || el.dataset.term.indexOf(q) !== -1;
+      el.hidden = !coincide;
+      if (coincide) visibles++;
+    });
+    if (countEl) countEl.textContent = visibles + (visibles === 1 ? ' término' : ' términos');
+    if (emptyEl) emptyEl.hidden = visibles !== 0;
+  }
+
+  if (search) search.addEventListener('input', filtrar);
+  filtrar();
+
+  // Datos estructurados: ayuda a que Google entienda que esto es un
+  // glosario y muestre las definiciones en los resultados.
+  var ld = {
+    '@context': 'https://schema.org',
+    '@type': 'DefinedTermSet',
+    name: 'Glosario de términos bíblicos y de espiritualidad',
+    url: 'https://libreriatumayortesoro.com/glosario.html',
+    hasDefinedTerm: TERMINOS.map(function (t) {
+      return { '@type': 'DefinedTerm', name: t.termino, description: t.def };
+    })
+  };
+  var script = document.createElement('script');
+  script.type = 'application/ld+json';
+  script.textContent = JSON.stringify(ld);
+  document.head.appendChild(script);
+})();
+````
+
+## File: js/pages/personalizado.js
+````javascript
+// ==========================================================================
+// Pedidos personalizados (personalizado.html)
+// --------------------------------------------------------------------------
+// El cliente elige un título, dice cómo lo quiere, sube la imagen que desea
+// en la portada y envía la solicitud. La solicitud se guarda en Firestore
+// (colección "encargos") con estado "en-revision" y la imagen en Firebase
+// Storage (carpeta "encargos/{uid}/"). Nadie paga nada aquí: el precio se
+// cierra a mano por correo, con la portada ya montada.
+//
+// 👉 PARA MÁS ADELANTE: presupuesto automático. Abajo, en PRESUPUESTO, está
+//    todo preparado. Cambia "activo" a true y rellena las tarifas: el precio
+//    se calculará solo y se le mostrará al cliente al instante mientras
+//    rellena el formulario. Cuando quieras que además pueda comprarlo en el
+//    momento, avísame y conectamos ese precio con el carrito/Stripe (está
+//    marcado más abajo con "PUNTO DE ENGANCHE").
+// ==========================================================================
+(function () {
+  var form = document.getElementById('customForm');
+  if (!form) return; // no estamos en personalizado.html
+
+  // ==========================================================================
+  // TARIFAS DEL PRESUPUESTO AUTOMÁTICO  (desactivado por ahora)
+  // ==========================================================================
+  var PRESUPUESTO = {
+    activo: false,            // ← ponlo en true cuando tengas las tarifas
+    permitirComprar: false,   // ← true = además podrá pagarlo al momento
+
+    // Precio base: si el título está en el catálogo se usa su precio; si no,
+    // se usa este importe de partida.
+    baseOtroTitulo: 12.00,
+
+    // Suplementos en euros por ejemplar
+    encuadernacion: { 'Tapa blanda': 0.00, 'Tapa dura': 4.50 },
+    tamano: {
+      'A5 (15 × 21 cm)': 0.00,
+      'Bolsillo (11 × 18 cm)': -1.00,
+      'A4 (21 × 29,7 cm)': 3.00,
+      otro: 3.00
+    },
+    acabado: { Brillo: 0.00, Mate: 0.80, 'Soft touch': 1.60 },
+    papel: { 'Offset blanco': 0.00, 'Crema (ahuesado)': 1.20, 'Blanco semibrillante': 0.90 },
+
+    // Coste fijo de montar la portada personalizada (una vez por encargo)
+    disenoPortada: 6.00,
+
+    // Descuento por cantidad: a partir de N ejemplares, % de descuento
+    descuentos: [{ desde: 5, pct: 5 }, { desde: 10, pct: 10 }, { desde: 25, pct: 15 }]
+  };
+
+  // ---- Utilidades -----------------------------------------------------------
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function fmtEUR(n) { return (n || 0).toFixed(2).replace('.', ',') + '\u00A0€'; }
+
+  var ESTADOS = {
+    'en-revision': 'En revisión',
+    presupuestado: 'Presupuesto enviado',
+    aceptado: 'Aceptado',
+    'en-produccion': 'En producción',
+    enviado: 'Enviado',
+    cancelado: 'Cancelado'
+  };
+
+  // ---- Referencias del DOM --------------------------------------------------
+  var loginNotice = document.getElementById('customLoginNotice');
+  var formWrap = document.getElementById('customFormWrap');
+  var doneBox = document.getElementById('customDone');
+  var doneEmail = document.getElementById('customDoneEmail');
+  var bookSelect = document.getElementById('customBookSelect');
+  var otherTitleWrap = document.getElementById('customOtherTitleWrap');
+  var otherTitle = document.getElementById('customOtherTitle');
+  var tamanoSel = document.getElementById('customTamano');
+  var otherSizeWrap = document.getElementById('customOtherSizeWrap');
+  var fileInput = document.getElementById('customCover');
+  var preview = document.getElementById('customPreview');
+  var previewImg = document.getElementById('customPreviewImg');
+  var previewName = document.getElementById('customPreviewName');
+  var removeImgBtn = document.getElementById('customRemoveImg');
+  var errorBox = document.getElementById('customError');
+  var progress = document.getElementById('customProgress');
+  var progressBar = document.getElementById('customProgressBar');
+  var progressText = document.getElementById('customProgressText');
+  var submitBtn = document.getElementById('customSubmit');
+  var quoteBox = document.getElementById('customQuote');
+  var quoteValue = document.getElementById('customQuoteValue');
+  var listWrap = document.getElementById('customList');
+  var listEmpty = document.getElementById('customListEmpty');
+  var anotherBtn = document.getElementById('customAnotherBtn');
+
+  var usuario = null;
+  var imagenLista = null; // { blob, nombre, tipo }
+
+  // ---- Desplegable de títulos ----------------------------------------------
+  function rellenarLibros() {
+    var libros = window.BOOKS || [];
+    var grupos = {};
+    libros.forEach(function (b) {
+      var g = b.categoryLabel || 'Catálogo';
+      (grupos[g] = grupos[g] || []).push(b);
+    });
+
+    var html = '<option value="">Elige un título del catálogo…</option>';
+    Object.keys(grupos).sort().forEach(function (g) {
+      html += '<optgroup label="' + esc(g) + '">';
+      grupos[g]
+        .slice()
+        .sort(function (a, b) { return a.title.localeCompare(b.title, 'es'); })
+        .forEach(function (b) {
+          html += '<option value="' + esc(b.id) + '" data-precio="' + (b.price || 0) + '">' + esc(b.title) + '</option>';
+        });
+      html += '</optgroup>';
+    });
+    html += '<option value="__otro__">Otro título que no está en la web</option>';
+    bookSelect.innerHTML = html;
+  }
+
+  bookSelect.addEventListener('change', function () {
+    var otro = bookSelect.value === '__otro__';
+    otherTitleWrap.hidden = !otro;
+    otherTitle.required = otro;
+    calcularPresupuesto();
+  });
+
+  tamanoSel.addEventListener('change', function () {
+    otherSizeWrap.hidden = tamanoSel.value !== 'otro';
+    calcularPresupuesto();
+  });
+
+  form.addEventListener('input', calcularPresupuesto);
+  form.addEventListener('change', calcularPresupuesto);
+
+  // ---- Presupuesto automático (solo si PRESUPUESTO.activo) ------------------
+  function calcularPresupuesto() {
+    if (!PRESUPUESTO.activo) return;
+    var datos = new FormData(form);
+    var cantidad = Math.max(1, parseInt(datos.get('cantidad'), 10) || 1);
+
+    var base = PRESUPUESTO.baseOtroTitulo;
+    var opt = bookSelect.options[bookSelect.selectedIndex];
+    if (opt && opt.dataset && opt.dataset.precio) base = parseFloat(opt.dataset.precio) || base;
+
+    var unidad = base +
+      (PRESUPUESTO.encuadernacion[datos.get('encuadernacion')] || 0) +
+      (PRESUPUESTO.tamano[datos.get('tamano')] || 0) +
+      (PRESUPUESTO.acabado[datos.get('acabado')] || 0) +
+      (PRESUPUESTO.papel[datos.get('papel')] || 0);
+
+    var total = unidad * cantidad + PRESUPUESTO.disenoPortada;
+
+    var pct = 0;
+    PRESUPUESTO.descuentos.forEach(function (d) { if (cantidad >= d.desde) pct = d.pct; });
+    if (pct) total = total * (1 - pct / 100);
+
+    quoteBox.hidden = false;
+    quoteValue.textContent = fmtEUR(total);
+
+    // ---- PUNTO DE ENGANCHE ------------------------------------------------
+    // Cuando PRESUPUESTO.permitirComprar sea true, aquí es donde añadiríamos
+    // el botón "Comprar ahora" que mete este encargo en el carrito con el
+    // precio calculado y sigue al checkout normal (js/core/cart.js + Stripe).
+    // -----------------------------------------------------------------------
+  }
+
+  // ---- Imagen de portada ----------------------------------------------------
+  var MAX_ENTRADA = 12 * 1024 * 1024; // 12 MB de entrada
+  var MAX_LADO = 2000;                 // px del lado mayor tras redimensionar
+
+  function comprimirImagen(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var escala = Math.min(1, MAX_LADO / Math.max(img.width, img.height));
+        if (escala === 1 && file.size <= 1.5 * 1024 * 1024) {
+          URL.revokeObjectURL(url);
+          return resolve({ blob: file, tipo: file.type, ext: (file.name.split('.').pop() || 'jpg') });
+        }
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * escala);
+        canvas.height = Math.round(img.height * escala);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(function (blob) {
+          URL.revokeObjectURL(url);
+          if (!blob) return reject(new Error('No se ha podido procesar la imagen.'));
+          resolve({ blob: blob, tipo: 'image/jpeg', ext: 'jpg' });
+        }, 'image/jpeg', 0.88);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error('No hemos podido leer esa imagen. Prueba con otra.'));
+      };
+      img.src = url;
+    });
+  }
+
+  fileInput.addEventListener('change', function () {
+    errorBox.hidden = true;
+    var file = fileInput.files && fileInput.files[0];
+    imagenLista = null;
+    if (!file) { preview.hidden = true; return; }
+
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      mostrarError('La portada tiene que ser una imagen JPG, PNG o WEBP.');
+      fileInput.value = '';
+      preview.hidden = true;
+      return;
+    }
+    if (file.size > MAX_ENTRADA) {
+      mostrarError('La imagen pesa demasiado (máximo 12 MB). Prueba a reducirla un poco.');
+      fileInput.value = '';
+      preview.hidden = true;
+      return;
+    }
+
+    previewImg.src = URL.createObjectURL(file);
+    previewName.textContent = file.name + ' · ' + Math.round(file.size / 1024) + ' KB';
+    preview.hidden = false;
+
+    comprimirImagen(file).then(function (res) {
+      imagenLista = { blob: res.blob, tipo: res.tipo, ext: res.ext, nombre: file.name };
+    }).catch(function (err) {
+      mostrarError(err.message);
+      fileInput.value = '';
+      preview.hidden = true;
+    });
+  });
+
+  removeImgBtn.addEventListener('click', function () {
+    fileInput.value = '';
+    imagenLista = null;
+    preview.hidden = true;
+  });
+
+  function mostrarError(msg) {
+    errorBox.textContent = msg;
+    errorBox.hidden = false;
+    errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  // ---- Sesión ---------------------------------------------------------------
+  window.onAuthReady = function (user) {
+    usuario = user || null;
+    loginNotice.hidden = !!user;
+    formWrap.hidden = !user;
+    if (!user) return;
+
+    document.getElementById('customNombre').value = user.displayName || '';
+    document.getElementById('customEmail').value = user.email || '';
+    rellenarLibros();
+    cargarMisEncargos();
+  };
+
+  // ---- Envío ----------------------------------------------------------------
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    errorBox.hidden = true;
+
+    if (!usuario || !window.fbDb || typeof firebase === 'undefined' || !firebase.storage) {
+      return mostrarError('No hemos podido conectar. Recarga la página e inténtalo de nuevo.');
+    }
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+    if (!imagenLista) {
+      return mostrarError('Sube la imagen que quieres en la portada antes de enviar la solicitud.');
+    }
+
+    var datos = new FormData(form);
+    var libroId = bookSelect.value;
+    var libroTitulo = libroId === '__otro__'
+      ? (datos.get('otroTitulo') || '').toString().trim()
+      : bookSelect.options[bookSelect.selectedIndex].text;
+
+    if (!libroTitulo) return mostrarError('Dinos qué título quieres encargar.');
+
+    submitBtn.disabled = true;
+    progress.hidden = false;
+    progressText.textContent = 'Subiendo tu imagen…';
+    progressBar.style.width = '5%';
+
+    var ref = firebase.storage().ref()
+      .child('encargos/' + usuario.uid + '/' + Date.now() + '.' + imagenLista.ext);
+
+    var tarea = ref.put(imagenLista.blob, { contentType: imagenLista.tipo });
+
+    tarea.on('state_changed', function (snap) {
+      var pct = snap.totalBytes ? (snap.bytesTransferred / snap.totalBytes) * 90 : 30;
+      progressBar.style.width = Math.max(5, pct).toFixed(0) + '%';
+    });
+
+    tarea.then(function () {
+      return ref.getDownloadURL();
+    }).then(function (url) {
+      progressText.textContent = 'Guardando tu solicitud…';
+      progressBar.style.width = '95%';
+
+      var tamano = datos.get('tamano') === 'otro'
+        ? ((datos.get('otroTamano') || '').toString().trim() || 'A medida')
+        : datos.get('tamano');
+
+      return window.fbDb.collection('encargos').add({
+        uid: usuario.uid,
+        estado: 'en-revision',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        libroId: libroId === '__otro__' ? '' : libroId,
+        libroTitulo: libroTitulo,
+        cantidad: Math.max(1, parseInt(datos.get('cantidad'), 10) || 1),
+        encuadernacion: (datos.get('encuadernacion') || '').toString(),
+        tamano: tamano.toString(),
+        acabado: (datos.get('acabado') || '').toString(),
+        papel: (datos.get('papel') || '').toString(),
+        textoPortada: (datos.get('textoPortada') || '').toString().trim(),
+        notas: (datos.get('notas') || '').toString().trim(),
+        clienteNombre: (datos.get('nombre') || '').toString().trim(),
+        clienteEmail: (datos.get('email') || '').toString().trim(),
+        clienteTelefono: (datos.get('telefono') || '').toString().trim(),
+        portadaUrl: url,
+        portadaPath: ref.fullPath
+      });
+    }).then(function () {
+      progressBar.style.width = '100%';
+      doneEmail.textContent = (datos.get('email') || usuario.email || '').toString();
+      formWrap.hidden = true;
+      doneBox.hidden = false;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      form.reset();
+      imagenLista = null;
+      preview.hidden = true;
+      quoteBox.hidden = true;
+    }).catch(function (err) {
+      console.error('Error al enviar el encargo personalizado', err);
+      var msg = 'No hemos podido enviar tu solicitud. Inténtalo de nuevo en unos minutos.';
+      if (err && err.code === 'storage/unauthorized') {
+        msg = 'No hemos podido subir la imagen. Cierra sesión, vuelve a entrar e inténtalo otra vez.';
+      }
+      mostrarError(msg);
+    }).finally(function () {
+      submitBtn.disabled = false;
+      progress.hidden = true;
+      progressBar.style.width = '0%';
+    });
+  });
+
+  anotherBtn.addEventListener('click', function () {
+    doneBox.hidden = true;
+    formWrap.hidden = false;
+    if (usuario) {
+      document.getElementById('customNombre').value = usuario.displayName || '';
+      document.getElementById('customEmail').value = usuario.email || '';
+    }
+    cargarMisEncargos();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  // ---- Mis solicitudes ------------------------------------------------------
+  function cargarMisEncargos() {
+    if (!usuario || !window.fbDb) return;
+    window.fbDb.collection('encargos').where('uid', '==', usuario.uid).get()
+      .then(function (snap) {
+        var docs = [];
+        snap.forEach(function (d) {
+          var data = d.data();
+          data._id = d.id;
+          docs.push(data);
+        });
+        // Ordenamos aquí (y no en Firestore) para no necesitar un índice extra.
+        docs.sort(function (a, b) {
+          var fa = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
+          var fb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
+          return fb - fa;
+        });
+
+        listEmpty.hidden = docs.length > 0;
+        listWrap.innerHTML = docs.map(function (e) {
+          var fecha = e.createdAt && e.createdAt.toDate
+            ? e.createdAt.toDate().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })
+            : 'Procesando…';
+          var precio = typeof e.precioFinal === 'number'
+            ? '<p class="custom-list-precio">Precio final: <strong>' + fmtEUR(e.precioFinal) + '</strong></p>'
+            : '';
+          return '<article class="custom-list-item">' +
+            '<div class="custom-list-head">' +
+              '<h3>' + esc(e.libroTitulo || 'Encargo') + '</h3>' +
+              '<span class="custom-badge custom-badge--' + esc(e.estado || 'en-revision') + '">' +
+                esc(ESTADOS[e.estado] || 'En revisión') + '</span>' +
+            '</div>' +
+            '<p class="custom-list-meta">' + esc(e.cantidad || 1) + ' ejemplar(es) · ' +
+              esc(e.encuadernacion || '') + ' · ' + esc(e.tamano || '') + '</p>' +
+            '<p class="custom-list-meta">Solicitado el ' + fecha + '</p>' +
+            precio +
+          '</article>';
+        }).join('');
+      })
+      .catch(function (err) {
+        console.error('No se han podido cargar tus encargos', err);
+      });
+  }
+})();
+````
+
+## File: js/pages/recommender.js
+````javascript
+// ==========================================================================
+// Asistente de recomendación — asistente.html
+// --------------------------------------------------------------------------
+// Tres preguntas (¿para quién?, ¿qué momento?, ¿qué tipo de lectura?) y al
+// final 2 o 3 libros recomendados, cada uno con una frase explicando POR QUÉ
+// encaja con lo que ha contestado el cliente.
+//
+// No hay ninguna lista de recomendaciones escrita a mano: las sugerencias se
+// calculan puntuando todo el catálogo con lo que ya sabemos de cada libro
+// (sus necesidades de "¿Qué busca tu alma hoy?", su tema y su precio). Así,
+// cada libro nuevo que añadas a js/data/books-data.js entra automáticamente en el
+// asistente sin tocar este archivo.
+//
+// CÓMO SE ORDENA EL RESULTADO (de más a menos peso):
+//   1. Tu momento (pregunta 2): solo se recomiendan libros de esa necesidad.
+//      Cuenta más si es la PRIMERA necesidad del libro en BOOK_NEEDS
+//      (books-data.js) y si su tema es el "núcleo" de esa necesidad
+//      (NUCLEO_NECESIDAD, más abajo).
+//   2. Tipo de lectura (pregunta 3): coincidencia exacta > lectura contigua
+//      (ligera↔práctica↔profunda) > la contraria.
+//   3. Para quién (pregunta 1): pequeño empujón si el libro encaja con esa
+//      persona.
+//   Empates: gana el libro más específico, luego el tomo más bajo, luego el
+//   "Nuevo" y por último el más barato. Nunca se recomiendan dos ediciones
+//   ni dos tomos de la misma obra, ni más de una Biblia.
+//
+// Para ajustar el resultado solo hay tres cosas que mirar:
+//   · AUDIENCIAS       → a qué necesidades apunta cada destinatario
+//   · PERFIL_MANUAL    → libros cuya profundidad se fija a mano
+//   · NUCLEO_NECESIDAD → qué temas son el centro de cada necesidad
+// ==========================================================================
+(function () {
+  var body = document.getElementById('wizardBody');
+  var stepsEl = document.getElementById('wizardSteps');
+  if (!body || !window.BOOKS || !window.NEEDS) return;
+
+  function fmt(n) {
+    return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // ---- Pregunta 1: ¿para quién es? ---------------------------------------
+  // Cada opción "empuja" hacia unas necesidades concretas del catálogo.
+  var AUDIENCIAS = [
+    { slug: 'yo', label: 'Para mí', desc: 'Quiero leerlo yo', boost: [], motivo: '' },
+    { slug: 'pareja', label: 'Para mi pareja o mi matrimonio', desc: 'Para leerlo juntos', boost: ['familia-y-pareja'], motivo: 'encaja para leerlo en pareja o en familia' },
+    { slug: 'hijos', label: 'Para mis hijos o mi labor como padre', desc: 'Crianza y educación', boost: ['criar-a-mis-hijos', 'familia-y-pareja'], motivo: 'encaja para quien educa a sus hijos' },
+    { slug: 'regalo', label: 'Para regalar a alguien', desc: 'Un detalle con sentido', boost: ['primeros-pasos'], motivo: 'es un título sencillo y muy leído, buen regalo' },
+    { slug: 'empieza', label: 'Para alguien que empieza en la fe', desc: 'Primera lectura', boost: ['primeros-pasos', 'conocer-a-jesus'], motivo: 'es una buena puerta de entrada para quien empieza en la fe' },
+    { slug: 'iglesia', label: 'Para mi servicio en la iglesia', desc: 'Líderes y maestros', boost: ['servir-y-compartir'], motivo: 'está pensado para quien sirve en la iglesia' }
+  ];
+
+  // ---- Pregunta 3: tipo de lectura ---------------------------------------
+  var PROFUNDIDADES = [
+    { slug: 'ligera', label: 'Ligera y devocional', desc: 'Lecturas breves, una cada día' },
+    { slug: 'practica', label: 'Práctica, para aplicar', desc: 'Consejos concretos para el día a día' },
+    { slug: 'profunda', label: 'Teológica, para estudiar a fondo', desc: 'Obras extensas y de estudio' },
+    { slug: 'indiferente', label: 'Me da igual, sorpréndeme', desc: 'Lo mejor para mi caso' }
+  ];
+
+  var ORDEN_PERFIL = { ligera: 0, practica: 1, profunda: 2 };
+  var NOMBRE_PERFIL = { ligera: 'ligera', practica: 'práctica', profunda: 'de estudio' };
+
+  // Libros cuya profundidad no se deduce bien de su tema (o que quieres
+  // corregir). Valores: 'ligera' | 'practica' | 'profunda'.
+  var PERFIL_MANUAL = {
+    'creencias-de-los-adventistas-del-septimo-dia': 'profunda',
+    'discurso-maestro-de-jesucristo': 'practica',
+    'discurso-maestro-de-jesucristo-tapa-dura': 'practica',
+    'palabras-de-vida-del-gran-maestro': 'practica',
+    // Las Bellas Historias de la Biblia: cuentos bíblicos para niños = lectura ligera
+    'coleccion-las-bellas-historias-de-la-biblia': 'ligera',
+    'las-bellas-historias-de-la-biblia-1': 'ligera', 'las-bellas-historias-de-la-biblia-2': 'ligera',
+    'las-bellas-historias-de-la-biblia-3': 'ligera', 'las-bellas-historias-de-la-biblia-4': 'ligera',
+    'las-bellas-historias-de-la-biblia-5': 'ligera', 'las-bellas-historias-de-la-biblia-6': 'ligera',
+    'las-bellas-historias-de-la-biblia-7': 'ligera', 'las-bellas-historias-de-la-biblia-8': 'ligera',
+    'las-bellas-historias-de-la-biblia-9': 'ligera', 'las-bellas-historias-de-la-biblia-10': 'ligera'
+  };
+
+  // Clasifica un libro en ligera / práctica / profunda a partir de su tema.
+  // Si el tema no permite saberlo devuelve null: en ese caso no se le
+  // promete nada al cliente ni se le penaliza.
+  function perfilDe(book) {
+    if (PERFIL_MANUAL[book.id]) return PERFIL_MANUAL[book.id];
+    var subs = book.subcategory || [];
+    function tiene(s) { return subs.indexOf(s) !== -1; }
+    if (tiene('devocionales')) return 'ligera';
+    if (book.category === 'biblias') return 'profunda';
+    if (tiene('historia-biblica') || tiene('profecia-y-ultimos-tiempos') || tiene('doctrina-y-fe')) return 'profunda';
+    if (tiene('salud') || tiene('familia-y-hogar') || tiene('educacion') ||
+        tiene('ministerio-y-evangelismo') || tiene('mayordomia') ||
+        tiene('vida-cristiana') || tiene('musica')) return 'practica';
+    return null;
+  }
+
+  function esDevocional(book) {
+    return (book.subcategory || []).indexOf('devocionales') !== -1;
+  }
+
+  // Temas que son el "núcleo" de cada necesidad. Un libro que figura en
+  // esa necesidad pero no tiene ninguno de estos temas se considera un
+  // encaje secundario (por ejemplo: un tomo de consejos no es "una lectura
+  // para cada día"). '@biblias' = la categoría Biblias. Las necesidades que
+  // no aparecen aquí se aceptan tal cual están en BOOK_NEEDS.
+  var NUCLEO_NECESIDAD = {
+    'crecer-cada-dia': ['devocionales'],
+    'estudiar-la-biblia': ['historia-biblica', 'doctrina-y-fe', '@biblias'],
+    'conocer-a-jesus': ['vida-de-cristo'],
+    'criar-a-mis-hijos': ['educacion', 'familia-y-hogar'],
+    'familia-y-pareja': ['familia-y-hogar'],
+    'cuidar-mi-salud': ['salud'],
+    'entender-el-futuro': ['profecia-y-ultimos-tiempos'],
+    'servir-y-compartir': ['ministerio-y-evangelismo', 'mayordomia', 'educacion', 'musica'],
+    'dudas-de-fe': ['doctrina-y-fe']
+  };
+
+  function esNucleo(book, slug) {
+    var nucleo = NUCLEO_NECESIDAD[slug];
+    if (!nucleo) return true;
+    var subs = book.subcategory || [];
+    return nucleo.some(function (t) {
+      return t === '@biblias' ? book.category === 'biblias' : subs.indexOf(t) !== -1;
+    });
+  }
+
+  // 0 = el libro no es de esa necesidad. Si lo es, de 0.3 a 1: más alto
+  // cuanto antes aparece esa necesidad en la lista del libro y si su tema
+  // es el núcleo de la necesidad.
+  function fuerzaNecesidad(book, slug) {
+    var pos = (book.needs || []).indexOf(slug);
+    if (pos === -1) return 0;
+    var f = pos === 0 ? 1 : (pos === 1 ? 0.85 : 0.7);
+    return esNucleo(book, slug) ? f : f * 0.5;
+  }
+
+  // Una misma obra puede venir en varias ediciones o tomos: se recomienda
+  // una sola vez ("Testimonios Selectos, Tomo I" y "Tomo II" son la misma
+  // familia). Todas las Biblias cuentan como una.
+  function familiaDe(book) {
+    if (book.category === 'biblias') return 'biblia';
+    return book.title.replace(/,?\s*(tomo\s+[ivx0-9]+|[0-9]+)\s*$/i, '').trim().toLowerCase();
+  }
+
+  function numeroDeTomo(book) {
+    var m = book.title.match(/(?:tomo\s+)?([ivx]+|\d+)\s*$/i);
+    if (!m) return 0;
+    var v = m[1].toUpperCase();
+    if (/^\d+$/.test(v)) return parseInt(v, 10);
+    var romanos = { I: 1, V: 5, X: 10 }, total = 0;
+    for (var i = 0; i < v.length; i++) {
+      var cur = romanos[v[i]], sig = romanos[v[i + 1]] || 0;
+      total += cur < sig ? -cur : cur;
+    }
+    return total;
+  }
+
+  function listaEnEspanol(items) {
+    if (items.length <= 1) return items.join('');
+    return items.slice(0, -1).join(', ') + ' y ' + items[items.length - 1];
+  }
+
+  var respuestas = { audiencia: null, necesidad: null, profundidad: null };
+  var paso = 0;
+
+  var PREGUNTAS = [
+    {
+      titulo: '¿Para quién es el libro?',
+      lede: 'Nos ayuda a elegir el tono y el tipo de lectura.',
+      opciones: AUDIENCIAS.map(function (a) { return { valor: a.slug, label: a.label, desc: a.desc }; }),
+      guarda: function (v) { respuestas.audiencia = v; }
+    },
+    {
+      titulo: '¿Qué momento estás atravesando?',
+      lede: 'Elige lo que más se parezca a tu situación ahora mismo.',
+      opciones: window.NEEDS.map(function (n) { return { valor: n.slug, label: n.question, desc: n.desc }; }),
+      guarda: function (v) { respuestas.necesidad = v; }
+    },
+    {
+      titulo: '¿Qué tipo de lectura prefieres?',
+      lede: 'Hay libros para leer de un tirón y libros para años.',
+      opciones: PROFUNDIDADES.map(function (p) { return { valor: p.slug, label: p.label, desc: p.desc }; }),
+      guarda: function (v) { respuestas.profundidad = v; }
+    }
+  ];
+
+  function pintarPasos() {
+    if (!stepsEl) return;
+    stepsEl.innerHTML = PREGUNTAS.map(function (p, i) {
+      var estado = i < paso ? ' is-done' : (i === paso ? ' is-current' : '');
+      return '<li class="wizard-step' + estado + '"><span>' + (i + 1) + '</span></li>';
+    }).join('') +
+      '<li class="wizard-step' + (paso >= PREGUNTAS.length ? ' is-current' : '') + '"><span>✓</span></li>';
+  }
+
+  function pintarPregunta() {
+    var p = PREGUNTAS[paso];
+    body.innerHTML =
+      '<div class="wizard-question">' +
+        '<h2>' + escapeHTML(p.titulo) + '</h2>' +
+        '<p class="wizard-lede">' + escapeHTML(p.lede) + '</p>' +
+        '<div class="wizard-options">' +
+          p.opciones.map(function (o) {
+            return '<button type="button" class="wizard-option" data-valor="' + escapeHTML(o.valor) + '">' +
+              '<span class="wizard-option-label">' + escapeHTML(o.label) + '</span>' +
+              '<span class="wizard-option-desc">' + escapeHTML(o.desc || '') + '</span>' +
+            '</button>';
+          }).join('') +
+        '</div>' +
+        (paso > 0 ? '<button type="button" class="wizard-back" id="wizardBack">← Volver a la pregunta anterior</button>' : '') +
+      '</div>';
+
+    Array.prototype.slice.call(body.querySelectorAll('.wizard-option')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        p.guarda(btn.dataset.valor);
+        paso++;
+        if (paso < PREGUNTAS.length) { pintarPasos(); pintarPregunta(); }
+        else { pintarPasos(); pintarResultado(); }
+        body.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+    var back = document.getElementById('wizardBack');
+    if (back) back.addEventListener('click', function () { paso--; pintarPasos(); pintarPregunta(); });
+  }
+
+  // ---- Puntuación --------------------------------------------------------
+  // Pesos (ver la explicación de la cabecera): momento 35-100, tipo de
+  // lectura 0-30, destinatario 0-18.
+  function recomendar() {
+    var audiencia = AUDIENCIAS.filter(function (a) { return a.slug === respuestas.audiencia; })[0] || AUDIENCIAS[0];
+    var necesidad = respuestas.necesidad;
+    var prof = respuestas.profundidad;
+    var nec = window.NEED_BY_SLUG[necesidad];
+
+    var candidatos = [];
+    window.BOOKS.forEach(function (b) {
+      // Los títulos que aún no están a la venta no se recomiendan: no
+      // podríamos enviarlos.
+      if (window.isComingSoon && window.isComingSoon(b)) return;
+
+      // 1) Tu momento: si el libro no es de esa necesidad, no entra.
+      var fuerza = fuerzaNecesidad(b, necesidad);
+      if (!fuerza) return;
+      var puntos = 100 * fuerza;
+
+      var needs = b.needs || [];
+      var perfil = perfilDe(b);
+      var motivos = { audiencia: '', momento: '', lectura: '' };
+
+      motivos.momento = fuerza >= 0.8
+        ? 'responde a «' + (nec ? nec.label : 'tu momento') + '»'
+        : 'también acompaña en «' + (nec ? nec.label : 'tu momento') + '»';
+
+      // 2) Tipo de lectura: exacta > contigua > contraria.
+      var distancia = null;
+      if (prof === 'indiferente') {
+        puntos += 15; // sin preferencia: nadie sube ni baja
+      } else if (perfil) {
+        distancia = Math.abs(ORDEN_PERFIL[perfil] - ORDEN_PERFIL[prof]);
+        puntos += distancia === 0 ? 30 : (distancia === 1 ? 12 : 0);
+        if (distancia === 0) {
+          motivos.lectura = perfil === 'ligera'
+            ? (esDevocional(b) ? 'son lecturas breves, para leer un poco cada día' : 'es una lectura ligera y fácil de retomar')
+            : (perfil === 'practica' ? 'es muy práctico, para aplicarlo desde el primer capítulo' : 'es una obra de estudio, para leer con calma y subrayar');
+        }
+      } else {
+        puntos += 12; // no sabemos su profundidad: ni premio ni castigo fuerte
+      }
+
+      // 3) Para quién: pequeño empujón si encaja con esa persona.
+      var encajaAudiencia = audiencia.boost.some(function (slug) { return needs.indexOf(slug) !== -1; });
+      if (encajaAudiencia) {
+        puntos += 15;
+        if (audiencia.motivo) motivos.audiencia = audiencia.motivo;
+      }
+      // Para regalar o para quien empieza, mejor un libro asequible.
+      if ((respuestas.audiencia === 'regalo' || respuestas.audiencia === 'empieza') &&
+          typeof b.price === 'number' && b.price <= 12) {
+        puntos += 3;
+      }
+
+      candidatos.push({
+        book: b, puntos: puntos, motivos: motivos, perfil: perfil, distancia: distancia, fuerza: fuerza,
+        especifico: 1 / Math.max(1, needs.length)
+      });
+    });
+
+    candidatos.sort(function (a, b) {
+      if (b.puntos !== a.puntos) return b.puntos - a.puntos;
+      if (b.especifico !== a.especifico) return b.especifico - a.especifico;
+      var ta = numeroDeTomo(a.book), tb = numeroDeTomo(b.book);
+      if (ta !== tb) return ta - tb;
+      var na = a.book.badge === 'Nuevo' ? 1 : 0, nb = b.book.badge === 'Nuevo' ? 1 : 0;
+      if (na !== nb) return nb - na;
+      return (a.book.price || 99) - (b.book.price || 99);
+    });
+
+    // Una sola vez cada obra (ediciones y tomos) y como mucho una Biblia.
+    var vistos = {};
+    var unicos = [];
+    candidatos.forEach(function (c) {
+      var fam = familiaDe(c.book);
+      if (vistos[fam]) return;
+      vistos[fam] = true;
+      unicos.push(c);
+    });
+    var elegidos = unicos.slice(0, 3);
+
+    // Si has pedido un tipo de lectura y ninguna de las tres es de ese tipo,
+    // pero en ese momento SÍ existe alguna que lo es y tiene esa necesidad
+    // como una de sus principales, la última plaza es para ella. (Si solo
+    // encaja de refilón con tu momento, es mejor avisar de que no tenemos
+    // ese tipo de lectura que recomendar algo que no viene a cuento.)
+    if (prof !== 'indiferente' && elegidos.length === 3 &&
+        !elegidos.some(function (c) { return c.perfil === prof; })) {
+      var exacto = unicos.slice(3).filter(function (c) { return c.perfil === prof && c.fuerza >= 0.5; })[0];
+      if (exacto) {
+        elegidos[2] = exacto;
+        elegidos.sort(function (a, b) { return b.puntos - a.puntos; });
+      }
+    }
+    return elegidos;
+  }
+
+  // Frase "Te lo proponemos porque…" en el mismo orden que las preguntas
+  // (para quién → momento → tipo de lectura) y avisando con honestidad
+  // cuando el libro no es exactamente del tipo que se pidió.
+  function explicacion(c) {
+    var partes = [];
+    if (c.motivos.audiencia) partes.push(c.motivos.audiencia);
+    if (c.motivos.momento) partes.push(c.motivos.momento);
+    if (c.motivos.lectura) partes.push(c.motivos.lectura);
+    var frase = partes.length
+      ? 'Te lo proponemos porque ' + listaEnEspanol(partes) + '.'
+      : 'Es uno de los títulos que mejor responde a lo que nos has contado.';
+    var prof = respuestas.profundidad;
+    if (prof !== 'indiferente' && c.perfil && c.perfil !== prof) {
+      frase += ' No es una lectura ' + NOMBRE_PERFIL[prof] + ', sino ' + NOMBRE_PERFIL[c.perfil] +
+        '; aun así es de lo que mejor encaja con tu momento.';
+    }
+    return frase;
+  }
+
+  // Si ninguna de las lecturas propuestas es del tipo pedido (porque ahora
+  // mismo no tenemos ninguna para ese momento), lo decimos claramente.
+  function avisoTipo(elegidos) {
+    var prof = respuestas.profundidad;
+    if (prof === 'indiferente' || !elegidos.length) return '';
+    var hay = elegidos.some(function (c) { return c.perfil === prof; });
+    if (hay) return '';
+    return ' Ahora mismo no tenemos para este momento una lectura ' + NOMBRE_PERFIL[prof] + ' como la que pedías; te mostramos las que más se acercan.';
+  }
+
+  function pintarResultado() {
+    var elegidos = recomendar();
+    var necesidad = window.NEED_BY_SLUG[respuestas.necesidad];
+
+    if (!elegidos.length) {
+      body.innerHTML =
+        '<div class="wizard-result">' +
+          '<h2>No queremos recomendarte por recomendar</h2>' +
+          '<p class="wizard-lede">Con lo que nos has contado preferimos que lo vea una persona. Escríbenos y te contestamos con una recomendación pensada para tu caso.</p>' +
+          '<p><a class="btn btn--primary" href="consejo.html">Pedir consejo a nuestro librero</a> ' +
+          '<button type="button" class="btn btn--outline" id="wizardRestart">Volver a empezar</button></p>' +
+        '</div>';
+    } else {
+      body.innerHTML =
+        '<div class="wizard-result">' +
+          '<span class="eyebrow">Nuestra recomendación</span>' +
+          '<h2>' + (elegidos.length === 1 ? 'Este es el libro que te proponemos' : 'Estas ' + elegidos.length + ' lecturas encajan con tu momento') + '</h2>' +
+          (necesidad ? '<p class="wizard-lede">Has dicho que buscas <strong>' + escapeHTML(necesidad.label.toLowerCase()) + '</strong>. Esto es lo que te llevaríamos del estante, de más a menos ajustado a tus respuestas:' + avisoTipo(elegidos) + '</p>' : '') +
+          '<div class="reco-list">' +
+            elegidos.map(function (c) {
+              var b = c.book;
+              var motivo = explicacion(c);
+              return (
+                '<article class="reco-item">' +
+                  '<a class="reco-cover" href="producto.html?id=' + b.id + '">' +
+                    '<img src="' + toWebp(b.cover) + '" onerror="this.onerror=null;this.src=\'' + b.cover + '\'" alt="Portada de «' + escapeHTML(b.title) + '»" loading="lazy" decoding="async">' +
+                  '</a>' +
+                  '<div class="reco-body">' +
+                    '<h3><a href="producto.html?id=' + b.id + '">' + escapeHTML(b.title) + '</a></h3>' +
+                    '<p class="reco-author">' + escapeHTML(b.author) + ' · ' + escapeHTML(b.format) + '</p>' +
+                    '<p class="reco-why">' + escapeHTML(motivo) + '</p>' +
+                    '<p class="reco-desc">' + escapeHTML(b.description.slice(0, 180)) + '…</p>' +
+                    '<p class="reco-foot"><span class="reco-price">' + fmt(b.price) + '&nbsp;€</span>' +
+                      '<a class="btn btn--primary btn--sm" href="producto.html?id=' + b.id + '">Ver el libro</a></p>' +
+                  '</div>' +
+                '</article>'
+              );
+            }).join('') +
+          '</div>' +
+          '<p class="wizard-foot">' +
+            '<button type="button" class="btn btn--outline btn--sm" id="wizardRestart">Probar con otras respuestas</button> ' +
+            '<a class="btn btn--outline btn--sm" href="consejo.html">Prefiero que me aconseje una persona</a>' +
+          '</p>' +
+        '</div>';
+    }
+
+    var restart = document.getElementById('wizardRestart');
+    if (restart) {
+      restart.addEventListener('click', function () {
+        respuestas = { audiencia: null, necesidad: null, profundidad: null };
+        paso = 0;
+        pintarPasos();
+        pintarPregunta();
+      });
+    }
+  }
+
+  pintarPasos();
+  pintarPregunta();
+})();
+````
+
+## File: js/pages/recursos.js
+````javascript
+// ==========================================================================
+// Recursos de lectura — recursos.html
+// --------------------------------------------------------------------------
+// Dos herramientas:
+//   1) Planificador de lectura: con las páginas del libro, los minutos que
+//      el lector puede dedicar al día y los días que leerá por semana,
+//      calcula cuándo lo terminará y qué ritmo diario le toca.
+//   2) Plantillas imprimibles (diario de lectura y ficha de síntesis): se
+//      montan aquí como HTML y se imprimen con el propio navegador, así no
+//      hace falta alojar ningún PDF ni depender de nada externo.
+//
+// El selector de libro se rellena solo con el catálogo (js/data/books-data.js).
+// Si algún libro lleva el campo opcional "pages" (número de páginas), se
+// usa automáticamente; si no, el lector lo escribe a mano.
+// ==========================================================================
+(function () {
+  // ---------------------------------------------------------------- 1. Planificador
+  var bookSel = document.getElementById('plannerBook');
+  var pagesEl = document.getElementById('plannerPages');
+  var minutesEl = document.getElementById('plannerMinutes');
+  var daysEl = document.getElementById('plannerDays');
+  var speedEl = document.getElementById('plannerSpeed');
+  var resultEl = document.getElementById('plannerResult');
+
+  if (bookSel && window.BOOKS) {
+    var titulosVistos = {};
+    window.BOOKS.forEach(function (b) {
+      if (titulosVistos[b.title]) return;
+      titulosVistos[b.title] = true;
+      var opt = document.createElement('option');
+      opt.value = b.id;
+      opt.textContent = b.title + (typeof b.pages === 'number' ? ' (' + b.pages + ' págs.)' : '');
+      if (typeof b.pages === 'number') opt.dataset.pages = b.pages;
+      bookSel.appendChild(opt);
+    });
+    bookSel.addEventListener('change', function () {
+      var opt = bookSel.options[bookSel.selectedIndex];
+      if (opt && opt.dataset.pages) pagesEl.value = opt.dataset.pages;
+      calcular();
+    });
+
+    // Enlace desde la ficha del libro: recursos.html?libro=ID#planificador
+    // deja el libro ya elegido (si hay varias ediciones con el mismo título,
+    // el selector solo guarda una, así que se busca por título).
+    var libroParam = new URLSearchParams(window.location.search).get('libro');
+    var libroSel = libroParam && window.BOOKS.filter(function (b) { return b.id === libroParam; })[0];
+    if (libroSel) {
+      var idsMismoTitulo = window.BOOKS.filter(function (b) { return b.title === libroSel.title; })
+        .map(function (b) { return b.id; });
+      var optSel = Array.prototype.filter.call(bookSel.options, function (o) {
+        return idsMismoTitulo.indexOf(o.value) !== -1;
+      })[0];
+      if (optSel) {
+        bookSel.value = optSel.value;
+        if (optSel.dataset.pages) pagesEl.value = optSel.dataset.pages;
+      }
+    }
+  }
+
+  function calcular() {
+    if (!resultEl) return;
+    var paginas = Math.max(1, parseInt(pagesEl.value, 10) || 0);
+    var minutos = Math.max(1, parseInt(minutesEl.value, 10) || 0);
+    var diasSemana = parseInt(daysEl.value, 10) || 7;
+    var pagsPorMinuto = parseFloat(speedEl.value) || 2.2;
+
+    var paginasDia = Math.max(1, Math.round(minutos * pagsPorMinuto));
+    var sesiones = Math.ceil(paginas / paginasDia);
+    var semanas = sesiones / diasSemana;
+    var fin = new Date();
+    // Avanza día a día, saltando los días en que no se lee.
+    var leidas = 0;
+    var guardia = 0;
+    while (leidas < paginas && guardia < 4000) {
+      guardia++;
+      fin.setDate(fin.getDate() + 1);
+      var diaSemana = fin.getDay(); // 0 domingo … 6 sábado
+      var leeHoy = diasSemana === 7 ||
+        (diasSemana === 6 && diaSemana !== 6) ||
+        (diasSemana === 5 && diaSemana >= 1 && diaSemana <= 5) ||
+        (diasSemana === 3 && (diaSemana === 1 || diaSemana === 3 || diaSemana === 5));
+      if (leeHoy) leidas += paginasDia;
+    }
+
+    var textoSemanas = semanas < 1.2
+      ? 'menos de una semana y media'
+      : (semanas < 8 ? Math.round(semanas) + ' semanas' : Math.round(semanas / 4.3) + ' meses');
+
+    resultEl.innerHTML =
+      '<div class="planner-headline">' +
+        '<span class="planner-big">' + paginasDia + '</span>' +
+        '<span class="planner-big-label">páginas al día<br><small>' + minutos + ' min de lectura</small></span>' +
+      '</div>' +
+      '<ul class="planner-facts">' +
+        '<li><span>Sesiones de lectura</span><span>' + sesiones + '</span></li>' +
+        '<li><span>Tiempo total estimado</span><span>' + textoSemanas + '</span></li>' +
+        '<li><span>Fecha aproximada de final</span><span>' + fin.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) + '</span></li>' +
+      '</ul>' +
+      '<p class="planner-note">Cálculo orientativo: se estima a partir de tu ritmo de lectura. Si un capítulo te pide releerlo, reléelo — el plan está para ayudar, no para apretar.</p>';
+  }
+
+  [pagesEl, minutesEl, daysEl, speedEl].forEach(function (el) {
+    if (el) {
+      el.addEventListener('input', calcular);
+      el.addEventListener('change', calcular);
+    }
+  });
+  calcular();
+
+  // ---------------------------------------------------------- 2. Imprimibles
+  var printable = document.getElementById('printable');
+  var sheet = document.getElementById('printableSheet');
+  var titleEl = document.getElementById('printableTitle');
+
+  function linea(n) {
+    return new Array(n + 1).join('<span class="ruled-line"></span>');
+  }
+
+  // Si hay libro elegido se imprime su dato subrayado; si no, la línea en blanco.
+  function campo(valor, corto) {
+    return valor
+      ? '<span class="ruled-line sheet-fill' + (corto ? ' short' : '') + '">' + escapeHTML(String(valor)) + '</span>'
+      : '<span class="ruled-line' + (corto ? ' short' : '') + '"></span>';
+  }
+
+  var PLANTILLAS = {
+    diario: {
+      nombre: 'Diario de lectura',
+      html: function (b) {
+        return '<header class="sheet-head">' +
+          '<p class="sheet-brand">Librería tu mayor tesoro</p>' +
+          '<h1>Diario de lectura</h1>' +
+          '<div class="sheet-meta">' +
+            '<p><span>Libro</span>' + campo(b && b.title) + '<span>Páginas</span>' + campo(b && b.pages, true) + '</p>' +
+            '<p><span>Capítulo</span><span class="ruled-line"></span><span>Fecha</span><span class="ruled-line short"></span></p>' +
+          '</div>' +
+        '</header>' +
+        '<section class="sheet-block"><h2>El pasaje o la cita que me ha marcado</h2>' + linea(4) + '</section>' +
+        '<section class="sheet-block"><h2>Qué me ha dicho a mí</h2>' + linea(5) + '</section>' +
+        '<section class="sheet-block"><h2>Una cosa concreta que quiero cambiar o hacer</h2>' + linea(3) + '</section>' +
+        '<section class="sheet-block"><h2>Mi oración a partir de esta lectura</h2>' + linea(4) + '</section>' +
+        '<footer class="sheet-foot">libreriatumayortesoro.com · Imprime una hoja por capítulo</footer>';
+      }
+    },
+    sintesis: {
+      nombre: 'Ficha de síntesis',
+      html: function (b) {
+        return '<header class="sheet-head">' +
+          '<p class="sheet-brand">Librería tu mayor tesoro</p>' +
+          '<h1>Ficha de síntesis</h1>' +
+          '<div class="sheet-meta">' +
+            '<p><span>Libro</span>' + campo(b && b.title) + '<span>Páginas</span>' + campo(b && b.pages, true) + '</p>' +
+            '<p><span>Autor</span>' + campo(b && b.author) + '<span>Terminado el</span><span class="ruled-line short"></span></p>' +
+          '</div>' +
+        '</header>' +
+        '<section class="sheet-block"><h2>En una frase, de qué va este libro</h2>' + linea(2) + '</section>' +
+        '<section class="sheet-block"><h2>Las tres citas que quiero recordar</h2>' +
+          '<p class="sheet-num">1.</p>' + linea(2) +
+          '<p class="sheet-num">2.</p>' + linea(2) +
+          '<p class="sheet-num">3.</p>' + linea(2) +
+        '</section>' +
+        '<section class="sheet-block"><h2>Qué me llevo para mi vida</h2>' + linea(4) + '</section>' +
+        '<section class="sheet-block sheet-block--split">' +
+          '<div><h2>A quién se lo recomendaría</h2>' + linea(2) + '</div>' +
+          '<div><h2>Lo volvería a leer</h2><p class="sheet-boxes">Sí ☐&nbsp;&nbsp;No ☐&nbsp;&nbsp;Por partes ☐</p></div>' +
+        '</section>' +
+        '<footer class="sheet-foot">libreriatumayortesoro.com · Guárdala con el libro o en tu libreta de notas</footer>';
+      }
+    }
+  };
+
+  var plantillaActual = null;
+
+  // Selector "Rellenar con el libro" dentro de la barra de la vista previa.
+  var bar = printable ? printable.querySelector('.printable-bar') : null;
+  var pickSel = null;
+  if (bar && window.BOOKS) {
+    pickSel = document.createElement('select');
+    pickSel.className = 'printable-pick';
+    pickSel.setAttribute('aria-label', 'Rellenar la ficha con un libro');
+    pickSel.innerHTML = '<option value="">Rellenar con un libro…</option>';
+    var vistos = {};
+    window.BOOKS.forEach(function (b) {
+      if (b.category === 'biblias' || vistos[b.title]) return;
+      vistos[b.title] = true;
+      var o = document.createElement('option');
+      o.value = b.id;
+      o.textContent = b.title + (typeof b.pages === 'number' ? ' (' + b.pages + ' págs.)' : '');
+      pickSel.appendChild(o);
+    });
+    var titleP = bar.querySelector('#printableTitle');
+    if (titleP) titleP.insertAdjacentElement('afterend', pickSel);
+    pickSel.addEventListener('change', function () { pintar(); });
+  }
+
+  function libroElegido() {
+    if (!pickSel || !pickSel.value) return null;
+    return window.BOOKS.filter(function (b) { return b.id === pickSel.value; })[0] || null;
+  }
+
+  function pintar() {
+    var pl = PLANTILLAS[plantillaActual];
+    if (!pl || !sheet) return;
+    sheet.innerHTML = pl.html(libroElegido());
+  }
+
+  // Cruz de cierre, siempre visible arriba a la derecha (también en móvil).
+  var xBtn = null;
+  if (printable) {
+    xBtn = document.createElement('button');
+    xBtn.type = 'button';
+    xBtn.className = 'printable-x';
+    xBtn.setAttribute('aria-label', 'Cerrar la vista previa');
+    xBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    printable.appendChild(xBtn);
+  }
+
+  function cerrar() {
+    if (printable) printable.hidden = true;
+    document.body.classList.remove('printable-open');
+  }
+
+  Array.prototype.slice.call(document.querySelectorAll('[data-print-template]')).forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var plantilla = PLANTILLAS[btn.dataset.printTemplate];
+      if (!plantilla || !printable || !sheet) return;
+      plantillaActual = btn.dataset.printTemplate;
+      if (pickSel) pickSel.value = '';
+      pintar();
+      if (titleEl) titleEl.textContent = plantilla.nombre + ' — vista previa';
+      printable.hidden = false;
+      printable.scrollTop = 0;
+      document.body.classList.add('printable-open');
+    });
+  });
+
+  if (xBtn) xBtn.addEventListener('click', cerrar);
+  if (printable) {
+    printable.addEventListener('click', function (e) { if (e.target === printable) cerrar(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !printable.hidden) cerrar();
+    });
+  }
+
+  var go = document.getElementById('printableGo');
+  if (go) go.addEventListener('click', function () { window.print(); });
+  var close = document.getElementById('printableClose');
+  if (close) close.addEventListener('click', cerrar);
+})();
+````
+
+## File: js/pages/soul-finder.js
+````javascript
+// ==========================================================================
+// "¿Qué busca tu alma hoy?" — tarjetas de la home
+// --------------------------------------------------------------------------
+// Pinta la sección #soulGrid (index.html) a partir de window.NEEDS
+// (js/data/books-data.js). Cada tarjeta lleva al catálogo ya filtrado por esa
+// necesidad: categoria.html?need=<slug>, donde js/pages/shop.js marca solo el
+// filtro correspondiente y cambia el título de la página.
+//
+// Para añadir, quitar o reordenar opciones NO hay que tocar este archivo ni
+// el HTML: basta con editar window.NEEDS en js/data/books-data.js. Las opciones
+// que no tengan ningún libro etiquetado se omiten solas, para que nunca
+// haya una tarjeta que lleve a una página vacía.
+// ==========================================================================
+(function () {
+  var grid = document.getElementById('soulGrid');
+  if (!grid || !window.NEEDS || !window.BOOKS) return;
+
+  // Un icono por necesidad. Si algún día añades una nueva y no le pones
+  // icono aquí, se usa el de la hoja (DEFAULT_ICON) y no se rompe nada.
+  var DEFAULT_ICON = '<path d="M12 21c-4-3-7-6.5-7-10a7 7 0 0 1 14 0c0 3.5-3 7-7 10z"/>';
+  var ICONS = {
+    'paz-interior': '<path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7a5 5 0 1 0 5 5"/><circle cx="12" cy="12" r="1"/>',
+    'consuelo-y-duelo': '<path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 22l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/>',
+    'empezar-de-nuevo': '<path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/>',
+    'conocer-a-jesus': '<path d="M12 3v18"/><path d="M6 8h12"/>',
+    'crecer-cada-dia': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>',
+    'familia-y-pareja': '<path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.9"/>',
+    'criar-a-mis-hijos': '<circle cx="12" cy="7" r="4"/><path d="M6 21v-1a6 6 0 0 1 12 0v1"/>',
+    'cuidar-mi-salud': '<path d="M3 12h4l2-5 3 10 2-5h7"/>',
+    'dudas-de-fe': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.6 2.3c-.7.4-1.1 1-1.1 1.8v.4"/><circle cx="12" cy="17" r="0.6"/>',
+    'estudiar-la-biblia': '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+    'entender-el-futuro': '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16 14"/>',
+    'servir-y-compartir': '<path d="M12 21s-7-4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 12c0 5-7 9-7 9z"/>',
+    'primeros-pasos': '<polyline points="4 12 9 17 20 6"/>'
+  };
+
+  function countFor(slug) {
+    return window.BOOKS.filter(function (b) {
+      return (b.needs || []).indexOf(slug) !== -1;
+    }).length;
+  }
+
+  grid.innerHTML = window.NEEDS.map(function (need) {
+    var count = countFor(need.slug);
+    if (!count) return '';
+    return (
+      '<a class="soul-card" href="categoria.html?need=' + need.slug + '">' +
+        '<span class="soul-icon" aria-hidden="true">' +
+          '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+          (ICONS[need.slug] || DEFAULT_ICON) + '</svg>' +
+        '</span>' +
+        '<h3 class="soul-question">' + escapeHTML(need.question) + '</h3>' +
+        '<p class="soul-desc">' + escapeHTML(need.desc) + '</p>' +
+        '<span class="soul-count">' + count + (count === 1 ? ' libro' : ' libros') +
+          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>' +
+        '</span>' +
+      '</a>'
+    );
+  }).join('');
+})();
+````
+
+## File: scripts/plantillas/menu.html
+````html
+<ul class="category-list">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
+        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="personalizado.html">Personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
+        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
+      </ul>
+````
+
+## File: scripts/plantillas/pie.html
+````html
+<footer class="site-footer">
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Tienda</h5>
+      <ul class="footer-links">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="personalizado.html">Pedidos personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Tu pedido</h5>
+      <ul class="footer-links">
+        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Contacto</h5>
+      <ul class="footer-contact">
+        <li>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Alicante, España
+        </li>
+        <li>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
+          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
+        </li>
+        <li>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
+        </li>
+        <li>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer-contact-banner">
+    <div class="container">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
+      <a href="quienes-somos.html">Quiénes somos</a>
+      <a href="nuestra-mision.html">Nuestra misión</a>
+      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
+      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos</a>
+      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
+    </div>
+  </div>
+</footer>
+````
+
+## File: scripts/anadir-libros.js
+````javascript
+// ============================================================================
+// anadir-libros.js — añade 9 libros nuevos a la tienda.
+// Ejecutar UNA vez desde la carpeta raíz del proyecto:   node scripts/anadir-libros.js
+// Es seguro repetirlo: si un libro ya está añadido, lo salta.
+//
+// Qué hace, por cada libro con páginas:
+//  1) js/data/ew-pricing.js y functions/ew-pricing.js → tabla de precios de fábrica
+//     (misma fórmula lineal del proveedor, validada contra los 99 títulos del PDF)
+//     y precio final = fábrica + 5 € de recargo (surcharge: 5), como El Buey Adventista.
+//  2) js/data/books-data.js → ficha del libro, «¿Qué busca tu alma hoy?» y Novedades.
+//  3) sitemap.xml → URL del producto.
+//  4) img/ → copia las portadas (.jpg y .webp, 800x1200) desde libros-nuevos/img.
+// El servidor (functions/index.js → CATALOGO) lo sincroniza solo verificar-catalogo.js
+// al hacer «firebase deploy».
+// Para activar un libro pendiente: pon su número de páginas en "pages" y repite.
+// ============================================================================
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..'); // raíz del proyecto (este archivo vive en scripts/)
+const R = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const W = (f, t) => fs.writeFileSync(path.join(ROOT, f), t);
+const LIBROS = [{"id": "cristo-justicia-nuestra", "pages": 154, "title": "Cristo, justicia nuestra", "author": "Arthur G. Daniells", "authorSlug": "arthur-g-daniells", "category": "doctrina", "idioma": "Español", "sub": ["doctrina-y-fe", "vida-cristiana"], "needs": ["empezar-de-nuevo", "dudas-de-fe"], "desc": "Arthur G. Daniells recorre el mensaje de la justicia de Cristo y de la justificación por la fe: qué significa que Cristo sea nuestra justicia y cómo ese mensaje cambia la vida cotidiana del creyente.", "table": {"bolsillo": {"pages": 154, "mate_crema": 4.87, "mate_offset": 4.74, "mate_semi": 5.46, "brillo_crema": 4.89, "brillo_offset": 4.76, "brillo_semi": 5.48}, "a5": {"pages": 154, "mate_crema": 6.46, "mate_offset": 6.27, "mate_semi": 7.16, "brillo_crema": 6.26, "brillo_offset": 6.15, "brillo_semi": 7.13}, "mediano_blanda": {"pages": 154, "mate_crema": 6.72, "mate_offset": 6.52, "mate_semi": 7.44, "brillo_crema": 6.48, "brillo_offset": 6.38, "brillo_semi": 7.4}, "mediano_dura": {"pages": 154, "crema": 13.05, "offset": 12.85, "semi": 13.77}, "grande_dura": {"pages": 154, "crema": 17.26, "offset": 17.0, "semi": 18.84}}, "price": 11.15}, {"id": "cristo-y-su-justicia", "pages": 60, "title": "Cristo y Su justicia", "author": "E. J. Waggoner", "authorSlug": "e-j-waggoner", "category": "doctrina", "idioma": "Español", "sub": ["doctrina-y-fe"], "needs": ["empezar-de-nuevo", "dudas-de-fe"], "desc": "Un texto breve y directo de E. J. Waggoner sobre la justicia que viene por la fe en Cristo. Una lectura corta, pensada para detenerse en cada página y volver sobre ella.", "table": {"bolsillo": {"pages": 60, "mate_crema": 4.08, "mate_offset": 3.95, "mate_semi": 4.67, "brillo_crema": 4.1, "brillo_offset": 3.97, "brillo_semi": 4.69}, "a5": {"pages": 60, "mate_crema": 5.67, "mate_offset": 5.48, "mate_semi": 6.37, "brillo_crema": 5.46, "brillo_offset": 5.36, "brillo_semi": 6.34}, "mediano_blanda": {"pages": 60, "mate_crema": 5.93, "mate_offset": 5.73, "mate_semi": 6.65, "brillo_crema": 5.69, "brillo_offset": 5.59, "brillo_semi": 6.61}, "mediano_dura": {"pages": 60, "crema": 12.16, "offset": 11.96, "semi": 12.88}, "grande_dura": {"pages": 60, "crema": 16.37, "offset": 16.11, "semi": 17.95}}, "price": 10.36}, {"id": "el-progreso-del-peregrino", "pages": 180, "title": "El progreso del peregrino", "author": "Juan Bunyan", "authorSlug": "juan-bunyan", "category": "doctrina", "idioma": "Español", "sub": ["vida-cristiana"], "needs": ["crecer-cada-dia", "primeros-pasos"], "desc": "La gran alegoría de Juan Bunyan: el viaje de Cristiano desde la Ciudad de Destrucción hasta la Ciudad Celestial, con sus tentaciones, sus amigos y sus pruebas. Un clásico de la fe que se lee como una aventura.", "table": {"bolsillo": {"pages": 180, "mate_crema": 5.09, "mate_offset": 4.96, "mate_semi": 5.68, "brillo_crema": 5.11, "brillo_offset": 4.98, "brillo_semi": 5.7}, "a5": {"pages": 180, "mate_crema": 6.68, "mate_offset": 6.49, "mate_semi": 7.38, "brillo_crema": 6.48, "brillo_offset": 6.37, "brillo_semi": 7.35}, "mediano_blanda": {"pages": 180, "mate_crema": 6.94, "mate_offset": 6.74, "mate_semi": 7.66, "brillo_crema": 6.7, "brillo_offset": 6.6, "brillo_semi": 7.62}, "mediano_dura": {"pages": 180, "crema": 13.3, "offset": 13.1, "semi": 14.02}, "grande_dura": {"pages": 180, "crema": 17.51, "offset": 17.25, "semi": 19.09}}, "price": 11.37}, {"id": "el-tesoro-de-david", "pages": 748, "title": "El tesoro de David: Devocional sobre los Salmos", "author": "Charles Spurgeon", "authorSlug": "charles-spurgeon", "category": "doctrina", "idioma": "Español", "sub": ["devocionales"], "needs": ["paz-interior", "crecer-cada-dia", "consuelo-y-duelo"], "desc": "Charles Spurgeon acompaña al lector por los Salmos con reflexiones devocionales que consuelan, animan y llevan a la oración. Una obra para leer con calma, salmo a salmo.", "table": {"bolsillo": {"pages": 748, "mate_crema": 9.9, "mate_offset": 9.77, "mate_semi": 10.49, "brillo_crema": 9.92, "brillo_offset": 9.79, "brillo_semi": 10.51}, "a5": {"pages": 748, "mate_crema": 11.49, "mate_offset": 11.3, "mate_semi": 12.19, "brillo_crema": 11.28, "brillo_offset": 11.18, "brillo_semi": 12.16}, "mediano_blanda": {"pages": 748, "mate_crema": 11.75, "mate_offset": 11.55, "mate_semi": 12.47, "brillo_crema": 11.51, "brillo_offset": 11.41, "brillo_semi": 12.43}, "mediano_dura": {"pages": 748, "crema": 18.67, "offset": 18.47, "semi": 19.39}, "grande_dura": {"pages": 748, "crema": 22.88, "offset": 22.62, "semi": 24.46}}, "price": 16.18}, {"id": "el-libro-de-los-martires", "pages": 278, "title": "El libro de los mártires", "author": "Juan Fox", "authorSlug": "juan-fox", "category": "doctrina", "idioma": "Español", "sub": ["vida-cristiana"], "needs": ["dudas-de-fe", "crecer-cada-dia"], "desc": "El clásico de Juan Fox sobre la fe y el valor de los cristianos que atravesaron la persecución a lo largo de los siglos. Historias reales que sacuden y animan a mantenerse firme.", "table": {"bolsillo": {"pages": 278, "mate_crema": 5.92, "mate_offset": 5.79, "mate_semi": 6.51, "brillo_crema": 5.94, "brillo_offset": 5.81, "brillo_semi": 6.53}, "a5": {"pages": 278, "mate_crema": 7.51, "mate_offset": 7.32, "mate_semi": 8.21, "brillo_crema": 7.31, "brillo_offset": 7.2, "brillo_semi": 8.18}, "mediano_blanda": {"pages": 278, "mate_crema": 7.77, "mate_offset": 7.57, "mate_semi": 8.49, "brillo_crema": 7.53, "brillo_offset": 7.43, "brillo_semi": 8.45}, "mediano_dura": {"pages": 278, "crema": 14.22, "offset": 14.02, "semi": 14.94}, "grande_dura": {"pages": 278, "crema": 18.43, "offset": 18.17, "semi": 20.01}}, "price": 12.2}, {"id": "daniel-y-el-apocalipsis", "pages": 469, "title": "Daniel y el Apocalipsis", "author": "Urías Smith", "authorSlug": "urias-smith", "category": "doctrina", "idioma": "Español", "sub": ["profecia-y-ultimos-tiempos", "doctrina-y-fe"], "needs": ["entender-el-futuro", "estudiar-la-biblia"], "desc": "La obra clásica de Urías Smith que recorre las profecías de Daniel y del Apocalipsis, explicadas con detalle y con el texto bíblico siempre delante. Para quien quiere estudiar la profecía a fondo.", "table": {"bolsillo": {"pages": 469, "mate_crema": 7.54, "mate_offset": 7.41, "mate_semi": 8.13, "brillo_crema": 7.56, "brillo_offset": 7.43, "brillo_semi": 8.15}, "a5": {"pages": 469, "mate_crema": 9.13, "mate_offset": 8.94, "mate_semi": 9.83, "brillo_crema": 8.92, "brillo_offset": 8.82, "brillo_semi": 9.8}, "mediano_blanda": {"pages": 469, "mate_crema": 9.39, "mate_offset": 9.19, "mate_semi": 10.11, "brillo_crema": 9.15, "brillo_offset": 9.05, "brillo_semi": 10.07}, "mediano_dura": {"pages": 469, "crema": 16.03, "offset": 15.83, "semi": 16.75}, "grande_dura": {"pages": 469, "crema": 20.24, "offset": 19.98, "semi": 21.82}}, "price": 13.82}, {"id": "el-santuario-y-su-servicio", "pages": 272, "title": "El Santuario y su servicio", "author": "M. L. Andreasen", "authorSlug": "m-l-andreasen", "category": "doctrina", "idioma": "Español", "sub": ["doctrina-y-fe", "profecia-y-ultimos-tiempos"], "needs": ["estudiar-la-biblia", "dudas-de-fe"], "desc": "M. L. Andreasen explica el santuario del Antiguo Testamento, sus servicios y su significado, y cómo todo ello señala a la obra de Cristo. Una guía clara para entender uno de los temas centrales de la Biblia.", "table": {"bolsillo": {"pages": 272, "mate_crema": 5.87, "mate_offset": 5.74, "mate_semi": 6.46, "brillo_crema": 5.89, "brillo_offset": 5.76, "brillo_semi": 6.48}, "a5": {"pages": 272, "mate_crema": 7.46, "mate_offset": 7.27, "mate_semi": 8.16, "brillo_crema": 7.26, "brillo_offset": 7.15, "brillo_semi": 8.13}, "mediano_blanda": {"pages": 272, "mate_crema": 7.72, "mate_offset": 7.52, "mate_semi": 8.44, "brillo_crema": 7.48, "brillo_offset": 7.38, "brillo_semi": 8.4}, "mediano_dura": {"pages": 272, "crema": 14.17, "offset": 13.97, "semi": 14.89}, "grande_dura": {"pages": 272, "crema": 18.38, "offset": 18.12, "semi": 19.96}}, "price": 12.15}, {"id": "imitacion-de-cristo", "pages": 113, "title": "Imitación de Cristo", "author": "Tomás de Kempis", "authorSlug": "tomas-de-kempis", "category": "doctrina", "idioma": "Español", "sub": ["vida-cristiana", "devocionales"], "needs": ["paz-interior", "crecer-cada-dia"], "desc": "El clásico devocional de Tomás de Kempis: pensamientos breves y sencillos para una vida interior humilde, tranquila y centrada en seguir a Jesús.", "table": {"bolsillo": {"pages": 113, "mate_crema": 4.53, "mate_offset": 4.4, "mate_semi": 5.12, "brillo_crema": 4.55, "brillo_offset": 4.42, "brillo_semi": 5.14}, "a5": {"pages": 113, "mate_crema": 6.11, "mate_offset": 5.92, "mate_semi": 6.81, "brillo_crema": 5.91, "brillo_offset": 5.81, "brillo_semi": 6.78}, "mediano_blanda": {"pages": 113, "mate_crema": 6.38, "mate_offset": 6.18, "mate_semi": 7.1, "brillo_crema": 6.14, "brillo_offset": 6.04, "brillo_semi": 7.06}, "mediano_dura": {"pages": 113, "crema": 12.66, "offset": 12.46, "semi": 13.38}, "grande_dura": {"pages": 113, "crema": 16.87, "offset": 16.61, "semi": 18.45}}, "price": 10.81}, {"id": "en-morning-and-evening-readings", "pages": 538, "title": "Morning and Evening Readings", "author": "Charles Haddon Spurgeon", "authorSlug": "charles-spurgeon", "category": "otros-idiomas", "idioma": "Inglés", "sub": ["devocionales"], "needs": ["crecer-cada-dia", "paz-interior"], "desc": "Charles Haddon Spurgeon's classic devotional: a short reading for the morning and another for the evening, to start and end each day in the company of the Bible.", "table": {"bolsillo": {"pages": 538, "mate_crema": 8.12, "mate_offset": 7.99, "mate_semi": 8.71, "brillo_crema": 8.14, "brillo_offset": 8.01, "brillo_semi": 8.73}, "a5": {"pages": 538, "mate_crema": 9.71, "mate_offset": 9.52, "mate_semi": 10.41, "brillo_crema": 9.51, "brillo_offset": 9.4, "brillo_semi": 10.38}, "mediano_blanda": {"pages": 538, "mate_crema": 9.97, "mate_offset": 9.77, "mate_semi": 10.69, "brillo_crema": 9.73, "brillo_offset": 9.63, "brillo_semi": 10.65}, "mediano_dura": {"pages": 538, "crema": 16.68, "offset": 16.48, "semi": 17.4}, "grande_dura": {"pages": 538, "crema": 20.89, "offset": 20.63, "semi": 22.47}}, "price": 14.4}];
+const HOY = new Date().toISOString().slice(0, 10);
+const q = (s) => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+const hechos = [], saltados = [];
+
+let ewWeb = R('js/data/ew-pricing.js'), ewSrv = R('functions/ew-pricing.js');
+let bd = R('js/data/books-data.js'), sm = R('sitemap.xml');
+const nuevosIds = [];
+
+LIBROS.forEach((b) => {
+  if (!b.pages) { saltados.push(b.title + ' → falta el número de páginas (ponlo en "pages" y repite)'); return; }
+  if (ewWeb.includes('"' + b.id + '":{"title"') || bd.includes("id: '" + b.id + "'")) { saltados.push(b.title + ' → ya estaba añadido'); return; }
+  const tabla = {}; tabla[b.title] = b.table;
+  const defs = {}; defs[b.id] = { title: b.title, price: b.price, surcharge: 5, tipo: 'blanda', tamano: 'a5', acabado: 'brillo', papel: 'offset', pdfTitle: b.title };
+  const cab = '\n// AÑADIDO — «' + b.title + '» (' + b.pages + ' pág.), ' + HOY + '. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).\n';
+  ewWeb = ewWeb.replace('\n// Tamaños disponibles según el tipo de tapa', cab + 'Object.assign(window.EW_PRICE_TABLE, ' + JSON.stringify(tabla) + ');\nObject.assign(window.EW_BOOK_DEFAULTS, ' + JSON.stringify(defs) + ');\n\n// Tamaños disponibles según el tipo de tapa');
+  ewSrv = ewSrv.replace('\nconst EW_SIZES_BY_TIPO = {', cab + 'Object.assign(EW_PRICE_TABLE, ' + JSON.stringify(tabla) + ');\nObject.assign(EW_BOOK_DEFAULTS, ' + JSON.stringify(defs) + ');\n\nconst EW_SIZES_BY_TIPO = {');
+  const ficha = '  {\n    id: ' + q(b.id) + ',\n    pages: ' + b.pages + ',\n    title: ' + q(b.title) + ',\n    author: ' + q(b.author) + ',\n    authorSlug: ' + q(b.authorSlug) + ',\n' +
+    '    category: ' + q(b.category) + ',\n    categoryLabel: ' + q(b.category === 'otros-idiomas' ? 'Otros idiomas' : 'Doctrina y creencias') + ',\n    price: ' + b.price.toFixed(2) + ',\n' +
+    "    format: 'Tapa blanda, 148 x 210 mm',\n    formatSlug: 'rustica',\n    priceNote: 'IVA incluido',\n    finish: 'Brillo',\n    paper: 'Blanco offset',\n" +
+    '    cover: ' + q('img/' + b.id + '.jpg') + ',\n' +
+    (b.category === 'otros-idiomas' ? '' : '    covers: [\n      { style: \'ilustrada\', file: ' + q('img/' + b.id + '.jpg') + ' }\n    ],\n') +
+    "    badge: 'Nuevo',\n    description: " + q(b.desc) + ',\n    idioma: ' + q(b.idioma) + ',\n    subcategory: [' + b.sub.map(q).join(', ') + '],\n  },\n';
+  const ancla = "  {\n    id: 'un-viaje-a-lo-sobrenatural',";
+  if (!bd.includes(ancla)) throw new Error('No encuentro el punto de inserción en js/data/books-data.js');
+  bd = bd.replace(ancla, ficha + ancla);
+  bd = bd.replace("window.BOOK_NEEDS = {\n", "window.BOOK_NEEDS = {\n  " + q(b.id) + ': [' + b.needs.map(q).join(', ') + '],\n');
+  sm = sm.replace('</urlset>', '  <url><loc>https://libreriatumayortesoro.com/producto.html?id=' + b.id + '</loc><lastmod>' + HOY + '</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>\n</urlset>');
+  nuevosIds.push(b.id);
+  hechos.push(b.title + ' · ' + b.pages + ' pág. · ' + b.price.toFixed(2).replace('.', ',') + ' € (A5, brillo, offset)');
+});
+if (nuevosIds.length) {
+  bd = bd.replace('window.NOVEDADES_IDS = [\n', 'window.NOVEDADES_IDS = [\n' + nuevosIds.map((i) => '  "' + i + '",\n').join(''));
+  W('js/data/ew-pricing.js', ewWeb); W('functions/ew-pricing.js', ewSrv); W('js/data/books-data.js', bd); W('sitemap.xml', sm);
+}
+// Portadas
+const origen = path.join(ROOT, 'libros-nuevos', 'img');
+if (fs.existsSync(origen)) {
+  fs.mkdirSync(path.join(ROOT, 'img'), { recursive: true });
+  fs.readdirSync(origen).forEach((f) => { const d = path.join(ROOT, 'img', f); if (!fs.existsSync(d)) fs.copyFileSync(path.join(origen, f), d); });
+  console.log('Portadas copiadas a img/ (las que ya existían no se tocan).');
+}
+hechos.forEach((h) => console.log('AÑADIDO: ' + h));
+saltados.forEach((s) => console.log('SALTADO: ' + s));
+console.log('\nSiguiente paso: node scripts/verificar-catalogo.js  (debe acabar en «TODO CORRECTO»)');
+````
+
+## File: scripts/anadir-portadas.js
+````javascript
+// ============================================================================
+// anadir-portadas.js — añade las portadas «clásica» que faltaban a sus libros.
+// Ejecutar desde la raíz del proyecto:   node scripts/anadir-portadas.js
+// (con la carpeta «portadas-clasicas» al lado de js/ e img/).
+//  · Declara la portada «clasica» en js/data/books-data.js, al final del array
+//    «covers» del libro (orden correcto: ilustrada, clara, oscura, clásica).
+//  · Copia los .jpg y .webp a img/. Si un fichero ya existe NO lo pisa;
+//    para sustituirlo por el nuevo:  node scripts/anadir-portadas.js --sobrescribir
+// Es seguro repetirlo.
+// ============================================================================
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..'); // raíz del proyecto (este archivo vive en scripts/)
+const SOBRE = process.argv.includes('--sobrescribir');
+const LIBROS = {
+  'el-conflicto-de-los-siglos': 'el-conflicto-de-los-siglos-clasica',
+  'el-conflicto-inminente': 'el-conflicto-inminente-clasica',
+  'el-evangelismo': 'el-evangelismo-clasica',
+  'el-ministerio-de-curacion': 'el-ministerio-de-curacion-clasica',
+  'el-ministerio-de-publicaciones': 'el-ministerio-de-publicaciones-clasica',
+  'el-ministerio-pastoral': 'el-ministerio-pastoral-clasica',
+  'el-otro-poder': 'el-otro-poder-clasica',
+  'en-los-lugares-celestiales': 'en-los-lugares-celestiales-clasica',
+  'eventos-de-los-ultimos-dias': 'eventos-de-los-ultimos-dias-clasica',
+  'exaltad-a-jesus': 'exaltad-a-jesus-clasica',
+  'fe-y-obras': 'fe-y-obras-clasica',
+  'hijas-de-dios': 'hijas-de-dios-clasica',
+  'hijos-e-hijas-de-dios': 'hijos-e-hijas-de-dios-clasica',
+  'a-fin-de-conocerle': 'a-fin-de-conocerle-clasica',
+  'coleccion-kress': 'coleccion-kress-clasica',
+  'maranatha-el-senor-viene': 'maranata-el-senor-viene-clasica'   // el nombre del fichero ya estaba así en books-data.js
+};
+const f = path.join(ROOT, 'js/data/books-data.js');
+let t = fs.readFileSync(f, 'utf8');
+const hecho = [], igual = [], error = [];
+Object.keys(LIBROS).forEach((id) => {
+  const fichero = 'img/' + LIBROS[id] + '.jpg';
+  const i = t.indexOf("\n    id: '" + id + "',");
+  if (i < 0) { error.push(id + ' → no encuentro el libro en books-data.js'); return; }
+  const a = t.indexOf('covers: [', i), siguiente = t.indexOf("\n  {\n    id: '", i + 5);
+  if (a < 0 || (siguiente > 0 && a > siguiente)) { error.push(id + ' → el libro no tiene «covers»'); return; }
+  const b = t.indexOf('\n    ],', a);
+  const bloque = t.slice(a, b);
+  if (bloque.includes("style: 'clasica'")) { igual.push(id); return; }
+  const nueva = "{ style: 'clasica', file: '" + fichero + "' }";
+  const t2 = bloque.trimEnd();
+  const nuevoBloque = t2.endsWith(',') ? t2 + '\n      ' + nueva + ',' : t2 + ',\n      ' + nueva;
+  t = t.slice(0, a) + nuevoBloque + t.slice(b);
+  hecho.push(id);
+});
+if (hecho.length) fs.writeFileSync(f, t);
+// Imágenes
+const origen = path.join(ROOT, 'portadas-clasicas', 'img');
+let copiadas = 0, existentes = 0;
+if (fs.existsSync(origen)) {
+  fs.mkdirSync(path.join(ROOT, 'img'), { recursive: true });
+  fs.readdirSync(origen).forEach((n) => {
+    const d = path.join(ROOT, 'img', n);
+    if (fs.existsSync(d) && !SOBRE) { existentes++; return; }
+    fs.copyFileSync(path.join(origen, n), d); copiadas++;
+  });
+}
+hecho.forEach((h) => console.log('PORTADA CLÁSICA DECLARADA: ' + h));
+igual.forEach((h) => console.log('Ya tenía la clásica declarada: ' + h));
+error.forEach((h) => console.log('ERROR: ' + h));
+console.log('Imágenes copiadas: ' + copiadas + ' | ya existían (no tocadas): ' + existentes);
+console.log('\nSiguiente paso: node scripts/verificar-catalogo.js');
+````
+
+## File: scripts/generar-seo.js
+````javascript
+// ============================================================================
+// generar-seo.js — genera SOLO el sitemap y el feed de Google Shopping.
+//   · sitemap.xml          Lista para Google de TODAS las páginas que deben salir
+//                          en el buscador: inicio, guías, categorías, autores y
+//                          cada libro a la venta (con su portada, para Google Imágenes).
+//   · google-merchant.xml  Catálogo para Google Merchant Center: los libros pueden
+//                          aparecer GRATIS en la pestaña Shopping de Google.
+// Se ejecuta solo antes de cada «firebase deploy» (firebase.json → predeploy) y
+// también a mano:  npm run seo
+//
+// Cuándo sale un libro en el sitemap: está en js/data/books-data.js, no es
+// «próximamente» y no está en NO_DISPONIBLES (functions/index.js).
+// «lastmod» (última modificación) es real: se guarda en scripts/sitemap-fechas.json
+// y solo cambia cuando cambia de verdad el contenido de esa página/libro.
+// ============================================================================
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const ROOT = path.join(__dirname, '..');
+const R = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const SITE = 'https://libreriatumayortesoro.com';
+global.window = {};
+eval(R('js/data/ew-pricing.js')); eval(R('js/data/books-data.js'));
+const { CATEGORIAS_SEO, AUTORES_SEO } = require(ROOT + '/functions/seo.js');
+const Envios = require(ROOT + '/functions/shipping-rates.js');
+const avisos = [];
+
+// ---- libros a la venta -----------------------------------------------------
+const nd = R('functions/index.js').match(/const NO_DISPONIBLES = new Set\(\[([\s\S]*?)\]\)/);
+const NO_DISPONIBLES = new Set(nd ? [...nd[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]) : []);
+if (!nd) avisos.push('No encontré NO_DISPONIBLES en functions/index.js: se tratarán todos los libros con precio como disponibles.');
+const vistos = new Set();
+const LIBROS = window.BOOKS.filter((b) => { if (vistos.has(b.id)) return false; vistos.add(b.id); return true; });
+function precio(b) {
+  if (window.hasEWPrintOptions(b.id)) {
+    const d = window.EW_BOOK_DEFAULTS[b.id];
+    const p = window.getEWPrice(b.id, d.tipo, d.tamano, d.acabado, d.papel);
+    if (typeof p === 'number') return p;
+  }
+  return typeof b.price === 'number' ? b.price : null;
+}
+const VENDIBLES = LIBROS.filter((b) => !window.isComingSoon(b) && !NO_DISPONIBLES.has(b.id) && precio(b) !== null);
+
+// ---- fechas «lastmod» reales -----------------------------------------------
+const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+const FICHERO_FECHAS = path.join(__dirname, 'sitemap-fechas.json');
+let fechas = {};
+try { fechas = JSON.parse(fs.readFileSync(FICHERO_FECHAS, 'utf8')); } catch (e) { /* primera vez */ }
+const previo = {};
+try { for (const m of R('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g)) previo[m[1]] = m[2]; } catch (e) { /* sin sitemap previo */ }
+const huella = (txt) => crypto.createHash('sha1').update(txt).digest('hex').slice(0, 12);
+function lastmod(url, contenido) {
+  const h = huella(contenido); const e = fechas[url];
+  if (!e) fechas[url] = { hash: h, fecha: previo[url] || hoy };          // se respeta la fecha del sitemap anterior
+  else if (e.hash !== h) fechas[url] = { hash: h, fecha: hoy };           // cambió de verdad → hoy
+  return fechas[url].fecha;
+}
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// ---- páginas sueltas (.html de la raíz) ------------------------------------
+const EXCLUIDAS = new Set(['admin.html', '404.html', 'carrito.html', 'cuenta.html', 'seguimiento.html']);
+const PRIORIDAD = { 'index.html': 1.0, 'blog.html': 0.7, 'asistente.html': 0.7, 'consejo.html': 0.6, 'preguntas-frecuentes.html': 0.6,
+  'personalizado.html': 0.5, 'confeccion-manual.html': 0.5, 'quienes-somos.html': 0.5, 'envios.html': 0.5, 'devoluciones.html': 0.5,
+  'trabaja-con-nosotros.html': 0.3, 'terminos.html': 0.3, 'privacidad.html': 0.3 };
+const quitarCabecera = (h) => h.replace(/<ul class="category-list">[\s\S]*?<\/ul>/, '').replace(/<footer class="site-footer">[\s\S]*?<\/footer>/, '');
+const urls = [];
+fs.readdirSync(ROOT).filter((f) => f.endsWith('.html')).sort().forEach((f) => {
+  if (EXCLUIDAS.has(f) || /-app\.html$/.test(f) || f === 'producto.html' || f === 'categoria.html') return;
+  const html = R(f);
+  if (/<meta name="robots" content="[^"]*noindex/i.test(html)) return;
+  const loc = f === 'index.html' ? SITE + '/' : SITE + '/' + f;
+  urls.push({ loc, lastmod: lastmod(loc, quitarCabecera(html)), prio: PRIORIDAD[f] !== undefined ? PRIORIDAD[f] : 0.6, freq: 'monthly' });
+});
+
+// ---- catálogo, categorías, autores y libros --------------------------------
+const catalogoLoc = SITE + '/categoria.html';
+urls.push({ loc: catalogoLoc, lastmod: lastmod(catalogoLoc, VENDIBLES.map((b) => b.id + precio(b)).join('|')), prio: 0.9, freq: 'weekly' });
+Object.keys(CATEGORIAS_SEO).forEach((cat) => {
+  const ids = cat === 'novedades' ? (window.NOVEDADES_IDS || []).filter((id) => VENDIBLES.some((b) => b.id === id))
+    : VENDIBLES.filter((b) => b.category === cat).map((b) => b.id);
+  if (!ids.length) return;
+  const loc = SITE + '/categoria.html?cat=' + cat;
+  urls.push({ loc, lastmod: lastmod(loc, ids.join('|') + JSON.stringify(CATEGORIAS_SEO[cat])), prio: 0.85, freq: 'weekly' });
+});
+Object.keys(AUTORES_SEO).forEach((slug) => {
+  const ids = VENDIBLES.filter((b) => AUTORES_SEO[slug].nombres.includes(b.author)).map((b) => b.id);
+  if (ids.length < 2) return;
+  const loc = SITE + '/categoria.html?autor=' + slug;
+  urls.push({ loc, lastmod: lastmod(loc, ids.join('|') + JSON.stringify(AUTORES_SEO[slug])), prio: 0.8, freq: 'weekly' });
+});
+VENDIBLES.forEach((b) => {
+  const loc = SITE + '/producto.html?id=' + encodeURIComponent(b.id);
+  const lm = lastmod(loc, JSON.stringify([b.title, b.author, b.format, precio(b), b.description, b.cover]));
+  urls.push({ loc, lastmod: lm, prio: b.category === 'biblias' || b.category === 'elena-white' ? 0.8 : 0.7, freq: 'weekly',
+    img: SITE + '/' + b.cover, imgTitulo: b.title + ' — ' + b.author });
+  if (fs.existsSync(path.join(ROOT, 'img')) && !fs.existsSync(path.join(ROOT, b.cover))) avisos.push('Falta la portada de «' + b.id + '»: ' + b.cover);
+});
+
+// páginas que apuntan a un .html que no existe
+urls.forEach((u) => {
+  const f = u.loc.replace(SITE + '/', '').split('?')[0] || 'index.html';
+  if (/\.html$/.test(f) && !/^(producto|categoria)\.html$/.test(f) && !fs.existsSync(path.join(ROOT, f))) avisos.push('El sitemap incluye ' + f + ' y ese archivo no existe.');
+});
+
+const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' +
+  urls.map((u) => '  <url><loc>' + esc(u.loc) + '</loc><lastmod>' + u.lastmod + '</lastmod><changefreq>' + u.freq + '</changefreq><priority>' + u.prio.toFixed(2) + '</priority>' +
+    (u.img ? '<image:image><image:loc>' + esc(u.img) + '</image:loc><image:title>' + esc(u.imgTitulo) + '</image:title></image:image>' : '') + '</url>').join('\n') +
+  '\n</urlset>\n';
+fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), xml);
+fs.writeFileSync(FICHERO_FECHAS, JSON.stringify(fechas, null, 1) + '\n');
+
+// ---- feed de Google Merchant Center ----------------------------------------
+const limpio = (s, max) => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+const items = VENDIBLES.map((b) => {
+  const envio = b.freeShipping ? 0 : Envios.costeEnvio('ES', 1);
+  return '    <item>\n' +
+    '      <g:id>' + esc(b.id) + '</g:id>\n' +
+    '      <title>' + esc(limpio(b.title + (b.author ? ' — ' + b.author : ''), 150)) + '</title>\n' +
+    '      <description>' + esc(limpio(b.description || b.title, 4900)) + '</description>\n' +
+    '      <link>' + esc(SITE + '/producto.html?id=' + encodeURIComponent(b.id)) + '</link>\n' +
+    '      <g:image_link>' + esc(SITE + '/' + b.cover) + '</g:image_link>\n' +
+    '      <g:availability>in_stock</g:availability>\n' +
+    '      <g:price>' + precio(b).toFixed(2) + ' EUR</g:price>\n' +
+    '      <g:condition>new</g:condition>\n' +
+    '      <g:brand>' + esc(limpio(b.author || 'Librería tu mayor tesoro', 70)) + '</g:brand>\n' +
+    '      <g:identifier_exists>no</g:identifier_exists>\n' +
+    '      <g:google_product_category>784</g:google_product_category>\n' +
+    '      <g:product_type>' + esc(limpio(b.categoryLabel || b.category, 100)) + '</g:product_type>\n' +
+    '      <g:shipping><g:country>ES</g:country><g:service>Estándar</g:service><g:price>' + envio.toFixed(2) + ' EUR</g:price></g:shipping>\n' +
+    '    </item>';
+});
+const feed = '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">\n  <channel>\n' +
+  '    <title>Librería tu mayor tesoro</title>\n    <link>' + SITE + '</link>\n    <description>Biblias, libros de Elena G. White y literatura cristiana</description>\n' +
+  items.join('\n') + '\n  </channel>\n</rss>\n';
+fs.writeFileSync(path.join(ROOT, 'google-merchant.xml'), feed);
+
+console.log('✔ SEO generado: sitemap.xml (' + urls.length + ' URLs, ' + VENDIBLES.length + ' libros) y google-merchant.xml (' + items.length + ' productos).');
+avisos.forEach((a) => console.log('⚠️  ' + a));
+````
+
+## File: scripts/sincronizar-cabecera-pie.js
+````javascript
+// ============================================================================
+// sincronizar-cabecera-pie.js — un solo sitio para el MENÚ y el PIE de página.
+//   npm run sincronizar
+// El menú de categorías y el pie están escritos en el HTML de cada página (así
+// salen al instante y también sin JavaScript). Para no editar 30 archivos a
+// mano, edita las plantillas y ejecuta este script:
+//     scripts/plantillas/menu.html   → <ul class="category-list"> del menú
+//     scripts/plantillas/pie.html    → <footer class="site-footer"> entero
+// Lo copia en todas las páginas .html de la raíz (menos admin.html). Es seguro
+// repetirlo: si ya está igual, no toca nada. La pestaña «activa» del menú la
+// marca solo js/core/main.js según la página en la que estés.
+// ============================================================================
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..');
+const leer = (f) => fs.readFileSync(f, 'utf8');
+const menu = leer(path.join(__dirname, 'plantillas', 'menu.html')).replace(/\s+$/, '');
+const pie = leer(path.join(__dirname, 'plantillas', 'pie.html')).replace(/\s+$/, '');
+const RE_MENU = /[ \t]*<ul class="category-list">[\s\S]*?<\/ul>/;
+const RE_PIE = /<footer class="site-footer">[\s\S]*?<\/footer>/;
+let cambiadas = 0, sinBloque = [];
+fs.readdirSync(ROOT).filter((f) => f.endsWith('.html') && f !== 'admin.html').sort().forEach((f) => {
+  const p = path.join(ROOT, f); const orig = leer(p); let t = orig;
+  if (RE_MENU.test(t)) t = t.replace(RE_MENU, () => menu); else sinBloque.push(f + ' (menú)');
+  if (RE_PIE.test(t)) t = t.replace(RE_PIE, () => pie); else sinBloque.push(f + ' (pie)');
+  if (t !== orig) { fs.writeFileSync(p, t); cambiadas++; console.log('actualizada: ' + f); }
+});
+console.log(cambiadas ? '\n' + cambiadas + ' página(s) actualizadas.' : 'Todo estaba ya sincronizado.');
+if (sinBloque.length) console.log('⚠️  Sin bloque que sustituir: ' + sinBloque.join(', '));
+````
+
+## File: .editorconfig
+````
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+````
+
+## File: .firebaserc
+````
+{
+  "projects": {
+    "default": "libreria-tu-mayor-tesoro"
+  },
+  "targets": {},
+  "etags": {}
+}
+````
+
+## File: categoria-app.html
+````html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="js/core/cookies.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Catálogo — Librería tu mayor tesoro</title>
+<meta name="description" content="Explora el catálogo de Librería tu mayor tesoro: Biblias, obras de Elena G. White, salud y familia y profecía. Filtra por categoría, precio, formato y autor.">
+<link rel="canonical" href="https://libreriatumayortesoro.com/categoria.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Librería tu mayor tesoro">
+<meta property="og:title" content="Catálogo — Librería tu mayor tesoro">
+<meta property="og:description" content="Explora el catálogo de Librería tu mayor tesoro: Biblias, obras de Elena G. White, salud y familia y profecía. Filtra por categoría, precio, formato y autor.">
+<meta property="og:url" content="https://libreriatumayortesoro.com/categoria.html">
+<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Catálogo — Librería tu mayor tesoro">
+<meta name="twitter:description" content="Explora el catálogo de Librería tu mayor tesoro: Biblias, obras de Elena G. White, salud y familia y profecía. Filtra por categoría, precio, formato y autor.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#20304f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://libreriatumayortesoro.com/" },
+    { "@type": "ListItem", "position": 2, "name": "Catálogo", "item": "https://libreriatumayortesoro.com/categoria.html" }
+  ]
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<header class="site-header">
+  <div class="container header-top">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">L</span>
+      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+    </a>
+
+    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div class="header-actions">
+      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
+    <div class="container">
+      <ul class="category-list">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
+        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="personalizado.html">Personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
+        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<main id="main-content">
+  <div class="shop-page container">
+    <nav class="breadcrumb" aria-label="Ruta de navegación">
+      <a href="index.html">Inicio</a>
+      <span>/</span>
+      <span class="breadcrumb-current" data-breadcrumb-current>Catálogo</span>
+    </nav>
+
+    <div class="shop-head">
+      <div>
+        <span class="eyebrow">Catálogo</span>
+        <h1 class="section-title" data-shop-title>Todos los libros</h1>
+        <p class="shop-lede" data-shop-lede hidden></p>
+        <p class="shop-count" id="resultsCount">4 resultados</p>
+      </div>
+      <button class="btn btn--outline filter-toggle" id="filterToggle" type="button" aria-expanded="false" aria-controls="shopFilters">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="9" y2="18"/></svg>
+        Filtros
+      </button>
+    </div>
+
+    <div class="subcategory-bar" id="subcategoryBar" hidden></div>
+
+    <div class="shop-layout">
+      <aside class="shop-filters" id="shopFilters">
+        <div class="filters-head">
+          <h2>Filtros</h2>
+          <button class="filters-clear" id="filtersClear" type="button">Limpiar todo</button>
+        </div>
+
+        <!-- Filtro "¿Qué busca tu alma hoy?": lo pinta js/pages/shop.js a partir
+             de window.NEEDS (js/data/books-data.js). -->
+        <div id="needFilterGroup"></div>
+
+        <div class="filter-group">
+          <h3>Categoría</h3>
+          <label class="filter-check"><input type="checkbox" name="category" value="biblias"><span>Biblias</span></label>
+          <label class="filter-check"><input type="checkbox" name="category" value="elena-white"><span>Elena G. White</span></label>
+          <label class="filter-check"><input type="checkbox" name="category" value="salud"><span>Salud y familia</span></label>
+          <label class="filter-check"><input type="checkbox" name="category" value="profecia"><span>Profecía</span></label>
+          <label class="filter-check"><input type="checkbox" name="category" value="devocionales"><span>Devocionales</span></label>
+          <label class="filter-check"><input type="checkbox" name="category" value="vida-cristiana"><span>Vida cristiana</span></label>
+          <label class="filter-check"><input type="checkbox" name="category" value="infantil"><span>Infantil y juvenil</span></label>
+          <label class="filter-check"><input type="checkbox" name="category" value="doctrina"><span>Doctrina y creencias</span></label>
+          <label class="filter-check"><input type="checkbox" name="category" value="regalos"><span>Regalos y papelería</span></label>
+          <label class="filter-check"><input type="checkbox" name="category" value="otros-idiomas"><span>Otros idiomas</span></label>
+        </div>
+
+        <div class="filter-group">
+          <h3>Precio</h3>
+          <label class="filter-check"><input type="checkbox" name="price" value="0-10"><span>Menos de 10&nbsp;€</span></label>
+          <label class="filter-check"><input type="checkbox" name="price" value="10-25"><span>10&nbsp;€ – 25&nbsp;€</span></label>
+          <label class="filter-check"><input type="checkbox" name="price" value="25-50"><span>25&nbsp;€ – 50&nbsp;€</span></label>
+          <label class="filter-check"><input type="checkbox" name="price" value="50-999"><span>Más de 50&nbsp;€</span></label>
+        </div>
+
+        <div class="filter-group">
+          <h3>Formato</h3>
+          <label class="filter-check"><input type="checkbox" name="format" value="tapa-dura"><span>Tapa dura</span></label>
+          <label class="filter-check"><input type="checkbox" name="format" value="bolsillo"><span>Bolsillo</span></label>
+          <label class="filter-check"><input type="checkbox" name="format" value="rustica"><span>Rústica</span></label>
+        </div>
+
+        <div class="filter-group">
+          <h3>Autor</h3>
+          <label class="filter-check"><input type="checkbox" name="author" value="elena-g-white"><span>Elena G. White</span></label>
+          <label class="filter-check"><input type="checkbox" name="author" value="sociedades-biblicas-unidas"><span>Sociedades Bíblicas Unidas</span></label>
+          <label class="filter-check"><input type="checkbox" name="author" value="andrews-university"><span>Andrews University</span></label>
+          <label class="filter-check"><input type="checkbox" name="author" value="arthur-s-maxwell"><span>Arthur S. Maxwell</span></label>
+          <label class="filter-check"><input type="checkbox" name="author" value="varios-autores"><span>Varios autores</span></label>
+          <label class="filter-check"><input type="checkbox" name="author" value="iglesia-adventista-del-septimo-dia"><span>Iglesia Adventista del Séptimo Día</span></label>
+        </div>
+
+        <!-- Filtro «Idioma»: lo pinta js/pages/shop.js (solo si hay libros en más de un idioma). -->
+        <div id="languageFilterGroup"></div>
+
+        <div id="dynamicFilterGroups"></div>
+
+        <button class="btn btn--primary btn--block filters-apply-mobile" id="filtersApplyMobile" type="button">Ver resultados</button>
+      </aside>
+
+      <div class="shop-results">
+        <div class="shop-toolbar">
+          <div class="active-filters" id="activeFilters" hidden></div>
+          <div class="shop-sort">
+            <label for="perPageSelect">Ver</label>
+            <select id="perPageSelect">
+              <option value="10">10 por página</option>
+              <option value="20" selected>20 por página</option>
+              <option value="40">40 por página</option>
+              <option value="60">60 por página</option>
+              <option value="80">80 por página</option>
+              <option value="100">100 por página</option>
+            </select>
+          </div>
+          <div class="shop-sort">
+            <label for="sortSelect">Ordenar por</label>
+            <select id="sortSelect">
+              <option value="relevance">Relevancia</option>
+              <option value="price-asc">Precio: menor a mayor</option>
+              <option value="price-desc">Precio: mayor a menor</option>
+              <option value="title-asc">Título: A–Z</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="empty-results" id="emptyResults" hidden>
+          <p>Ahora mismo no tenemos ningún libro que coincida con esos filtros. Seguimos ampliando el catálogo poco a poco.</p>
+          <p class="empty-results-actions">
+            <button type="button" class="btn btn--outline btn--sm" id="emptyResultsClear">Quitar filtros</button>
+            <a href="mailto:libreriamayortesoro@gmail.com" class="btn btn--gold btn--sm">¿Buscas algo en concreto? Escríbenos</a>
+          </p>
+        </div>
+
+        <div class="book-grid" id="bookGrid">
+        <!-- shop.js rellena este grid con el catálogo de js/data/books-data.js -->
+        </div>  
+
+        <nav class="pagination" id="pagination" aria-label="Paginación">
+          <!-- shop.js genera aquí los enlaces de página según el nº de resultados y el "por página" elegido -->
+        </nav>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Tienda</h5>
+      <ul class="footer-links">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="personalizado.html">Pedidos personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Te ayudamos a elegir</h5>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Tu pedido</h5>
+      <ul class="footer-links">
+        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Contacto</h5>
+      <ul class="footer-contact">
+        <li>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Alicante, España
+        </li>
+        <li>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
+          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
+        </li>
+        <li>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
+        </li>
+        <li>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer-contact-banner">
+    <div class="container">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
+      <a href="quienes-somos.html">Quiénes somos</a>
+      <a href="nuestra-mision.html">Nuestra misión</a>
+      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
+      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos</a>
+      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/cart.js"></script>
+<script src="js/core/gift-options.js"></script>
+<script src="js/data/books-data.js"></script>
+<script src="js/data/ew-pricing.js"></script>
+<script src="js/core/wishlist.js"></script>
+<script src="js/pages/shop.js"></script>
+<script src="js/pages/cover-carousel.js"></script>
+<script src="js/core/search.js"></script>
+<script src="js/core/main.js"></script>
+</body>
+</html>
+````
+
+## File: firestore.indexes.json
+````json
+{
+  "indexes": [
+    {
+      "collectionGroup": "pedidos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "uid", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "resenas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "estado", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
+````
+
+## File: repomix.config.json
+````json
+{
+  "output": {
+    "filePath": "repomix-output.md",
+    "style": "markdown"
+  },
+  "ignore": {
+    "customPatterns": [
+      "node_modules/**",
+      ".git/**",
+      ".firebase/**",
+      "img/**",
+      "*.png",
+      "*.ico",
+      "*.svg",
+      "*.webp",
+      "package-lock.json",
+      "skills-lock.json"
+    ]
+  }
+}
+````
+
+## File: security.txt
+````
+# Cómo avisarnos de un fallo de seguridad en libreriatumayortesoro.com
+Contact: mailto:libreriamayortesoro@gmail.com
+Expires: 2027-11-20T00:00:00.000Z
+Preferred-Languages: es, en
+Canonical: https://libreriatumayortesoro.com/security.txt
+````
+
+## File: functions/package.json
+````json
+{
+  "name": "functions",
+  "description": "Cloud Functions de Librería tu mayor tesoro",
+  "engines": {
+    "node": "22"
+  },
+  "main": "index.js",
+  "private": true,
+  "dependencies": {
+    "firebase-admin": "^14.4.0",
+    "firebase-functions": "^7.4.0",
+    "nodemailer": "^10.0.10",
+    "pdfkit": "^0.17.2",
+    "stripe": "^17.4.0"
+  }
+}
+````
+
+## File: functions/shipping-rates.js
+````javascript
+// ==========================================================================
+// Tarifas de envío por país y nº de ejemplares — Librería tu mayor tesoro
+//
+// 👉 ESTE ARCHIVO ES IDÉNTICO EN DOS SITIOS (js/data/shipping-rates.js para la web
+//    y functions/shipping-rates.js para el servidor). Si cambias algo, cámbialo
+//    en los dos (copia y pega el archivo entero). «node verificar-catalogo.js»
+//    —que se ejecuta solo antes de cada «firebase deploy»— PARA el despliegue
+//    si no son idénticos.
+//
+// Cómo se calcula lo que paga el cliente:
+//    precio al cliente = lo que te cuesta a ti (tabla COSTES) + RECARGO (1,10 €)
+//    Sin redondeos a números "bonitos": justo tu coste + 1,10 €.
+//
+// Los costes son los de tu tabla del transportista, por tramo de ejemplares
+// (cada colección cuenta como los libros que lleva; los extras de regalo no).
+// El Reino Unido te lo cobran en LIBRAS: se pasa a euros con TASA_GBP_EUR
+// (mira «TASA_GBP_EUR» abajo) y luego se suma el recargo en euros.
+// ==========================================================================
+(function (root) {
+  'use strict';
+
+  var RECARGO = 1.10;       // € que se suman a tu coste (exactos)
+  var TASA_GBP_EUR = 1.20;  // 1 £ = 1,20 € → revísala de vez en cuando (solo afecta al Reino Unido)
+
+  // Tramos de ejemplares: "hasta" es el máximo de cada tramo.
+  var TRAMOS = [
+    { hasta: 2,        etiqueta: '1 – 2' },
+    { hasta: 9,        etiqueta: '3 – 9' },
+    { hasta: 49,       etiqueta: '10 – 49' },
+    { hasta: 99,       etiqueta: '50 – 99' },
+    { hasta: 249,      etiqueta: '100 – 249' },
+    { hasta: 499,      etiqueta: '250 – 499' },
+    { hasta: Infinity, etiqueta: '500 +' }
+  ];
+
+  // Lo que te cuesta a ti, por país y tramo (mismo orden que TRAMOS).
+  var PAISES = {
+    ES: { nombre: 'España',       moneda: 'EUR', costes: [5.91, 5.59, 5.01, 4.48, 4.08, 3.73, 3.73] },
+    PT: { nombre: 'Portugal',     moneda: 'EUR', costes: [5.91, 5.59, 5.01, 4.48, 4.08, 3.73, 3.73] },
+    FR: { nombre: 'Francia',      moneda: 'EUR', costes: [7.72, 7.12, 6.78, 6.51, 6.25, 6.00, 5.50] },
+    DE: { nombre: 'Alemania',     moneda: 'EUR', costes: [7.42, 6.43, 5.99, 5.82, 5.72, 5.71, 5.71] },
+    NL: { nombre: 'Países Bajos', moneda: 'EUR', costes: [8.89, 8.52, 8.21, 7.30, 6.18, 5.07, 4.33] },
+    GB: { nombre: 'Reino Unido',  moneda: 'GBP', costes: [7.50, 6.85, 6.32, 6.04, 5.79, 5.55, 5.55] }
+  };
+  var ORDEN = ['ES', 'PT', 'FR', 'DE', 'NL', 'GB'];
+
+  function indiceTramo(numLibros) {
+    var n = Math.max(1, Math.floor(Number(numLibros) || 1));
+    for (var i = 0; i < TRAMOS.length; i++) if (n <= TRAMOS[i].hasta) return i;
+    return TRAMOS.length - 1;
+  }
+
+  // Céntimos que paga el cliente (número entero → sin errores de decimales).
+  function centimosTramo(pais, i) {
+    var p = PAISES[pais];
+    if (!p) return null;
+    var coste = p.costes[i];
+    var centimosCoste = p.moneda === 'GBP' ? Math.round(coste * 100 * TASA_GBP_EUR) : Math.round(coste * 100);
+    return centimosCoste + Math.round(RECARGO * 100);
+  }
+
+  // Euros de envío para un país y un nº de ejemplares.
+  function costeEnvio(pais, numLibros) {
+    var c = centimosTramo(pais, indiceTramo(numLibros));
+    return c === null ? null : c / 100;
+  }
+
+  function paisValido(pais) { return Object.prototype.hasOwnProperty.call(PAISES, pais); }
+
+  // Valida y normaliza el código postal de cada país.
+  // Devuelve { ok: true, cp: '...' } o { ok: false, mensaje: '...' }.
+  function validarCP(pais, cpBruto) {
+    var cp = String(cpBruto == null ? '' : cpBruto).trim();
+    var m;
+    switch (pais) {
+      case 'ES':
+        cp = cp.replace(/\s+/g, '');
+        if (!/^\d{5}$/.test(cp) || Number(cp.slice(0, 2)) < 1 || Number(cp.slice(0, 2)) > 52) {
+          return { ok: false, mensaje: 'El código postal no es válido (5 cifras).' };
+        }
+        if (['35', '38', '51', '52'].indexOf(cp.slice(0, 2)) !== -1) {
+          return { ok: false, mensaje: 'Ahora mismo solo enviamos a la península y Baleares. Escríbenos a libreriamayortesoro@gmail.com y lo miramos.' };
+        }
+        return { ok: true, cp: cp };
+      case 'PT':
+        m = cp.replace(/\s+/g, '').match(/^(\d{4})-?(\d{3})$/);
+        if (!m) return { ok: false, mensaje: 'El código postal de Portugal no es válido (formato 1234-567).' };
+        if (m[1].charAt(0) === '9') {
+          return { ok: false, mensaje: 'Ahora mismo solo enviamos a Portugal continental (no a Azores ni Madeira). Escríbenos a libreriamayortesoro@gmail.com y lo miramos.' };
+        }
+        return { ok: true, cp: m[1] + '-' + m[2] };
+      case 'FR':
+        cp = cp.replace(/\s+/g, '');
+        if (!/^\d{5}$/.test(cp) || Number(cp.slice(0, 2)) < 1 || Number(cp.slice(0, 2)) > 98) {
+          return { ok: false, mensaje: 'El código postal de Francia no es válido (5 cifras).' };
+        }
+        if (Number(cp.slice(0, 2)) > 95) {
+          return { ok: false, mensaje: 'Ahora mismo solo enviamos a Francia metropolitana. Escríbenos a libreriamayortesoro@gmail.com y lo miramos.' };
+        }
+        return { ok: true, cp: cp };
+      case 'DE':
+        cp = cp.replace(/\s+/g, '');
+        if (!/^\d{5}$/.test(cp)) return { ok: false, mensaje: 'El código postal de Alemania no es válido (5 cifras).' };
+        return { ok: true, cp: cp };
+      case 'NL':
+        m = cp.replace(/\s+/g, '').match(/^(\d{4})([A-Za-z]{2})$/);
+        if (!m) return { ok: false, mensaje: 'El código postal de Países Bajos no es válido (formato 1234 AB).' };
+        return { ok: true, cp: m[1] + ' ' + m[2].toUpperCase() };
+      case 'GB':
+        m = cp.replace(/\s+/g, '').toUpperCase().match(/^([A-Z]{1,2}\d[A-Z\d]?)(\d[A-Z]{2})$/);
+        if (!m) return { ok: false, mensaje: 'El código postal del Reino Unido no es válido (por ejemplo SW1A 1AA).' };
+        if (/^(GY|JE|IM)/.test(m[1])) {
+          return { ok: false, mensaje: 'Ahora mismo no enviamos a las Islas del Canal ni a la Isla de Man. Escríbenos a libreriamayortesoro@gmail.com y lo miramos.' };
+        }
+        return { ok: true, cp: m[1] + ' ' + m[2] };
+      default:
+        return { ok: false, mensaje: 'País de envío no válido.' };
+    }
+  }
+
+  var API = {
+    RECARGO: RECARGO,
+    TASA_GBP_EUR: TASA_GBP_EUR,
+    TRAMOS: TRAMOS,
+    PAISES: PAISES,
+    ORDEN: ORDEN,
+    indiceTramo: indiceTramo,
+    centimosTramo: centimosTramo,
+    costeEnvio: costeEnvio,
+    paisValido: paisValido,
+    validarCP: validarCP
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  else root.ShippingRates = API;
+})(typeof window !== 'undefined' ? window : this);
+````
+
+## File: js/admin/admin-encargos.js
+````javascript
+// ==========================================================================
+// Encargos personalizados en el panel de administración (admin.html)
+// --------------------------------------------------------------------------
+// Muestra las solicitudes de la colección "encargos": quién la ha pedido,
+// cómo quiere el libro, la imagen que ha subido para la portada, y permite
+// cambiar el estado y anotar el precio final que le has enviado por correo.
+// Va en un archivo aparte para no tocar js/admin/admin.js.
+// ==========================================================================
+(function () {
+  var wrap = document.getElementById('adminEncargos');
+  if (!wrap) return;
+
+  var lista = document.getElementById('adminEncargosList');
+  var vacio = document.getElementById('adminEncargosEmpty');
+
+  var ESTADOS = ['en-revision', 'presupuestado', 'aceptado', 'en-produccion', 'enviado', 'cancelado'];
+  var ETIQUETAS = {
+    'en-revision': 'En revisión',
+    presupuestado: 'Presupuesto enviado',
+    aceptado: 'Aceptado',
+    'en-produccion': 'En producción',
+    enviado: 'Enviado',
+    cancelado: 'Cancelado'
+  };
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  // Solo enlaces https a Firebase Storage (ver firestore.rules): nada de «javascript:» ni webs externas.
+  function urlSegura(u) { return typeof u === 'string' && u.indexOf('https://firebasestorage.googleapis.com/') === 0; }
+  function fmtEUR(n) { return (n || 0).toFixed(2).replace('.', ',') + '\u00A0€'; }
+
+  function encargoHTML(e) {
+    var fecha = e.createdAt && e.createdAt.toDate
+      ? e.createdAt.toDate().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      : 'Procesando…';
+
+    var opciones = ESTADOS.map(function (v) {
+      return '<option value="' + v + '"' + (e.estado === v ? ' selected' : '') + '>' + ETIQUETAS[v] + '</option>';
+    }).join('');
+
+    return '<details class="admin-order-card" data-id="' + esc(e._id) + '">' +
+      '<summary>' +
+        '<span class="admin-order-cliente">' + esc(e.libroTitulo || 'Encargo') +
+          '<small>' + esc(e.clienteNombre || '') + ' · ' + esc(e.clienteEmail || '') + '</small></span>' +
+        '<span class="admin-order-fecha">' + fecha + '</span>' +
+        '<span class="order-status">' + esc(ETIQUETAS[e.estado] || 'En revisión') + '</span>' +
+      '</summary>' +
+      '<div class="admin-order-body">' +
+        '<div class="admin-order-col">' +
+          '<h4>Cómo lo quiere</h4>' +
+          '<p class="admin-order-line">' + esc(e.cantidad || 1) + ' ejemplar(es)</p>' +
+          '<p class="admin-order-line">' + esc(e.encuadernacion || '') + ' · ' + esc(e.tamano || '') + '</p>' +
+          '<p class="admin-order-line">Cubierta ' + esc(e.acabado || '') + ' · Papel ' + esc(e.papel || '') + '</p>' +
+          (e.textoPortada ? '<p class="admin-order-line">Texto en portada: «' + esc(e.textoPortada) + '»</p>' : '') +
+          (e.notas ? '<p class="admin-order-line">Notas: ' + esc(e.notas) + '</p>' : '') +
+          (e.clienteTelefono ? '<p class="admin-order-line">Tel: ' + esc(e.clienteTelefono) + '</p>' : '') +
+        '</div>' +
+        '<div class="admin-order-col">' +
+          '<h4>Imagen para la portada</h4>' +
+          (urlSegura(e.portadaUrl)
+            ? '<a href="' + esc(e.portadaUrl) + '" target="_blank" rel="noopener noreferrer">' +
+                '<img src="' + esc(e.portadaUrl) + '" alt="Imagen enviada por el cliente" class="admin-encargo-img">' +
+              '</a>' +
+              '<p class="admin-order-line"><a href="' + esc(e.portadaUrl) + '" target="_blank" rel="noopener noreferrer">Abrir / descargar</a></p>'
+            : '<p class="admin-order-line">Sin imagen.</p>') +
+        '</div>' +
+        '<div class="admin-order-col admin-order-actions">' +
+          '<label>Estado' +
+            '<select data-encargo-estado>' + opciones + '</select>' +
+          '</label>' +
+          '<label>Precio final (€)' +
+            '<input type="number" step="0.01" min="0" data-encargo-precio value="' +
+              (typeof e.precioFinal === 'number' ? e.precioFinal : '') + '">' +
+          '</label>' +
+          '<button type="button" class="btn btn--primary btn--sm" data-encargo-guardar>Guardar</button>' +
+          '<p class="admin-order-line" data-encargo-msg hidden></p>' +
+          (typeof e.precioFinal === 'number' ? '<p class="admin-order-line">Guardado: ' + fmtEUR(e.precioFinal) + '</p>' : '') +
+          '<p class="admin-order-line"><a href="mailto:' + esc(e.clienteEmail || '') +
+            '?subject=' + encodeURIComponent('Tu pedido personalizado — Librería tu mayor tesoro') +
+            '">Escribir al cliente</a></p>' +
+        '</div>' +
+      '</div>' +
+    '</details>';
+  }
+
+  function cargar() {
+    if (!window.fbDb) return;
+    window.fbDb.collection('encargos').get().then(function (snap) {
+      var docs = [];
+      snap.forEach(function (d) {
+        var data = d.data();
+        data._id = d.id;
+        docs.push(data);
+      });
+      docs.sort(function (a, b) {
+        var fa = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
+        var fb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
+        return fb - fa;
+      });
+      vacio.hidden = docs.length > 0;
+      lista.innerHTML = docs.map(encargoHTML).join('');
+    }).catch(function (err) {
+      console.error('No se han podido cargar los encargos', err);
+    });
+  }
+
+  lista.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-encargo-guardar]');
+    if (!btn) return;
+    var card = btn.closest('[data-id]');
+    var id = card.getAttribute('data-id');
+    var estado = card.querySelector('[data-encargo-estado]').value;
+    var precioRaw = card.querySelector('[data-encargo-precio]').value;
+    var msg = card.querySelector('[data-encargo-msg]');
+
+    var cambios = { estado: estado };
+    if (precioRaw !== '') cambios.precioFinal = parseFloat(precioRaw);
+
+    btn.disabled = true;
+    window.fbDb.collection('encargos').doc(id).update(cambios).then(function () {
+      msg.textContent = 'Guardado.';
+      msg.hidden = false;
+    }).catch(function (err) {
+      console.error('No se ha podido guardar el encargo', err);
+      msg.textContent = 'No se ha podido guardar.';
+      msg.hidden = false;
+    }).finally(function () {
+      btn.disabled = false;
+    });
+  });
+
+  // Se carga cuando admin.js ya ha comprobado que eres administrador:
+  // esperamos a que el panel deje de estar oculto.
+  var dashboard = document.getElementById('adminDashboard');
+  var observer = new MutationObserver(function () {
+    if (!dashboard.hidden) {
+      observer.disconnect();
+      cargar();
+    }
+  });
+  if (dashboard) {
+    if (!dashboard.hidden) cargar();
+    else observer.observe(dashboard, { attributes: true, attributeFilter: ['hidden'] });
+  }
+})();
+````
+
+## File: js/core/config.js
+````javascript
+// ==========================================================================
+// CONFIGURACIÓN — sustituye estos valores por los de TU propio proyecto
+// ==========================================================================
+// No pasa nada por dejar esta información en el código: son claves públicas
+// pensadas para usarse en el navegador (la seguridad real la dan las reglas
+// de Firestore y la verificación de dominio, no el secreto de esta clave).
+
+// 1) Firebase → Configuración del proyecto → Tus apps → SDK de Firebase
+var firebaseConfig = {
+  apiKey: "AIzaSyDGOeVoojBP6LHv3prtvuC2c8N_vy3uVRA",
+  // IMPORTANTE (inicio de sesión con Google y otros proveedores): el dominio
+  // de autenticación debe ser el MISMO que el de la web. Si es otro (como
+  // "...firebaseapp.com" mientras la web está en libreriatumayortesoro.com),
+  // los navegadores actuales (Chrome, Safari, Firefox) bloquean el almacenamiento
+  // que comparte con la web y el inicio de sesión "vuelve" sin haberse hecho,
+  // sin dar ningún error. Por eso aquí se usa el dominio desde el que se visita
+  // la web. Para que funcione hay que dar de alta una vez, en Google Cloud,
+  // https://TU-DOMINIO/__/auth/handler (ver las instrucciones que te di).
+  // En local, en web.app o en firebaseapp.com se sigue usando el de siempre.
+  authDomain: /(^|\.)libreriatumayortesoro\.com$/.test(window.location.hostname)
+    ? window.location.hostname
+    : "libreria-tu-mayor-tesoro.firebaseapp.com",
+  projectId: "libreria-tu-mayor-tesoro",
+  storageBucket: "libreria-tu-mayor-tesoro.firebasestorage.app",
+  messagingSenderId: "405006984944",
+  appId: "1:405006984944:web:5529e946c4984932520435"
+};
+
+// 2) EmailJS → Account → General (Public Key) y Email Services / Email Templates
+var emailjsConfig = {
+  publicKey: "Z8d0FXpZong8v6zMg",
+  serviceId: "service_35rkith",
+  customerTemplateId: "template_q9dhnch",
+  ownerTemplateId: "template_iai6flh",
+  ownerEmail: "libreriamayortesoro@gmail.com"
+};
+
+// 3) App Check (opcional, pero muy recomendable) — protege tus funciones y
+// tu base de datos de bots y scripts automáticos que intenten llamarlas
+// sin pasar por tu web de verdad (spam de pedidos, fuerza bruta, etc.).
+// Pasos para activarlo:
+//   a) Firebase Console → Compilación → App Check → Apps → tu app web →
+//      "Registrar" → proveedor "reCAPTCHA Enterprise" → te da una clave de sitio.
+//   b) Pega esa clave aquí abajo, entre las comillas.
+//   c) Sube los cambios y espera a ver tráfico verificado en el panel de
+//      App Check (columna "Solicitudes verificadas") durante uno o dos días.
+//   d) SOLO cuando veas que la mayoría del tráfico ya llega verificado,
+//      activa la aplicación forzosa ("Enforce") en App Check para
+//      Firestore, Storage y Functions. Hazlo en ese orden y no antes,
+//      o corres el riesgo de bloquear a clientes reales por error.
+// Mientras esta clave esté vacía, App Check simplemente no se activa y la
+// web sigue funcionando exactamente igual que ahora.
+var APPCHECK_SITE_KEY = "6LdUPcotAAAAAETPbh8wVT_FdklB1r_xCkNkQfSh";
+
+// 4) Panel de administración (admin.html) — UID(s) de Firebase Authentication
+// que pueden entrar a gestionar los pedidos. Consíguelo en:
+// Firebase Console → Authentication → Users → columna "User UID" (copia el
+// de la cuenta con la que quieras administrar la tienda) y pégalo aquí.
+// Puedes añadir varios UIDs separados por comas si más de una persona
+// gestiona los pedidos.
+var ADMIN_UIDS = [
+  "EPkK3ItKBRhA5bNeqs9PKbM0svB3",
+  "RnQM0DI9orPiC66aB1ScrtyBYtA2"
+];
+
+// 4) Formas de iniciar sesión que se muestran en "Mi cuenta".
+// Además del correo con contraseña, que siempre está. Pon "true" solo en las que
+// ya hayas activado en Firebase → Authentication → Método de acceso:
+//   google     → ya activado
+//   emailLink  → "Enlace por correo": entrar sin contraseña. Se activa en Firebase
+//                → Authentication → Método de acceso → Correo electrónico/contraseña
+//                → marca "Vínculo de correo electrónico (acceso sin contraseña)".
+//   facebook   → requiere crear una app en developers.facebook.com
+//   apple      → requiere cuenta de Apple Developer (99 $/año)
+//   microsoft  → requiere registrar una app en Microsoft Entra (gratis)
+var metodosAcceso = {
+  google: true,
+  emailLink: true,
+  facebook: false,
+  apple: false,
+  microsoft: false
+};
+
+// 5) Verificación del correo con código. Las cuentas con correo y contraseña
+// creadas a partir de esta fecha deben verificar su correo (código de 6 dígitos)
+// antes de comprar. Las anteriores no se bloquean. Debe coincidir con
+// VERIFICACION_OBLIGATORIA_DESDE en functions/index.js.
+var VERIFICACION_OBLIGATORIA_DESDE = Date.parse('2026-09-21T00:00:00Z');
 ````
 
 ## File: js/data/books-data.js
@@ -7479,441 +11691,6 @@ window.portadaMiniaturaHTML = function (it, esc) {
 };
 ````
 
-## File: js/data/ew-pricing.js
-````javascript
-// ==========================================================================
-// Precios de impresión bajo demanda — Colección Elena G. White (24BookPrint)
-// ARCHIVO GENERADO A PARTIR DE: precios_libros_elena_white.pdf
-// No editar los números a mano: si el proveedor manda una tabla nueva,
-// hay que regenerar este archivo entero a partir del PDF nuevo.
-//
-// Contiene:
-//   1) EW_PRICE_TABLE  → precio de fábrica (los del PDF, SIN el euro extra)
-//      para cada uno de los 99 títulos, en las 5 combinaciones de
-//      tipo+tamaño habilitadas en la tienda:
-//        - bolsillo        (Tapa blanda, 110 x 180 mm)
-//        - a5              (Tapa blanda, 148 x 210 mm)
-//        - mediano_blanda  (Tapa blanda, 155 x 235 mm)
-//        - mediano_dura    (Tapa dura,   155 x 235 mm)
-//        - grande_dura     (Tapa dura,   193 x 260 mm)
-//      y dentro de cada tamaño, por acabado/papel:
-//        tapa blanda → mate_crema, mate_offset, mate_semi,
-//                      brillo_crema, brillo_offset, brillo_semi
-//        tapa dura   → crema, offset, semi (el acabado mate/brillo no
-//                      cambia el precio en tapa dura, según el PDF)
-//
-//   2) EW_BOOK_DEFAULTS → para cada libro publicado en la tienda:
-//      - la combinación y precio que tiene AHORA MISMO por defecto (no se
-//        toca si el cliente no cambia nada).
-//      - "extra" (opcional): otras combinaciones que TAMBIÉN estaban ya
-//        publicadas en la tienda con su propio precio, normalmente porque
-//        antes eran una ficha de producto aparte (p. ej. "... Tapa dura")
-//        que se ha unificado dentro de esta misma ficha. Si el cliente
-//        elige una de esas combinaciones, se respeta ese precio ya
-//        publicado en vez de calcularlo con la tabla del PDF + 1 €.
-//
-//   3) window.getEWPrice(bookId, tipo, tamano, acabado, papel) → precio
-//      final en euros para esa combinación:
-//        - combinación por defecto del libro → precio ya publicado, tal cual.
-//        - combinación dentro de "extra"     → ese precio ya publicado, tal cual.
-//        - cualquier otra combinación        → precio del PDF para esa
-//          combinación + 1,00 € (el € de subida acordado para todo lo que
-//          no estaba ya publicado).
-//      Devuelve null si la combinación no existe (p. ej. tapa dura no
-//      tiene tamaño "bolsillo") o si el libro no tiene tabla de precios.
-// ==========================================================================
-
-window.EW_PRICE_TABLE = {"A Fin de Conocerle":{"bolsillo":{"pages":396,"mate_crema":6.92,"mate_offset":6.79,"mate_semi":7.51,"brillo_crema":6.94,"brillo_offset":6.81,"brillo_semi":7.53},"a5":{"pages":396,"mate_crema":8.51,"mate_offset":8.32,"mate_semi":9.21,"brillo_crema":8.3,"brillo_offset":8.2,"brillo_semi":9.18},"mediano_blanda":{"pages":396,"mate_crema":8.77,"mate_offset":8.57,"mate_semi":9.49,"brillo_crema":8.53,"brillo_offset":8.43,"brillo_semi":9.45},"mediano_dura":{"pages":396,"crema":15.34,"offset":15.14,"semi":16.06},"grande_dura":{"pages":396,"crema":19.55,"offset":19.29,"semi":21.13}},"Alza tus Ojos":{"bolsillo":{"pages":388,"mate_crema":6.85,"mate_offset":6.72,"mate_semi":7.44,"brillo_crema":6.87,"brillo_offset":6.74,"brillo_semi":7.46},"a5":{"pages":388,"mate_crema":8.44,"mate_offset":8.25,"mate_semi":9.14,"brillo_crema":8.24,"brillo_offset":8.13,"brillo_semi":9.11},"mediano_blanda":{"pages":388,"mate_crema":8.7,"mate_offset":8.5,"mate_semi":9.42,"brillo_crema":8.46,"brillo_offset":8.36,"brillo_semi":9.38},"mediano_dura":{"pages":388,"crema":15.27,"offset":15.07,"semi":15.99},"grande_dura":{"pages":388,"crema":19.48,"offset":19.22,"semi":21.06}},"Cada Día con Dios":{"bolsillo":{"pages":390,"mate_crema":6.87,"mate_offset":6.74,"mate_semi":7.46,"brillo_crema":6.89,"brillo_offset":6.76,"brillo_semi":7.48},"a5":{"pages":390,"mate_crema":8.46,"mate_offset":8.27,"mate_semi":9.16,"brillo_crema":8.25,"brillo_offset":8.15,"brillo_semi":9.13},"mediano_blanda":{"pages":390,"mate_crema":8.72,"mate_offset":8.52,"mate_semi":9.44,"brillo_crema":8.48,"brillo_offset":8.38,"brillo_semi":9.4},"mediano_dura":{"pages":390,"crema":15.28,"offset":15.08,"semi":16.0},"grande_dura":{"pages":390,"crema":19.49,"offset":19.23,"semi":21.07}},"Cartas a Jóvenes Enamorados":{"bolsillo":{"pages":94,"mate_crema":4.37,"mate_offset":4.24,"mate_semi":4.96,"brillo_crema":4.39,"brillo_offset":4.26,"brillo_semi":4.98},"a5":{"pages":94,"mate_crema":5.95,"mate_offset":5.76,"mate_semi":6.65,"brillo_crema":5.75,"brillo_offset":5.65,"brillo_semi":6.62},"mediano_blanda":{"pages":94,"mate_crema":6.22,"mate_offset":6.02,"mate_semi":6.94,"brillo_crema":5.98,"brillo_offset":5.88,"brillo_semi":6.9},"mediano_dura":{"pages":94,"crema":12.48,"offset":12.28,"semi":13.2},"grande_dura":{"pages":94,"crema":16.69,"offset":16.43,"semi":18.27}},"Colección Kress":{"bolsillo":{"pages":253,"mate_crema":5.71,"mate_offset":5.58,"mate_semi":6.3,"brillo_crema":5.73,"brillo_offset":5.6,"brillo_semi":6.32},"a5":{"pages":253,"mate_crema":7.3,"mate_offset":7.11,"mate_semi":8.0,"brillo_crema":7.09,"brillo_offset":6.99,"brillo_semi":7.97},"mediano_blanda":{"pages":253,"mate_crema":7.56,"mate_offset":7.36,"mate_semi":8.28,"brillo_crema":7.32,"brillo_offset":7.22,"brillo_semi":8.24},"mediano_dura":{"pages":253,"crema":13.99,"offset":13.79,"semi":14.71},"grande_dura":{"pages":253,"crema":18.2,"offset":17.94,"semi":19.78}},"Conducción del Niño":{"bolsillo":{"pages":459,"mate_crema":7.45,"mate_offset":7.32,"mate_semi":8.04,"brillo_crema":7.47,"brillo_offset":7.34,"brillo_semi":8.06},"a5":{"pages":459,"mate_crema":9.04,"mate_offset":8.85,"mate_semi":9.74,"brillo_crema":8.84,"brillo_offset":8.73,"brillo_semi":9.71},"mediano_blanda":{"pages":459,"mate_crema":9.3,"mate_offset":9.1,"mate_semi":10.02,"brillo_crema":9.06,"brillo_offset":8.96,"brillo_semi":9.98},"mediano_dura":{"pages":459,"crema":15.94,"offset":15.74,"semi":16.66},"grande_dura":{"pages":459,"crema":20.15,"offset":19.89,"semi":21.73}},"Conflicto y Valor":{"bolsillo":{"pages":390,"mate_crema":6.87,"mate_offset":6.74,"mate_semi":7.46,"brillo_crema":6.89,"brillo_offset":6.76,"brillo_semi":7.48},"a5":{"pages":390,"mate_crema":8.46,"mate_offset":8.27,"mate_semi":9.16,"brillo_crema":8.25,"brillo_offset":8.15,"brillo_semi":9.13},"mediano_blanda":{"pages":390,"mate_crema":8.72,"mate_offset":8.52,"mate_semi":9.44,"brillo_crema":8.48,"brillo_offset":8.38,"brillo_semi":9.4},"mediano_dura":{"pages":390,"crema":15.28,"offset":15.08,"semi":16.0},"grande_dura":{"pages":390,"crema":19.49,"offset":19.23,"semi":21.07}},"Leyes sobre el Régimen Alimenticio":{"bolsillo":{"pages":486,"mate_crema":7.68,"mate_offset":7.55,"mate_semi":8.27,"brillo_crema":7.7,"brillo_offset":7.57,"brillo_semi":8.29},"a5":{"pages":486,"mate_crema":9.27,"mate_offset":9.08,"mate_semi":9.97,"brillo_crema":9.07,"brillo_offset":8.96,"brillo_semi":9.94},"mediano_blanda":{"pages":486,"mate_crema":9.53,"mate_offset":9.33,"mate_semi":10.25,"brillo_crema":9.29,"brillo_offset":9.19,"brillo_semi":10.21},"mediano_dura":{"pages":486,"crema":16.19,"offset":15.99,"semi":16.91},"grande_dura":{"pages":486,"crema":20.4,"offset":20.14,"semi":21.98}},"Consejos Sobre la Obra de la Escuela Sabática":{"bolsillo":{"pages":223,"mate_crema":5.46,"mate_offset":5.33,"mate_semi":6.05,"brillo_crema":5.48,"brillo_offset":5.35,"brillo_semi":6.07},"a5":{"pages":223,"mate_crema":7.04,"mate_offset":6.85,"mate_semi":7.75,"brillo_crema":6.84,"brillo_offset":6.74,"brillo_semi":7.71},"mediano_blanda":{"pages":223,"mate_crema":7.31,"mate_offset":7.11,"mate_semi":8.03,"brillo_crema":7.07,"brillo_offset":6.97,"brillo_semi":7.99},"mediano_dura":{"pages":223,"crema":13.7,"offset":13.5,"semi":14.42},"grande_dura":{"pages":223,"crema":17.91,"offset":17.65,"semi":19.49}},"Consejos Sobre la Salud":{"bolsillo":{"pages":692,"mate_crema":9.43,"mate_offset":9.3,"mate_semi":10.02,"brillo_crema":9.45,"brillo_offset":9.32,"brillo_semi":10.04},"a5":{"pages":692,"mate_crema":11.01,"mate_offset":10.82,"mate_semi":11.71,"brillo_crema":10.81,"brillo_offset":10.7,"brillo_semi":11.68},"mediano_blanda":{"pages":692,"mate_crema":11.28,"mate_offset":11.08,"mate_semi":12.0,"brillo_crema":11.04,"brillo_offset":10.94,"brillo_semi":11.96},"mediano_dura":{"pages":692,"crema":18.14,"offset":17.94,"semi":18.86},"grande_dura":{"pages":692,"crema":22.35,"offset":22.09,"semi":23.93}},"Consejos para la Iglesia":{"bolsillo":{"pages":489,"mate_crema":7.71,"mate_offset":7.58,"mate_semi":8.3,"brillo_crema":7.73,"brillo_offset":7.6,"brillo_semi":8.32},"a5":{"pages":489,"mate_crema":9.29,"mate_offset":9.1,"mate_semi":10.0,"brillo_crema":9.09,"brillo_offset":8.99,"brillo_semi":9.96},"mediano_blanda":{"pages":489,"mate_crema":9.56,"mate_offset":9.36,"mate_semi":10.28,"brillo_crema":9.32,"brillo_offset":9.22,"brillo_semi":10.24},"mediano_dura":{"pages":489,"crema":16.22,"offset":16.02,"semi":16.94},"grande_dura":{"pages":489,"crema":20.43,"offset":20.17,"semi":22.01}},"Consejos para los Maestros":{"bolsillo":{"pages":455,"mate_crema":7.42,"mate_offset":7.29,"mate_semi":8.01,"brillo_crema":7.44,"brillo_offset":7.31,"brillo_semi":8.03},"a5":{"pages":455,"mate_crema":9.01,"mate_offset":8.82,"mate_semi":9.71,"brillo_crema":8.8,"brillo_offset":8.7,"brillo_semi":9.68},"mediano_blanda":{"pages":455,"mate_crema":9.27,"mate_offset":9.07,"mate_semi":9.99,"brillo_crema":9.03,"brillo_offset":8.93,"brillo_semi":9.95},"mediano_dura":{"pages":455,"crema":15.9,"offset":15.7,"semi":16.62},"grande_dura":{"pages":455,"crema":20.11,"offset":19.85,"semi":21.69}},"Consejos sobre Mayordomía Cristiana":{"bolsillo":{"pages":326,"mate_crema":6.33,"mate_offset":6.2,"mate_semi":6.92,"brillo_crema":6.35,"brillo_offset":6.22,"brillo_semi":6.94},"a5":{"pages":326,"mate_crema":7.92,"mate_offset":7.73,"mate_semi":8.62,"brillo_crema":7.71,"brillo_offset":7.61,"brillo_semi":8.59},"mediano_blanda":{"pages":326,"mate_crema":8.18,"mate_offset":7.98,"mate_semi":8.9,"brillo_crema":7.94,"brillo_offset":7.84,"brillo_semi":8.86},"mediano_dura":{"pages":326,"crema":14.68,"offset":14.48,"semi":15.4},"grande_dura":{"pages":326,"crema":18.89,"offset":18.63,"semi":20.47}},"Cristo Nuestro Salvador":{"bolsillo":{"pages":118,"mate_crema":4.57,"mate_offset":4.44,"mate_semi":5.16,"brillo_crema":4.59,"brillo_offset":4.46,"brillo_semi":5.18},"a5":{"pages":118,"mate_crema":6.16,"mate_offset":5.97,"mate_semi":6.86,"brillo_crema":5.95,"brillo_offset":5.85,"brillo_semi":6.83},"mediano_blanda":{"pages":118,"mate_crema":6.42,"mate_offset":6.22,"mate_semi":7.14,"brillo_crema":6.18,"brillo_offset":6.08,"brillo_semi":7.1},"mediano_dura":{"pages":118,"crema":12.71,"offset":12.51,"semi":13.43},"grande_dura":{"pages":118,"crema":16.92,"offset":16.66,"semi":18.5}},"Cristo en Su Santuario":{"bolsillo":{"pages":128,"mate_crema":4.65,"mate_offset":4.52,"mate_semi":5.24,"brillo_crema":4.67,"brillo_offset":4.54,"brillo_semi":5.26},"a5":{"pages":128,"mate_crema":6.24,"mate_offset":6.05,"mate_semi":6.94,"brillo_crema":6.04,"brillo_offset":5.93,"brillo_semi":6.91},"mediano_blanda":{"pages":128,"mate_crema":6.5,"mate_offset":6.3,"mate_semi":7.22,"brillo_crema":6.26,"brillo_offset":6.16,"brillo_semi":7.18},"mediano_dura":{"pages":128,"crema":12.81,"offset":12.61,"semi":13.53},"grande_dura":{"pages":128,"crema":17.02,"offset":16.76,"semi":18.6}},"De la Cuidad al Campo":{"bolsillo":{"pages":92,"mate_crema":4.35,"mate_offset":4.22,"mate_semi":4.94,"brillo_crema":4.37,"brillo_offset":4.24,"brillo_semi":4.96},"a5":{"pages":92,"mate_crema":5.94,"mate_offset":5.75,"mate_semi":6.64,"brillo_crema":5.73,"brillo_offset":5.63,"brillo_semi":6.61},"mediano_blanda":{"pages":92,"mate_crema":6.2,"mate_offset":6.0,"mate_semi":6.92,"brillo_crema":5.96,"brillo_offset":5.86,"brillo_semi":6.88},"mediano_dura":{"pages":92,"crema":12.46,"offset":12.26,"semi":13.18},"grande_dura":{"pages":92,"crema":16.67,"offset":16.41,"semi":18.25}},"Desde el Corazón":{"bolsillo":{"pages":382,"mate_crema":6.8,"mate_offset":6.67,"mate_semi":7.39,"brillo_crema":6.82,"brillo_offset":6.69,"brillo_semi":7.41},"a5":{"pages":382,"mate_crema":8.39,"mate_offset":8.2,"mate_semi":9.09,"brillo_crema":8.19,"brillo_offset":8.08,"brillo_semi":9.06},"mediano_blanda":{"pages":382,"mate_crema":8.65,"mate_offset":8.45,"mate_semi":9.37,"brillo_crema":8.41,"brillo_offset":8.31,"brillo_semi":9.33},"mediano_dura":{"pages":382,"crema":15.21,"offset":15.01,"semi":15.93},"grande_dura":{"pages":382,"crema":19.42,"offset":19.16,"semi":21.0}},"Dios nos Cuida":{"bolsillo":{"pages":409,"mate_crema":7.03,"mate_offset":6.9,"mate_semi":7.62,"brillo_crema":7.05,"brillo_offset":6.92,"brillo_semi":7.64},"a5":{"pages":409,"mate_crema":8.62,"mate_offset":8.43,"mate_semi":9.32,"brillo_crema":8.41,"brillo_offset":8.31,"brillo_semi":9.29},"mediano_blanda":{"pages":409,"mate_crema":8.88,"mate_offset":8.68,"mate_semi":9.6,"brillo_crema":8.64,"brillo_offset":8.54,"brillo_semi":9.56},"mediano_dura":{"pages":409,"crema":15.46,"offset":15.26,"semi":16.18},"grande_dura":{"pages":409,"crema":19.67,"offset":19.41,"semi":21.25}},"El Camino a Cristo":{"bolsillo":{"pages":94,"mate_crema":4.37,"mate_offset":4.24,"mate_semi":4.96,"brillo_crema":4.39,"brillo_offset":4.26,"brillo_semi":4.98},"a5":{"pages":94,"mate_crema":5.95,"mate_offset":5.76,"mate_semi":6.65,"brillo_crema":5.75,"brillo_offset":5.65,"brillo_semi":6.62},"mediano_blanda":{"pages":94,"mate_crema":6.22,"mate_offset":6.02,"mate_semi":6.94,"brillo_crema":5.98,"brillo_offset":5.88,"brillo_semi":6.9},"mediano_dura":{"pages":94,"crema":12.48,"offset":12.28,"semi":13.2},"grande_dura":{"pages":94,"crema":16.69,"offset":16.43,"semi":18.27}},"El Colportor Evangélico":{"bolsillo":{"pages":194,"mate_crema":5.21,"mate_offset":5.08,"mate_semi":5.8,"brillo_crema":5.23,"brillo_offset":5.1,"brillo_semi":5.82},"a5":{"pages":194,"mate_crema":6.8,"mate_offset":6.61,"mate_semi":7.5,"brillo_crema":6.6,"brillo_offset":6.49,"brillo_semi":7.47},"mediano_blanda":{"pages":194,"mate_crema":7.06,"mate_offset":6.86,"mate_semi":7.78,"brillo_crema":6.82,"brillo_offset":6.72,"brillo_semi":7.74},"mediano_dura":{"pages":194,"crema":13.43,"offset":13.23,"semi":14.15},"grande_dura":{"pages":194,"crema":17.64,"offset":17.38,"semi":19.22}},"El Conflicto Inminente":{"bolsillo":{"pages":118,"mate_crema":4.57,"mate_offset":4.44,"mate_semi":5.16,"brillo_crema":4.59,"brillo_offset":4.46,"brillo_semi":5.18},"a5":{"pages":118,"mate_crema":6.16,"mate_offset":5.97,"mate_semi":6.86,"brillo_crema":5.95,"brillo_offset":5.85,"brillo_semi":6.83},"mediano_blanda":{"pages":118,"mate_crema":6.42,"mate_offset":6.22,"mate_semi":7.14,"brillo_crema":6.18,"brillo_offset":6.08,"brillo_semi":7.1},"mediano_dura":{"pages":118,"crema":12.71,"offset":12.51,"semi":13.43},"grande_dura":{"pages":118,"crema":16.92,"offset":16.66,"semi":18.5}},"El Conflicto de los Siglos":{"bolsillo":{"pages":654,"mate_crema":9.1,"mate_offset":8.97,"mate_semi":9.69,"brillo_crema":9.12,"brillo_offset":8.99,"brillo_semi":9.71},"a5":{"pages":654,"mate_crema":10.69,"mate_offset":10.5,"mate_semi":11.39,"brillo_crema":10.49,"brillo_offset":10.38,"brillo_semi":11.36},"mediano_blanda":{"pages":654,"mate_crema":10.95,"mate_offset":10.75,"mate_semi":11.67,"brillo_crema":10.71,"brillo_offset":10.61,"brillo_semi":11.63},"mediano_dura":{"pages":654,"crema":17.78,"offset":17.58,"semi":18.5},"grande_dura":{"pages":654,"crema":21.99,"offset":21.73,"semi":23.57}},"El Cristo Triunfante":{"bolsillo":{"pages":390,"mate_crema":6.87,"mate_offset":6.74,"mate_semi":7.46,"brillo_crema":6.89,"brillo_offset":6.76,"brillo_semi":7.48},"a5":{"pages":390,"mate_crema":8.46,"mate_offset":8.27,"mate_semi":9.16,"brillo_crema":8.25,"brillo_offset":8.15,"brillo_semi":9.13},"mediano_blanda":{"pages":390,"mate_crema":8.72,"mate_offset":8.52,"mate_semi":9.44,"brillo_crema":8.48,"brillo_offset":8.38,"brillo_semi":9.4},"mediano_dura":{"pages":390,"crema":15.28,"offset":15.08,"semi":16.0},"grande_dura":{"pages":390,"crema":19.49,"offset":19.23,"semi":21.07}},"El Deseado de Todas las Gentes":{"bolsillo":{"pages":782,"mate_crema":10.19,"mate_offset":10.06,"mate_semi":10.78,"brillo_crema":10.21,"brillo_offset":10.08,"brillo_semi":10.8},"a5":{"pages":782,"mate_crema":11.77,"mate_offset":11.58,"mate_semi":12.47,"brillo_crema":11.57,"brillo_offset":11.47,"brillo_semi":12.44},"mediano_blanda":{"pages":782,"mate_crema":12.04,"mate_offset":11.84,"mate_semi":12.76,"brillo_crema":11.8,"brillo_offset":11.7,"brillo_semi":12.72},"mediano_dura":{"pages":782,"crema":18.99,"offset":18.79,"semi":19.71},"grande_dura":{"pages":782,"crema":23.2,"offset":22.94,"semi":24.78}},"El Discurso Maestro de Jesucristo":{"bolsillo":{"pages":120,"mate_crema":4.59,"mate_offset":4.46,"mate_semi":5.18,"brillo_crema":4.61,"brillo_offset":4.48,"brillo_semi":5.2},"a5":{"pages":120,"mate_crema":6.17,"mate_offset":5.98,"mate_semi":6.87,"brillo_crema":5.97,"brillo_offset":5.87,"brillo_semi":6.84},"mediano_blanda":{"pages":120,"mate_crema":6.44,"mate_offset":6.24,"mate_semi":7.16,"brillo_crema":6.2,"brillo_offset":6.1,"brillo_semi":7.12},"mediano_dura":{"pages":120,"crema":12.73,"offset":12.53,"semi":13.45},"grande_dura":{"pages":120,"crema":16.94,"offset":16.68,"semi":18.52}},"El Evangelismo":{"bolsillo":{"pages":579,"mate_crema":8.47,"mate_offset":8.34,"mate_semi":9.06,"brillo_crema":8.49,"brillo_offset":8.36,"brillo_semi":9.08},"a5":{"pages":579,"mate_crema":10.06,"mate_offset":9.87,"mate_semi":10.76,"brillo_crema":9.85,"brillo_offset":9.75,"brillo_semi":10.73},"mediano_blanda":{"pages":579,"mate_crema":10.32,"mate_offset":10.12,"mate_semi":11.04,"brillo_crema":10.08,"brillo_offset":9.98,"brillo_semi":11.0},"mediano_dura":{"pages":579,"crema":17.07,"offset":16.87,"semi":17.79},"grande_dura":{"pages":579,"crema":21.28,"offset":21.02,"semi":22.86}},"El Hogar Cristiano":{"bolsillo":{"pages":452,"mate_crema":7.4,"mate_offset":7.27,"mate_semi":7.99,"brillo_crema":7.42,"brillo_offset":7.29,"brillo_semi":8.01},"a5":{"pages":452,"mate_crema":8.98,"mate_offset":8.79,"mate_semi":9.68,"brillo_crema":8.78,"brillo_offset":8.67,"brillo_semi":9.65},"mediano_blanda":{"pages":452,"mate_crema":9.25,"mate_offset":9.05,"mate_semi":9.97,"brillo_crema":9.01,"brillo_offset":8.91,"brillo_semi":9.93},"mediano_dura":{"pages":452,"crema":15.87,"offset":15.67,"semi":16.59},"grande_dura":{"pages":452,"crema":20.08,"offset":19.82,"semi":21.66}},"El Ministerio Médico":{"bolsillo":{"pages":601,"mate_crema":8.66,"mate_offset":8.53,"mate_semi":9.25,"brillo_crema":8.68,"brillo_offset":8.55,"brillo_semi":9.27},"a5":{"pages":601,"mate_crema":10.24,"mate_offset":10.05,"mate_semi":10.94,"brillo_crema":10.04,"brillo_offset":9.93,"brillo_semi":10.91},"mediano_blanda":{"pages":601,"mate_crema":10.51,"mate_offset":10.31,"mate_semi":11.23,"brillo_crema":10.27,"brillo_offset":10.17,"brillo_semi":11.19},"mediano_dura":{"pages":601,"crema":17.28,"offset":17.08,"semi":18.0},"grande_dura":{"pages":601,"crema":21.49,"offset":21.23,"semi":23.07}},"El Ministerio Pastoral":{"bolsillo":{"pages":322,"mate_crema":6.3,"mate_offset":6.17,"mate_semi":6.89,"brillo_crema":6.32,"brillo_offset":6.19,"brillo_semi":6.91},"a5":{"pages":322,"mate_crema":7.88,"mate_offset":7.69,"mate_semi":8.58,"brillo_crema":7.68,"brillo_offset":7.57,"brillo_semi":8.55},"mediano_blanda":{"pages":322,"mate_crema":8.15,"mate_offset":7.95,"mate_semi":8.87,"brillo_crema":7.91,"brillo_offset":7.81,"brillo_semi":8.83},"mediano_dura":{"pages":322,"crema":14.64,"offset":14.44,"semi":15.36},"grande_dura":{"pages":322,"crema":18.85,"offset":18.59,"semi":20.43}},"El Ministerio de Curación":{"bolsillo":{"pages":368,"mate_crema":6.68,"mate_offset":6.55,"mate_semi":7.27,"brillo_crema":6.7,"brillo_offset":6.57,"brillo_semi":7.29},"a5":{"pages":368,"mate_crema":8.27,"mate_offset":8.08,"mate_semi":8.97,"brillo_crema":8.07,"brillo_offset":7.96,"brillo_semi":8.94},"mediano_blanda":{"pages":368,"mate_crema":8.53,"mate_offset":8.33,"mate_semi":9.25,"brillo_crema":8.29,"brillo_offset":8.19,"brillo_semi":9.21},"mediano_dura":{"pages":368,"crema":15.08,"offset":14.88,"semi":15.8},"grande_dura":{"pages":368,"crema":19.29,"offset":19.03,"semi":20.87}},"El Ministerio de Publicaciones":{"bolsillo":{"pages":389,"mate_crema":6.86,"mate_offset":6.73,"mate_semi":7.45,"brillo_crema":6.88,"brillo_offset":6.75,"brillo_semi":7.47},"a5":{"pages":389,"mate_crema":8.45,"mate_offset":8.26,"mate_semi":9.15,"brillo_crema":8.25,"brillo_offset":8.14,"brillo_semi":9.12},"mediano_blanda":{"pages":389,"mate_crema":8.71,"mate_offset":8.51,"mate_semi":9.43,"brillo_crema":8.47,"brillo_offset":8.37,"brillo_semi":9.39},"mediano_dura":{"pages":389,"crema":15.27,"offset":15.07,"semi":15.99},"grande_dura":{"pages":389,"crema":19.48,"offset":19.22,"semi":21.06}},"El Ministerio de la Bondad":{"bolsillo":{"pages":281,"mate_crema":5.95,"mate_offset":5.82,"mate_semi":6.54,"brillo_crema":5.97,"brillo_offset":5.84,"brillo_semi":6.56},"a5":{"pages":281,"mate_crema":7.53,"mate_offset":7.34,"mate_semi":8.24,"brillo_crema":7.33,"brillo_offset":7.23,"brillo_semi":8.2},"mediano_blanda":{"pages":281,"mate_crema":7.8,"mate_offset":7.6,"mate_semi":8.52,"brillo_crema":7.56,"brillo_offset":7.46,"brillo_semi":8.48},"mediano_dura":{"pages":281,"crema":14.25,"offset":14.05,"semi":14.97},"grande_dura":{"pages":281,"crema":18.46,"offset":18.2,"semi":20.04}},"El otro Poder":{"bolsillo":{"pages":133,"mate_crema":4.7,"mate_offset":4.57,"mate_semi":5.29,"brillo_crema":4.72,"brillo_offset":4.59,"brillo_semi":5.31},"a5":{"pages":133,"mate_crema":6.28,"mate_offset":6.09,"mate_semi":6.98,"brillo_crema":6.08,"brillo_offset":5.98,"brillo_semi":6.95},"mediano_blanda":{"pages":133,"mate_crema":6.55,"mate_offset":6.35,"mate_semi":7.27,"brillo_crema":6.31,"brillo_offset":6.21,"brillo_semi":7.23},"mediano_dura":{"pages":133,"crema":12.85,"offset":12.65,"semi":13.57},"grande_dura":{"pages":133,"crema":17.06,"offset":16.8,"semi":18.64}},"En el Desierto de la Tentación":{"bolsillo":{"pages":96,"mate_crema":4.38,"mate_offset":4.25,"mate_semi":4.97,"brillo_crema":4.4,"brillo_offset":4.27,"brillo_semi":4.99},"a5":{"pages":96,"mate_crema":5.97,"mate_offset":5.78,"mate_semi":6.67,"brillo_crema":5.77,"brillo_offset":5.66,"brillo_semi":6.64},"mediano_blanda":{"pages":96,"mate_crema":6.23,"mate_offset":6.03,"mate_semi":6.95,"brillo_crema":5.99,"brillo_offset":5.89,"brillo_semi":6.91},"mediano_dura":{"pages":96,"crema":12.5,"offset":12.3,"semi":13.22},"grande_dura":{"pages":96,"crema":16.71,"offset":16.45,"semi":18.29}},"En los Lugares Celestiales":{"bolsillo":{"pages":388,"mate_crema":6.85,"mate_offset":6.72,"mate_semi":7.44,"brillo_crema":6.87,"brillo_offset":6.74,"brillo_semi":7.46},"a5":{"pages":388,"mate_crema":8.44,"mate_offset":8.25,"mate_semi":9.14,"brillo_crema":8.24,"brillo_offset":8.13,"brillo_semi":9.11},"mediano_blanda":{"pages":388,"mate_crema":8.7,"mate_offset":8.5,"mate_semi":9.42,"brillo_crema":8.46,"brillo_offset":8.36,"brillo_semi":9.38},"mediano_dura":{"pages":388,"crema":15.27,"offset":15.07,"semi":15.99},"grande_dura":{"pages":388,"crema":19.48,"offset":19.22,"semi":21.06}},"Eventos de los Últimos Días":{"bolsillo":{"pages":242,"mate_crema":5.62,"mate_offset":5.49,"mate_semi":6.21,"brillo_crema":5.64,"brillo_offset":5.51,"brillo_semi":6.23},"a5":{"pages":242,"mate_crema":7.2,"mate_offset":7.01,"mate_semi":7.91,"brillo_crema":7.0,"brillo_offset":6.9,"brillo_semi":7.87},"mediano_blanda":{"pages":242,"mate_crema":7.47,"mate_offset":7.27,"mate_semi":8.19,"brillo_crema":7.23,"brillo_offset":7.13,"brillo_semi":8.15},"mediano_dura":{"pages":242,"crema":13.88,"offset":13.68,"semi":14.6},"grande_dura":{"pages":242,"crema":18.09,"offset":17.83,"semi":19.67}},"Exaltad a Jesús":{"bolsillo":{"pages":398,"mate_crema":6.94,"mate_offset":6.81,"mate_semi":7.53,"brillo_crema":6.96,"brillo_offset":6.83,"brillo_semi":7.55},"a5":{"pages":398,"mate_crema":8.52,"mate_offset":8.33,"mate_semi":9.23,"brillo_crema":8.32,"brillo_offset":8.22,"brillo_semi":9.19},"mediano_blanda":{"pages":398,"mate_crema":8.79,"mate_offset":8.59,"mate_semi":9.51,"brillo_crema":8.55,"brillo_offset":8.45,"brillo_semi":9.47},"mediano_dura":{"pages":398,"crema":15.36,"offset":15.16,"semi":16.08},"grande_dura":{"pages":398,"crema":19.57,"offset":19.31,"semi":21.15}},"Fe y Obras":{"bolsillo":{"pages":107,"mate_crema":4.48,"mate_offset":4.35,"mate_semi":5.07,"brillo_crema":4.5,"brillo_offset":4.37,"brillo_semi":5.09},"a5":{"pages":107,"mate_crema":6.06,"mate_offset":5.87,"mate_semi":6.76,"brillo_crema":5.86,"brillo_offset":5.76,"brillo_semi":6.73},"mediano_blanda":{"pages":107,"mate_crema":6.33,"mate_offset":6.13,"mate_semi":7.05,"brillo_crema":6.09,"brillo_offset":5.99,"brillo_semi":7.01},"mediano_dura":{"pages":107,"crema":12.61,"offset":12.41,"semi":13.33},"grande_dura":{"pages":107,"crema":16.82,"offset":16.56,"semi":18.4}},"Hijas de Dios":{"bolsillo":{"pages":281,"mate_crema":5.95,"mate_offset":5.82,"mate_semi":6.54,"brillo_crema":5.97,"brillo_offset":5.84,"brillo_semi":6.56},"a5":{"pages":281,"mate_crema":7.53,"mate_offset":7.34,"mate_semi":8.24,"brillo_crema":7.33,"brillo_offset":7.23,"brillo_semi":8.2},"mediano_blanda":{"pages":281,"mate_crema":7.8,"mate_offset":7.6,"mate_semi":8.52,"brillo_crema":7.56,"brillo_offset":7.46,"brillo_semi":8.48},"mediano_dura":{"pages":281,"crema":14.25,"offset":14.05,"semi":14.97},"grande_dura":{"pages":281,"crema":18.46,"offset":18.2,"semi":20.04}},"Hijos e Hijas de Dios":{"bolsillo":{"pages":396,"mate_crema":6.92,"mate_offset":6.79,"mate_semi":7.51,"brillo_crema":6.94,"brillo_offset":6.81,"brillo_semi":7.53},"a5":{"pages":396,"mate_crema":8.51,"mate_offset":8.32,"mate_semi":9.21,"brillo_crema":8.3,"brillo_offset":8.2,"brillo_semi":9.18},"mediano_blanda":{"pages":396,"mate_crema":8.77,"mate_offset":8.57,"mate_semi":9.49,"brillo_crema":8.53,"brillo_offset":8.43,"brillo_semi":9.45},"mediano_dura":{"pages":396,"crema":15.34,"offset":15.14,"semi":16.06},"grande_dura":{"pages":396,"crema":19.55,"offset":19.29,"semi":21.13}},"Historia de los Patriarcas y Profetas":{"bolsillo":{"pages":728,"mate_crema":9.73,"mate_offset":9.6,"mate_semi":10.32,"brillo_crema":9.75,"brillo_offset":9.62,"brillo_semi":10.34},"a5":{"pages":728,"mate_crema":11.32,"mate_offset":11.13,"mate_semi":12.02,"brillo_crema":11.11,"brillo_offset":11.01,"brillo_semi":11.99},"mediano_blanda":{"pages":728,"mate_crema":11.58,"mate_offset":11.38,"mate_semi":12.3,"brillo_crema":11.34,"brillo_offset":11.24,"brillo_semi":12.26},"mediano_dura":{"pages":728,"crema":18.48,"offset":18.28,"semi":19.2},"grande_dura":{"pages":728,"crema":22.69,"offset":22.43,"semi":24.27}},"Joyas de los Testimonios 1":{"bolsillo":{"pages":565,"mate_crema":8.35,"mate_offset":8.22,"mate_semi":8.94,"brillo_crema":8.37,"brillo_offset":8.24,"brillo_semi":8.96},"a5":{"pages":565,"mate_crema":9.94,"mate_offset":9.75,"mate_semi":10.64,"brillo_crema":9.73,"brillo_offset":9.63,"brillo_semi":10.61},"mediano_blanda":{"pages":565,"mate_crema":10.2,"mate_offset":10.0,"mate_semi":10.92,"brillo_crema":9.96,"brillo_offset":9.86,"brillo_semi":10.88},"mediano_dura":{"pages":565,"crema":16.94,"offset":16.74,"semi":17.66},"grande_dura":{"pages":565,"crema":21.15,"offset":20.89,"semi":22.73}},"Joyas de los Testimonios 2":{"bolsillo":{"pages":529,"mate_crema":8.05,"mate_offset":7.92,"mate_semi":8.64,"brillo_crema":8.07,"brillo_offset":7.94,"brillo_semi":8.66},"a5":{"pages":529,"mate_crema":9.63,"mate_offset":9.44,"mate_semi":10.33,"brillo_crema":9.43,"brillo_offset":9.33,"brillo_semi":10.3},"mediano_blanda":{"pages":529,"mate_crema":9.9,"mate_offset":9.7,"mate_semi":10.62,"brillo_crema":9.66,"brillo_offset":9.56,"brillo_semi":10.58},"mediano_dura":{"pages":529,"crema":16.6,"offset":16.4,"semi":17.32},"grande_dura":{"pages":529,"crema":20.81,"offset":20.55,"semi":22.39}},"Joyas de los Testimonios 3":{"bolsillo":{"pages":415,"mate_crema":7.08,"mate_offset":6.95,"mate_semi":7.67,"brillo_crema":7.1,"brillo_offset":6.97,"brillo_semi":7.69},"a5":{"pages":415,"mate_crema":8.67,"mate_offset":8.48,"mate_semi":9.37,"brillo_crema":8.47,"brillo_offset":8.36,"brillo_semi":9.34},"mediano_blanda":{"pages":415,"mate_crema":8.93,"mate_offset":8.73,"mate_semi":9.65,"brillo_crema":8.69,"brillo_offset":8.59,"brillo_semi":9.61},"mediano_dura":{"pages":415,"crema":15.52,"offset":15.32,"semi":16.24},"grande_dura":{"pages":415,"crema":19.73,"offset":19.47,"semi":21.31}},"La Edificación del Carácter":{"bolsillo":{"pages":79,"mate_crema":4.24,"mate_offset":4.11,"mate_semi":4.83,"brillo_crema":4.26,"brillo_offset":4.13,"brillo_semi":4.85},"a5":{"pages":79,"mate_crema":5.83,"mate_offset":5.64,"mate_semi":6.53,"brillo_crema":5.62,"brillo_offset":5.52,"brillo_semi":6.5},"mediano_blanda":{"pages":79,"mate_crema":6.09,"mate_offset":5.89,"mate_semi":6.81,"brillo_crema":5.85,"brillo_offset":5.75,"brillo_semi":6.77},"mediano_dura":{"pages":79,"crema":12.34,"offset":12.14,"semi":13.06},"grande_dura":{"pages":79,"crema":16.55,"offset":16.29,"semi":18.13}},"La Educación":{"bolsillo":{"pages":260,"mate_crema":5.77,"mate_offset":5.64,"mate_semi":6.36,"brillo_crema":5.79,"brillo_offset":5.66,"brillo_semi":6.38},"a5":{"pages":260,"mate_crema":7.36,"mate_offset":7.17,"mate_semi":8.06,"brillo_crema":7.15,"brillo_offset":7.05,"brillo_semi":8.03},"mediano_blanda":{"pages":260,"mate_crema":7.62,"mate_offset":7.42,"mate_semi":8.34,"brillo_crema":7.38,"brillo_offset":7.28,"brillo_semi":8.3},"mediano_dura":{"pages":260,"crema":14.05,"offset":13.85,"semi":14.77},"grande_dura":{"pages":260,"crema":18.26,"offset":18.0,"semi":19.84}},"La Educación Cristiana":{"bolsillo":{"pages":453,"mate_crema":7.4,"mate_offset":7.27,"mate_semi":7.99,"brillo_crema":7.42,"brillo_offset":7.29,"brillo_semi":8.01},"a5":{"pages":453,"mate_crema":8.99,"mate_offset":8.8,"mate_semi":9.69,"brillo_crema":8.79,"brillo_offset":8.68,"brillo_semi":9.66},"mediano_blanda":{"pages":453,"mate_crema":9.25,"mate_offset":9.05,"mate_semi":9.97,"brillo_crema":9.01,"brillo_offset":8.91,"brillo_semi":9.93},"mediano_dura":{"pages":453,"crema":15.88,"offset":15.68,"semi":16.6},"grande_dura":{"pages":453,"crema":20.09,"offset":19.83,"semi":21.67}},"La Fe por la Cual Vivo":{"bolsillo":{"pages":390,"mate_crema":6.87,"mate_offset":6.74,"mate_semi":7.46,"brillo_crema":6.89,"brillo_offset":6.76,"brillo_semi":7.48},"a5":{"pages":390,"mate_crema":8.46,"mate_offset":8.27,"mate_semi":9.16,"brillo_crema":8.25,"brillo_offset":8.15,"brillo_semi":9.13},"mediano_blanda":{"pages":390,"mate_crema":8.72,"mate_offset":8.52,"mate_semi":9.44,"brillo_crema":8.48,"brillo_offset":8.38,"brillo_semi":9.4},"mediano_dura":{"pages":390,"crema":15.28,"offset":15.08,"semi":16.0},"grande_dura":{"pages":390,"crema":19.49,"offset":19.23,"semi":21.07}},"La Historia de la Redención":{"bolsillo":{"pages":356,"mate_crema":6.58,"mate_offset":6.45,"mate_semi":7.17,"brillo_crema":6.6,"brillo_offset":6.47,"brillo_semi":7.19},"a5":{"pages":356,"mate_crema":8.17,"mate_offset":7.98,"mate_semi":8.87,"brillo_crema":7.97,"brillo_offset":7.86,"brillo_semi":8.84},"mediano_blanda":{"pages":356,"mate_crema":8.43,"mate_offset":8.23,"mate_semi":9.15,"brillo_crema":8.19,"brillo_offset":8.09,"brillo_semi":9.11},"mediano_dura":{"pages":356,"crema":14.96,"offset":14.76,"semi":15.68},"grande_dura":{"pages":356,"crema":19.17,"offset":18.91,"semi":20.75}},"La Iglesia Remanente":{"bolsillo":{"pages":74,"mate_crema":4.2,"mate_offset":4.07,"mate_semi":4.79,"brillo_crema":4.22,"brillo_offset":4.09,"brillo_semi":4.81},"a5":{"pages":74,"mate_crema":5.78,"mate_offset":5.59,"mate_semi":6.48,"brillo_crema":5.58,"brillo_offset":5.48,"brillo_semi":6.45},"mediano_blanda":{"pages":74,"mate_crema":6.05,"mate_offset":5.85,"mate_semi":6.77,"brillo_crema":5.81,"brillo_offset":5.71,"brillo_semi":6.73},"mediano_dura":{"pages":74,"crema":12.29,"offset":12.09,"semi":13.01},"grande_dura":{"pages":74,"crema":16.5,"offset":16.24,"semi":18.08}},"La Maravillosa Gracia de Dios":{"bolsillo":{"pages":390,"mate_crema":6.87,"mate_offset":6.74,"mate_semi":7.46,"brillo_crema":6.89,"brillo_offset":6.76,"brillo_semi":7.48},"a5":{"pages":390,"mate_crema":8.46,"mate_offset":8.27,"mate_semi":9.16,"brillo_crema":8.25,"brillo_offset":8.15,"brillo_semi":9.13},"mediano_blanda":{"pages":390,"mate_crema":8.72,"mate_offset":8.52,"mate_semi":9.44,"brillo_crema":8.48,"brillo_offset":8.38,"brillo_semi":9.4},"mediano_dura":{"pages":390,"crema":15.28,"offset":15.08,"semi":16.0},"grande_dura":{"pages":390,"crema":19.49,"offset":19.23,"semi":21.07}},"La Música":{"bolsillo":{"pages":70,"mate_crema":4.16,"mate_offset":4.03,"mate_semi":4.75,"brillo_crema":4.18,"brillo_offset":4.05,"brillo_semi":4.77},"a5":{"pages":70,"mate_crema":5.75,"mate_offset":5.56,"mate_semi":6.45,"brillo_crema":5.55,"brillo_offset":5.44,"brillo_semi":6.42},"mediano_blanda":{"pages":70,"mate_crema":6.01,"mate_offset":5.81,"mate_semi":6.73,"brillo_crema":5.77,"brillo_offset":5.67,"brillo_semi":6.69},"mediano_dura":{"pages":70,"crema":12.26,"offset":12.06,"semi":12.98},"grande_dura":{"pages":70,"crema":16.47,"offset":16.21,"semi":18.05}},"La Oración":{"bolsillo":{"pages":337,"mate_crema":6.42,"mate_offset":6.29,"mate_semi":7.01,"brillo_crema":6.44,"brillo_offset":6.31,"brillo_semi":7.03},"a5":{"pages":337,"mate_crema":8.01,"mate_offset":7.82,"mate_semi":8.71,"brillo_crema":7.81,"brillo_offset":7.7,"brillo_semi":8.68},"mediano_blanda":{"pages":337,"mate_crema":8.27,"mate_offset":8.07,"mate_semi":8.99,"brillo_crema":8.03,"brillo_offset":7.93,"brillo_semi":8.95},"mediano_dura":{"pages":337,"crema":14.78,"offset":14.58,"semi":15.5},"grande_dura":{"pages":337,"crema":18.99,"offset":18.73,"semi":20.57}},"La Segunda Venida y el Cielo":{"bolsillo":{"pages":143,"mate_crema":4.78,"mate_offset":4.65,"mate_semi":5.37,"brillo_crema":4.8,"brillo_offset":4.67,"brillo_semi":5.39},"a5":{"pages":143,"mate_crema":6.37,"mate_offset":6.18,"mate_semi":7.07,"brillo_crema":6.16,"brillo_offset":6.06,"brillo_semi":7.04},"mediano_blanda":{"pages":143,"mate_crema":6.63,"mate_offset":6.43,"mate_semi":7.35,"brillo_crema":6.39,"brillo_offset":6.29,"brillo_semi":7.31},"mediano_dura":{"pages":143,"crema":12.95,"offset":12.75,"semi":13.67},"grande_dura":{"pages":143,"crema":17.16,"offset":16.9,"semi":18.74}},"La Temperancia":{"bolsillo":{"pages":306,"mate_crema":6.16,"mate_offset":6.03,"mate_semi":6.75,"brillo_crema":6.18,"brillo_offset":6.05,"brillo_semi":6.77},"a5":{"pages":306,"mate_crema":7.75,"mate_offset":7.56,"mate_semi":8.45,"brillo_crema":7.54,"brillo_offset":7.44,"brillo_semi":8.42},"mediano_blanda":{"pages":306,"mate_crema":8.01,"mate_offset":7.81,"mate_semi":8.73,"brillo_crema":7.77,"brillo_offset":7.67,"brillo_semi":8.69},"mediano_dura":{"pages":306,"crema":14.49,"offset":14.29,"semi":15.21},"grande_dura":{"pages":306,"crema":18.7,"offset":18.44,"semi":20.28}},"La Verdad acerca de los Ángeles":{"bolsillo":{"pages":226,"mate_crema":5.48,"mate_offset":5.35,"mate_semi":6.07,"brillo_crema":5.5,"brillo_offset":5.37,"brillo_semi":6.09},"a5":{"pages":226,"mate_crema":7.07,"mate_offset":6.88,"mate_semi":7.77,"brillo_crema":6.87,"brillo_offset":6.76,"brillo_semi":7.74},"mediano_blanda":{"pages":226,"mate_crema":7.33,"mate_offset":7.13,"mate_semi":8.05,"brillo_crema":7.09,"brillo_offset":6.99,"brillo_semi":8.01},"mediano_dura":{"pages":226,"crema":13.73,"offset":13.53,"semi":14.45},"grande_dura":{"pages":226,"crema":17.94,"offset":17.68,"semi":19.52}},"La Voz, Su Educación y Uso Correcto":{"bolsillo":{"pages":342,"mate_crema":6.46,"mate_offset":6.33,"mate_semi":7.05,"brillo_crema":6.48,"brillo_offset":6.35,"brillo_semi":7.07},"a5":{"pages":342,"mate_crema":8.05,"mate_offset":7.86,"mate_semi":8.75,"brillo_crema":7.85,"brillo_offset":7.74,"brillo_semi":8.72},"mediano_blanda":{"pages":342,"mate_crema":8.31,"mate_offset":8.11,"mate_semi":9.03,"brillo_crema":8.07,"brillo_offset":7.97,"brillo_semi":8.99},"mediano_dura":{"pages":342,"crema":14.83,"offset":14.63,"semi":15.55},"grande_dura":{"pages":342,"crema":19.04,"offset":18.78,"semi":20.62}},"La Única Esperanza":{"bolsillo":{"pages":121,"mate_crema":4.6,"mate_offset":4.47,"mate_semi":5.19,"brillo_crema":4.62,"brillo_offset":4.49,"brillo_semi":5.21},"a5":{"pages":121,"mate_crema":6.18,"mate_offset":5.99,"mate_semi":6.88,"brillo_crema":5.98,"brillo_offset":5.87,"brillo_semi":6.85},"mediano_blanda":{"pages":121,"mate_crema":6.45,"mate_offset":6.25,"mate_semi":7.17,"brillo_crema":6.21,"brillo_offset":6.11,"brillo_semi":7.13},"mediano_dura":{"pages":121,"crema":12.74,"offset":12.54,"semi":13.46},"grande_dura":{"pages":121,"crema":16.95,"offset":16.69,"semi":18.53}},"Liderazgo Cristiano":{"bolsillo":{"pages":109,"mate_crema":4.49,"mate_offset":4.36,"mate_semi":5.08,"brillo_crema":4.51,"brillo_offset":4.38,"brillo_semi":5.1},"a5":{"pages":109,"mate_crema":6.08,"mate_offset":5.89,"mate_semi":6.78,"brillo_crema":5.88,"brillo_offset":5.77,"brillo_semi":6.75},"mediano_blanda":{"pages":109,"mate_crema":6.34,"mate_offset":6.14,"mate_semi":7.06,"brillo_crema":6.1,"brillo_offset":6.0,"brillo_semi":7.02},"mediano_dura":{"pages":109,"crema":12.63,"offset":12.43,"semi":13.35},"grande_dura":{"pages":109,"crema":16.84,"offset":16.58,"semi":18.42}},"Los Hechos de los Apóstoles":{"bolsillo":{"pages":422,"mate_crema":7.14,"mate_offset":7.01,"mate_semi":7.73,"brillo_crema":7.16,"brillo_offset":7.03,"brillo_semi":7.75},"a5":{"pages":422,"mate_crema":8.73,"mate_offset":8.54,"mate_semi":9.43,"brillo_crema":8.52,"brillo_offset":8.42,"brillo_semi":9.4},"mediano_blanda":{"pages":422,"mate_crema":8.99,"mate_offset":8.79,"mate_semi":9.71,"brillo_crema":8.75,"brillo_offset":8.65,"brillo_semi":9.67},"mediano_dura":{"pages":422,"crema":15.59,"offset":15.39,"semi":16.31},"grande_dura":{"pages":422,"crema":19.8,"offset":19.54,"semi":21.38}},"Maranata, El Señor Viene":{"bolsillo":{"pages":396,"mate_crema":6.92,"mate_offset":6.79,"mate_semi":7.51,"brillo_crema":6.94,"brillo_offset":6.81,"brillo_semi":7.53},"a5":{"pages":396,"mate_crema":8.51,"mate_offset":8.32,"mate_semi":9.21,"brillo_crema":8.3,"brillo_offset":8.2,"brillo_semi":9.18},"mediano_blanda":{"pages":396,"mate_crema":8.77,"mate_offset":8.57,"mate_semi":9.49,"brillo_crema":8.53,"brillo_offset":8.43,"brillo_semi":9.45},"mediano_dura":{"pages":396,"crema":15.34,"offset":15.14,"semi":16.06},"grande_dura":{"pages":396,"crema":19.55,"offset":19.29,"semi":21.13}},"Mensajes Selectos Tomo 1":{"bolsillo":{"pages":415,"mate_crema":7.08,"mate_offset":6.95,"mate_semi":7.67,"brillo_crema":7.1,"brillo_offset":6.97,"brillo_semi":7.69},"a5":{"pages":415,"mate_crema":8.67,"mate_offset":8.48,"mate_semi":9.37,"brillo_crema":8.47,"brillo_offset":8.36,"brillo_semi":9.34},"mediano_blanda":{"pages":415,"mate_crema":8.93,"mate_offset":8.73,"mate_semi":9.65,"brillo_crema":8.69,"brillo_offset":8.59,"brillo_semi":9.61},"mediano_dura":{"pages":415,"crema":15.52,"offset":15.32,"semi":16.24},"grande_dura":{"pages":415,"crema":19.73,"offset":19.47,"semi":21.31}},"Mensajes Selectos Tomo 2":{"bolsillo":{"pages":506,"mate_crema":7.85,"mate_offset":7.72,"mate_semi":8.44,"brillo_crema":7.87,"brillo_offset":7.74,"brillo_semi":8.46},"a5":{"pages":506,"mate_crema":9.44,"mate_offset":9.25,"mate_semi":10.14,"brillo_crema":9.24,"brillo_offset":9.13,"brillo_semi":10.11},"mediano_blanda":{"pages":506,"mate_crema":9.7,"mate_offset":9.5,"mate_semi":10.42,"brillo_crema":9.46,"brillo_offset":9.36,"brillo_semi":10.38},"mediano_dura":{"pages":506,"crema":16.38,"offset":16.18,"semi":17.1},"grande_dura":{"pages":506,"crema":20.59,"offset":20.33,"semi":22.17}},"Mensajes Selectos Tomo 3":{"bolsillo":{"pages":448,"mate_crema":7.36,"mate_offset":7.23,"mate_semi":7.95,"brillo_crema":7.38,"brillo_offset":7.25,"brillo_semi":7.97},"a5":{"pages":448,"mate_crema":8.95,"mate_offset":8.76,"mate_semi":9.65,"brillo_crema":8.74,"brillo_offset":8.64,"brillo_semi":9.62},"mediano_blanda":{"pages":448,"mate_crema":9.21,"mate_offset":9.01,"mate_semi":9.93,"brillo_crema":8.97,"brillo_offset":8.87,"brillo_semi":9.89},"mediano_dura":{"pages":448,"crema":15.83,"offset":15.63,"semi":16.55},"grande_dura":{"pages":448,"crema":20.04,"offset":19.78,"semi":21.62}},"Mensajes para los Jóvenes":{"bolsillo":{"pages":431,"mate_crema":7.22,"mate_offset":7.09,"mate_semi":7.81,"brillo_crema":7.24,"brillo_offset":7.11,"brillo_semi":7.83},"a5":{"pages":431,"mate_crema":8.8,"mate_offset":8.61,"mate_semi":9.5,"brillo_crema":8.6,"brillo_offset":8.5,"brillo_semi":9.47},"mediano_blanda":{"pages":431,"mate_crema":9.07,"mate_offset":8.87,"mate_semi":9.79,"brillo_crema":8.83,"brillo_offset":8.73,"brillo_semi":9.75},"mediano_dura":{"pages":431,"crema":15.67,"offset":15.47,"semi":16.39},"grande_dura":{"pages":431,"crema":19.88,"offset":19.62,"semi":21.46}},"Mente, Carácter y Personalidad 1":{"bolsillo":{"pages":399,"mate_crema":6.95,"mate_offset":6.82,"mate_semi":7.54,"brillo_crema":6.97,"brillo_offset":6.84,"brillo_semi":7.56},"a5":{"pages":399,"mate_crema":8.53,"mate_offset":8.34,"mate_semi":9.23,"brillo_crema":8.33,"brillo_offset":8.23,"brillo_semi":9.2},"mediano_blanda":{"pages":399,"mate_crema":8.8,"mate_offset":8.6,"mate_semi":9.52,"brillo_crema":8.56,"brillo_offset":8.46,"brillo_semi":9.48},"mediano_dura":{"pages":399,"crema":15.37,"offset":15.17,"semi":16.09},"grande_dura":{"pages":399,"crema":19.58,"offset":19.32,"semi":21.16}},"Mente, Carácter y Personalidad 2":{"bolsillo":{"pages":483,"mate_crema":7.66,"mate_offset":7.53,"mate_semi":8.25,"brillo_crema":7.68,"brillo_offset":7.55,"brillo_semi":8.27},"a5":{"pages":483,"mate_crema":9.24,"mate_offset":9.05,"mate_semi":9.94,"brillo_crema":9.04,"brillo_offset":8.94,"brillo_semi":9.91},"mediano_blanda":{"pages":483,"mate_crema":9.51,"mate_offset":9.31,"mate_semi":10.23,"brillo_crema":9.27,"brillo_offset":9.17,"brillo_semi":10.19},"mediano_dura":{"pages":483,"crema":16.16,"offset":15.96,"semi":16.88},"grande_dura":{"pages":483,"crema":20.37,"offset":20.11,"semi":21.95}},"Mi Vida Hoy":{"bolsillo":{"pages":389,"mate_crema":6.86,"mate_offset":6.73,"mate_semi":7.45,"brillo_crema":6.88,"brillo_offset":6.75,"brillo_semi":7.47},"a5":{"pages":389,"mate_crema":8.45,"mate_offset":8.26,"mate_semi":9.15,"brillo_crema":8.25,"brillo_offset":8.14,"brillo_semi":9.12},"mediano_blanda":{"pages":389,"mate_crema":8.71,"mate_offset":8.51,"mate_semi":9.43,"brillo_crema":8.47,"brillo_offset":8.37,"brillo_semi":9.39},"mediano_dura":{"pages":389,"crema":15.27,"offset":15.07,"semi":15.99},"grande_dura":{"pages":389,"crema":19.48,"offset":19.22,"semi":21.06}},"Notas biográficas de Elena G. de White":{"bolsillo":{"pages":414,"mate_crema":7.07,"mate_offset":6.94,"mate_semi":7.66,"brillo_crema":7.09,"brillo_offset":6.96,"brillo_semi":7.68},"a5":{"pages":414,"mate_crema":8.66,"mate_offset":8.47,"mate_semi":9.36,"brillo_crema":8.46,"brillo_offset":8.35,"brillo_semi":9.33},"mediano_blanda":{"pages":414,"mate_crema":8.92,"mate_offset":8.72,"mate_semi":9.64,"brillo_crema":8.68,"brillo_offset":8.58,"brillo_semi":9.6},"mediano_dura":{"pages":414,"crema":15.51,"offset":15.31,"semi":16.23},"grande_dura":{"pages":414,"crema":19.72,"offset":19.46,"semi":21.3}},"Nuestra Elevada Vocación":{"bolsillo":{"pages":390,"mate_crema":6.87,"mate_offset":6.74,"mate_semi":7.46,"brillo_crema":6.89,"brillo_offset":6.76,"brillo_semi":7.48},"a5":{"pages":390,"mate_crema":8.46,"mate_offset":8.27,"mate_semi":9.16,"brillo_crema":8.25,"brillo_offset":8.15,"brillo_semi":9.13},"mediano_blanda":{"pages":390,"mate_crema":8.72,"mate_offset":8.52,"mate_semi":9.44,"brillo_crema":8.48,"brillo_offset":8.38,"brillo_semi":9.4},"mediano_dura":{"pages":390,"crema":15.28,"offset":15.08,"semi":16.0},"grande_dura":{"pages":390,"crema":19.49,"offset":19.23,"semi":21.07}},"Obreros Evangélicos":{"bolsillo":{"pages":463,"mate_crema":7.49,"mate_offset":7.36,"mate_semi":8.08,"brillo_crema":7.51,"brillo_offset":7.38,"brillo_semi":8.1},"a5":{"pages":463,"mate_crema":9.07,"mate_offset":8.88,"mate_semi":9.78,"brillo_crema":8.87,"brillo_offset":8.77,"brillo_semi":9.74},"mediano_blanda":{"pages":463,"mate_crema":9.34,"mate_offset":9.14,"mate_semi":10.06,"brillo_crema":9.1,"brillo_offset":9.0,"brillo_semi":10.02},"mediano_dura":{"pages":463,"crema":15.97,"offset":15.77,"semi":16.69},"grande_dura":{"pages":463,"crema":20.18,"offset":19.92,"semi":21.76}},"Oscuridad antes del Amanecer":{"bolsillo":{"pages":89,"mate_crema":4.32,"mate_offset":4.19,"mate_semi":4.91,"brillo_crema":4.34,"brillo_offset":4.21,"brillo_semi":4.93},"a5":{"pages":89,"mate_crema":5.91,"mate_offset":5.72,"mate_semi":6.61,"brillo_crema":5.71,"brillo_offset":5.6,"brillo_semi":6.58},"mediano_blanda":{"pages":89,"mate_crema":6.17,"mate_offset":5.97,"mate_semi":6.89,"brillo_crema":5.93,"brillo_offset":5.83,"brillo_semi":6.85},"mediano_dura":{"pages":89,"crema":12.44,"offset":12.24,"semi":13.16},"grande_dura":{"pages":89,"crema":16.65,"offset":16.39,"semi":18.23}},"Palabras de Vida del Gran Maestro":{"bolsillo":{"pages":295,"mate_crema":6.07,"mate_offset":5.94,"mate_semi":6.66,"brillo_crema":6.09,"brillo_offset":5.96,"brillo_semi":6.68},"a5":{"pages":295,"mate_crema":7.65,"mate_offset":7.46,"mate_semi":8.35,"brillo_crema":7.45,"brillo_offset":7.35,"brillo_semi":8.32},"mediano_blanda":{"pages":295,"mate_crema":7.92,"mate_offset":7.72,"mate_semi":8.64,"brillo_crema":7.68,"brillo_offset":7.58,"brillo_semi":8.6},"mediano_dura":{"pages":295,"crema":14.39,"offset":14.19,"semi":15.11},"grande_dura":{"pages":295,"crema":18.6,"offset":18.34,"semi":20.18}},"Primeros Escritos":{"bolsillo":{"pages":315,"mate_crema":6.24,"mate_offset":6.11,"mate_semi":6.83,"brillo_crema":6.26,"brillo_offset":6.13,"brillo_semi":6.85},"a5":{"pages":315,"mate_crema":7.82,"mate_offset":7.63,"mate_semi":8.52,"brillo_crema":7.62,"brillo_offset":7.51,"brillo_semi":8.49},"mediano_blanda":{"pages":315,"mate_crema":8.09,"mate_offset":7.89,"mate_semi":8.81,"brillo_crema":7.85,"brillo_offset":7.75,"brillo_semi":8.77},"mediano_dura":{"pages":315,"crema":14.57,"offset":14.37,"semi":15.29},"grande_dura":{"pages":315,"crema":18.78,"offset":18.52,"semi":20.36}},"Profetas y Reyes":{"bolsillo":{"pages":483,"mate_crema":7.66,"mate_offset":7.53,"mate_semi":8.25,"brillo_crema":7.68,"brillo_offset":7.55,"brillo_semi":8.27},"a5":{"pages":483,"mate_crema":9.24,"mate_offset":9.05,"mate_semi":9.94,"brillo_crema":9.04,"brillo_offset":8.94,"brillo_semi":9.91},"mediano_blanda":{"pages":483,"mate_crema":9.51,"mate_offset":9.31,"mate_semi":10.23,"brillo_crema":9.27,"brillo_offset":9.17,"brillo_semi":10.19},"mediano_dura":{"pages":483,"crema":16.16,"offset":15.96,"semi":16.88},"grande_dura":{"pages":483,"crema":20.37,"offset":20.11,"semi":21.95}},"Reavivamientos Modernos":{"bolsillo":{"pages":65,"mate_crema":4.12,"mate_offset":3.99,"mate_semi":4.71,"brillo_crema":4.14,"brillo_offset":4.01,"brillo_semi":4.73},"a5":{"pages":65,"mate_crema":5.71,"mate_offset":5.52,"mate_semi":6.41,"brillo_crema":5.5,"brillo_offset":5.4,"brillo_semi":6.38},"mediano_blanda":{"pages":65,"mate_crema":5.97,"mate_offset":5.77,"mate_semi":6.69,"brillo_crema":5.73,"brillo_offset":5.63,"brillo_semi":6.65},"mediano_dura":{"pages":65,"crema":12.21,"offset":12.01,"semi":12.93},"grande_dura":{"pages":65,"crema":16.42,"offset":16.16,"semi":18.0}},"Recibiréis Poder":{"bolsillo":{"pages":390,"mate_crema":6.87,"mate_offset":6.74,"mate_semi":7.46,"brillo_crema":6.89,"brillo_offset":6.76,"brillo_semi":7.48},"a5":{"pages":390,"mate_crema":8.46,"mate_offset":8.27,"mate_semi":9.16,"brillo_crema":8.25,"brillo_offset":8.15,"brillo_semi":9.13},"mediano_blanda":{"pages":390,"mate_crema":8.72,"mate_offset":8.52,"mate_semi":9.44,"brillo_crema":8.48,"brillo_offset":8.38,"brillo_semi":9.4},"mediano_dura":{"pages":390,"crema":15.28,"offset":15.08,"semi":16.0},"grande_dura":{"pages":390,"crema":19.49,"offset":19.23,"semi":21.07}},"Reflejemos a Jesús":{"bolsillo":{"pages":388,"mate_crema":6.85,"mate_offset":6.72,"mate_semi":7.44,"brillo_crema":6.87,"brillo_offset":6.74,"brillo_semi":7.46},"a5":{"pages":388,"mate_crema":8.44,"mate_offset":8.25,"mate_semi":9.14,"brillo_crema":8.24,"brillo_offset":8.13,"brillo_semi":9.11},"mediano_blanda":{"pages":388,"mate_crema":8.7,"mate_offset":8.5,"mate_semi":9.42,"brillo_crema":8.46,"brillo_offset":8.36,"brillo_semi":9.38},"mediano_dura":{"pages":388,"crema":15.27,"offset":15.07,"semi":15.99},"grande_dura":{"pages":388,"crema":19.48,"offset":19.22,"semi":21.06}},"Ser Semejante a Jesús":{"bolsillo":{"pages":390,"mate_crema":6.87,"mate_offset":6.74,"mate_semi":7.46,"brillo_crema":6.89,"brillo_offset":6.76,"brillo_semi":7.48},"a5":{"pages":390,"mate_crema":8.46,"mate_offset":8.27,"mate_semi":9.16,"brillo_crema":8.25,"brillo_offset":8.15,"brillo_semi":9.13},"mediano_blanda":{"pages":390,"mate_crema":8.72,"mate_offset":8.52,"mate_semi":9.44,"brillo_crema":8.48,"brillo_offset":8.38,"brillo_semi":9.4},"mediano_dura":{"pages":390,"crema":15.28,"offset":15.08,"semi":16.0},"grande_dura":{"pages":390,"crema":19.49,"offset":19.23,"semi":21.07}},"Servicio Cristiano":{"bolsillo":{"pages":292,"mate_crema":6.04,"mate_offset":5.91,"mate_semi":6.63,"brillo_crema":6.06,"brillo_offset":5.93,"brillo_semi":6.65},"a5":{"pages":292,"mate_crema":7.63,"mate_offset":7.44,"mate_semi":8.33,"brillo_crema":7.42,"brillo_offset":7.32,"brillo_semi":8.3},"mediano_blanda":{"pages":292,"mate_crema":7.89,"mate_offset":7.69,"mate_semi":8.61,"brillo_crema":7.65,"brillo_offset":7.55,"brillo_semi":8.57},"mediano_dura":{"pages":292,"crema":14.36,"offset":14.16,"semi":15.08},"grande_dura":{"pages":292,"crema":18.57,"offset":18.31,"semi":20.15}},"Testimonios Acerca de Conducta Sexual, Adulterio y Divorcio":{"bolsillo":{"pages":255,"mate_crema":5.73,"mate_offset":5.6,"mate_semi":6.32,"brillo_crema":5.75,"brillo_offset":5.62,"brillo_semi":6.34},"a5":{"pages":255,"mate_crema":7.31,"mate_offset":7.12,"mate_semi":8.02,"brillo_crema":7.11,"brillo_offset":7.01,"brillo_semi":7.98},"mediano_blanda":{"pages":255,"mate_crema":7.58,"mate_offset":7.38,"mate_semi":8.3,"brillo_crema":7.34,"brillo_offset":7.24,"brillo_semi":8.26},"mediano_dura":{"pages":255,"crema":14.01,"offset":13.81,"semi":14.73},"grande_dura":{"pages":255,"crema":18.22,"offset":17.96,"semi":19.8}},"Testimonios Selectos Tomo 1":{"bolsillo":{"pages":203,"mate_crema":5.29,"mate_offset":5.16,"mate_semi":5.88,"brillo_crema":5.31,"brillo_offset":5.18,"brillo_semi":5.9},"a5":{"pages":203,"mate_crema":6.87,"mate_offset":6.68,"mate_semi":7.58,"brillo_crema":6.67,"brillo_offset":6.57,"brillo_semi":7.54},"mediano_blanda":{"pages":203,"mate_crema":7.14,"mate_offset":6.94,"mate_semi":7.86,"brillo_crema":6.9,"brillo_offset":6.8,"brillo_semi":7.82},"mediano_dura":{"pages":203,"crema":13.51,"offset":13.31,"semi":14.23},"grande_dura":{"pages":203,"crema":17.72,"offset":17.46,"semi":19.3}},"Testimonios Selectos Tomo 2":{"bolsillo":{"pages":207,"mate_crema":5.32,"mate_offset":5.19,"mate_semi":5.91,"brillo_crema":5.34,"brillo_offset":5.21,"brillo_semi":5.93},"a5":{"pages":207,"mate_crema":6.91,"mate_offset":6.72,"mate_semi":7.61,"brillo_crema":6.71,"brillo_offset":6.6,"brillo_semi":7.58},"mediano_blanda":{"pages":207,"mate_crema":7.17,"mate_offset":6.97,"mate_semi":7.89,"brillo_crema":6.93,"brillo_offset":6.83,"brillo_semi":7.85},"mediano_dura":{"pages":207,"crema":13.55,"offset":13.35,"semi":14.27},"grande_dura":{"pages":207,"crema":17.76,"offset":17.5,"semi":19.34}},"Testimonios Selectos Tomo 3":{"bolsillo":{"pages":355,"mate_crema":6.57,"mate_offset":6.44,"mate_semi":7.16,"brillo_crema":6.59,"brillo_offset":6.46,"brillo_semi":7.18},"a5":{"pages":355,"mate_crema":8.16,"mate_offset":7.97,"mate_semi":8.86,"brillo_crema":7.96,"brillo_offset":7.85,"brillo_semi":8.83},"mediano_blanda":{"pages":355,"mate_crema":8.42,"mate_offset":8.22,"mate_semi":9.14,"brillo_crema":8.18,"brillo_offset":8.08,"brillo_semi":9.1},"mediano_dura":{"pages":355,"crema":14.95,"offset":14.75,"semi":15.67},"grande_dura":{"pages":355,"crema":19.16,"offset":18.9,"semi":20.74}},"Testimonios Selectos Tomo 4":{"bolsillo":{"pages":392,"mate_crema":6.89,"mate_offset":6.76,"mate_semi":7.48,"brillo_crema":6.91,"brillo_offset":6.78,"brillo_semi":7.5},"a5":{"pages":392,"mate_crema":8.47,"mate_offset":8.28,"mate_semi":9.17,"brillo_crema":8.27,"brillo_offset":8.17,"brillo_semi":9.14},"mediano_blanda":{"pages":392,"mate_crema":8.74,"mate_offset":8.54,"mate_semi":9.46,"brillo_crema":8.5,"brillo_offset":8.4,"brillo_semi":9.42},"mediano_dura":{"pages":392,"crema":15.3,"offset":15.1,"semi":16.02},"grande_dura":{"pages":392,"crema":19.51,"offset":19.25,"semi":21.09}},"Testimonios Selectos Tomo 5":{"bolsillo":{"pages":149,"mate_crema":4.83,"mate_offset":4.7,"mate_semi":5.42,"brillo_crema":4.85,"brillo_offset":4.72,"brillo_semi":5.44},"a5":{"pages":149,"mate_crema":6.42,"mate_offset":6.23,"mate_semi":7.12,"brillo_crema":6.21,"brillo_offset":6.11,"brillo_semi":7.09},"mediano_blanda":{"pages":149,"mate_crema":6.68,"mate_offset":6.48,"mate_semi":7.4,"brillo_crema":6.44,"brillo_offset":6.34,"brillo_semi":7.36},"mediano_dura":{"pages":149,"crema":13.0,"offset":12.8,"semi":13.72},"grande_dura":{"pages":149,"crema":17.21,"offset":16.95,"semi":18.79}},"Testimonios para la Iglesia, Tomo 1":{"bolsillo":{"pages":739,"mate_crema":9.82,"mate_offset":9.69,"mate_semi":10.41,"brillo_crema":9.84,"brillo_offset":9.71,"brillo_semi":10.43},"a5":{"pages":739,"mate_crema":11.41,"mate_offset":11.22,"mate_semi":12.11,"brillo_crema":11.21,"brillo_offset":11.1,"brillo_semi":12.08},"mediano_blanda":{"pages":739,"mate_crema":11.67,"mate_offset":11.47,"mate_semi":12.39,"brillo_crema":11.43,"brillo_offset":11.33,"brillo_semi":12.35},"mediano_dura":{"pages":739,"crema":18.59,"offset":18.39,"semi":19.31},"grande_dura":{"pages":739,"crema":22.8,"offset":22.54,"semi":24.38}},"Testimonios para la Iglesia, Tomo 2":{"bolsillo":{"pages":657,"mate_crema":9.13,"mate_offset":9.0,"mate_semi":9.72,"brillo_crema":9.15,"brillo_offset":9.02,"brillo_semi":9.74},"a5":{"pages":657,"mate_crema":10.72,"mate_offset":10.53,"mate_semi":11.42,"brillo_crema":10.51,"brillo_offset":10.41,"brillo_semi":11.39},"mediano_blanda":{"pages":657,"mate_crema":10.98,"mate_offset":10.78,"mate_semi":11.7,"brillo_crema":10.74,"brillo_offset":10.64,"brillo_semi":11.66},"mediano_dura":{"pages":657,"crema":17.81,"offset":17.61,"semi":18.53},"grande_dura":{"pages":657,"crema":22.02,"offset":21.76,"semi":23.6}},"Testimonios para la Iglesia, Tomo 3":{"bolsillo":{"pages":591,"mate_crema":8.57,"mate_offset":8.44,"mate_semi":9.16,"brillo_crema":8.59,"brillo_offset":8.46,"brillo_semi":9.18},"a5":{"pages":591,"mate_crema":10.16,"mate_offset":9.97,"mate_semi":10.86,"brillo_crema":9.95,"brillo_offset":9.85,"brillo_semi":10.83},"mediano_blanda":{"pages":591,"mate_crema":10.42,"mate_offset":10.22,"mate_semi":11.14,"brillo_crema":10.18,"brillo_offset":10.08,"brillo_semi":11.1},"mediano_dura":{"pages":591,"crema":17.19,"offset":16.99,"semi":17.91},"grande_dura":{"pages":591,"crema":21.4,"offset":21.14,"semi":22.98}},"Testimonios para la Iglesia, Tomo 4":{"bolsillo":{"pages":648,"mate_crema":9.05,"mate_offset":8.92,"mate_semi":9.64,"brillo_crema":9.07,"brillo_offset":8.94,"brillo_semi":9.66},"a5":{"pages":648,"mate_crema":10.64,"mate_offset":10.45,"mate_semi":11.34,"brillo_crema":10.44,"brillo_offset":10.33,"brillo_semi":11.31},"mediano_blanda":{"pages":648,"mate_crema":10.9,"mate_offset":10.7,"mate_semi":11.62,"brillo_crema":10.66,"brillo_offset":10.56,"brillo_semi":11.58},"mediano_dura":{"pages":648,"crema":17.72,"offset":17.52,"semi":18.44},"grande_dura":{"pages":648,"crema":21.93,"offset":21.67,"semi":23.51}},"Testimonios para la Iglesia, Tomo 5":{"bolsillo":{"pages":736,"mate_crema":9.8,"mate_offset":9.67,"mate_semi":10.39,"brillo_crema":9.82,"brillo_offset":9.69,"brillo_semi":10.41},"a5":{"pages":736,"mate_crema":11.38,"mate_offset":11.19,"mate_semi":12.09,"brillo_crema":11.18,"brillo_offset":11.08,"brillo_semi":12.05},"mediano_blanda":{"pages":736,"mate_crema":11.65,"mate_offset":11.45,"mate_semi":12.37,"brillo_crema":11.41,"brillo_offset":11.31,"brillo_semi":12.33},"mediano_dura":{"pages":736,"crema":18.56,"offset":18.36,"semi":19.28},"grande_dura":{"pages":736,"crema":22.77,"offset":22.51,"semi":24.35}},"Testimonios para la Iglesia, Tomo 6":{"bolsillo":{"pages":447,"mate_crema":7.35,"mate_offset":7.22,"mate_semi":7.94,"brillo_crema":7.37,"brillo_offset":7.24,"brillo_semi":7.96},"a5":{"pages":447,"mate_crema":8.94,"mate_offset":8.75,"mate_semi":9.64,"brillo_crema":8.74,"brillo_offset":8.63,"brillo_semi":9.61},"mediano_blanda":{"pages":447,"mate_crema":9.2,"mate_offset":9.0,"mate_semi":9.92,"brillo_crema":8.96,"brillo_offset":8.86,"brillo_semi":9.88},"mediano_dura":{"pages":447,"crema":15.82,"offset":15.62,"semi":16.54},"grande_dura":{"pages":447,"crema":20.03,"offset":19.77,"semi":21.61}},"Testimonios para la Iglesia, Tomo 7":{"bolsillo":{"pages":293,"mate_crema":6.05,"mate_offset":5.92,"mate_semi":6.64,"brillo_crema":6.07,"brillo_offset":5.94,"brillo_semi":6.66},"a5":{"pages":293,"mate_crema":7.64,"mate_offset":7.45,"mate_semi":8.34,"brillo_crema":7.43,"brillo_offset":7.33,"brillo_semi":8.31},"mediano_blanda":{"pages":293,"mate_crema":7.9,"mate_offset":7.7,"mate_semi":8.62,"brillo_crema":7.66,"brillo_offset":7.56,"brillo_semi":8.58},"mediano_dura":{"pages":293,"crema":14.37,"offset":14.17,"semi":15.09},"grande_dura":{"pages":293,"crema":18.58,"offset":18.32,"semi":20.16}},"Testimonios para la Iglesia, Tomo 8":{"bolsillo":{"pages":330,"mate_crema":6.36,"mate_offset":6.23,"mate_semi":6.95,"brillo_crema":6.38,"brillo_offset":6.25,"brillo_semi":6.97},"a5":{"pages":330,"mate_crema":7.95,"mate_offset":7.76,"mate_semi":8.65,"brillo_crema":7.75,"brillo_offset":7.64,"brillo_semi":8.62},"mediano_blanda":{"pages":330,"mate_crema":8.21,"mate_offset":8.01,"mate_semi":8.93,"brillo_crema":7.97,"brillo_offset":7.87,"brillo_semi":8.89},"mediano_dura":{"pages":330,"crema":14.72,"offset":14.52,"semi":15.44},"grande_dura":{"pages":330,"crema":18.93,"offset":18.67,"semi":20.51}},"Testimonios para la Iglesia, Tomo 9":{"bolsillo":{"pages":260,"mate_crema":5.77,"mate_offset":5.64,"mate_semi":6.36,"brillo_crema":5.79,"brillo_offset":5.66,"brillo_semi":6.38},"a5":{"pages":260,"mate_crema":7.36,"mate_offset":7.17,"mate_semi":8.06,"brillo_crema":7.15,"brillo_offset":7.05,"brillo_semi":8.03},"mediano_blanda":{"pages":260,"mate_crema":7.62,"mate_offset":7.42,"mate_semi":8.34,"brillo_crema":7.38,"brillo_offset":7.28,"brillo_semi":8.3},"mediano_dura":{"pages":260,"crema":14.05,"offset":13.85,"semi":14.77},"grande_dura":{"pages":260,"crema":18.26,"offset":18.0,"semi":19.84}},"Testimonios para los Ministros":{"bolsillo":{"pages":450,"mate_crema":7.38,"mate_offset":7.25,"mate_semi":7.97,"brillo_crema":7.4,"brillo_offset":7.27,"brillo_semi":7.99},"a5":{"pages":450,"mate_crema":8.96,"mate_offset":8.77,"mate_semi":9.67,"brillo_crema":8.76,"brillo_offset":8.66,"brillo_semi":9.63},"mediano_blanda":{"pages":450,"mate_crema":9.23,"mate_offset":9.03,"mate_semi":9.95,"brillo_crema":8.99,"brillo_offset":8.89,"brillo_semi":9.91},"mediano_dura":{"pages":450,"crema":15.85,"offset":15.65,"semi":16.57},"grande_dura":{"pages":450,"crema":20.06,"offset":19.8,"semi":21.64}},"Sermones Escogidos Tomo 1":{"bolsillo":{"pages":351,"mate_crema":6.54,"mate_offset":6.41,"mate_semi":7.13,"brillo_crema":6.56,"brillo_offset":6.43,"brillo_semi":7.15},"a5":{"pages":351,"mate_crema":8.13,"mate_offset":7.94,"mate_semi":8.83,"brillo_crema":7.92,"brillo_offset":7.82,"brillo_semi":8.8},"mediano_blanda":{"pages":351,"mate_crema":8.39,"mate_offset":8.19,"mate_semi":9.11,"brillo_crema":8.15,"brillo_offset":8.05,"brillo_semi":9.07},"mediano_dura":{"pages":351,"crema":14.92,"offset":14.72,"semi":15.64},"grande_dura":{"pages":351,"crema":19.13,"offset":18.87,"semi":20.71}},"Sermones Escogidos Tomo 2":{"bolsillo":{"pages":431,"mate_crema":7.22,"mate_offset":7.09,"mate_semi":7.81,"brillo_crema":7.24,"brillo_offset":7.11,"brillo_semi":7.83},"a5":{"pages":431,"mate_crema":8.8,"mate_offset":8.61,"mate_semi":9.5,"brillo_crema":8.6,"brillo_offset":8.5,"brillo_semi":9.47},"mediano_blanda":{"pages":431,"mate_crema":9.07,"mate_offset":8.87,"mate_semi":9.79,"brillo_crema":8.83,"brillo_offset":8.73,"brillo_semi":9.75},"mediano_dura":{"pages":431,"crema":15.67,"offset":15.47,"semi":16.39},"grande_dura":{"pages":431,"crema":19.88,"offset":19.62,"semi":21.46}},"Un Llamado a Ser Diferente":{"bolsillo":{"pages":113,"mate_crema":4.53,"mate_offset":4.4,"mate_semi":5.12,"brillo_crema":4.55,"brillo_offset":4.42,"brillo_semi":5.14},"a5":{"pages":113,"mate_crema":6.11,"mate_offset":5.92,"mate_semi":6.81,"brillo_crema":5.91,"brillo_offset":5.81,"brillo_semi":6.78},"mediano_blanda":{"pages":113,"mate_crema":6.38,"mate_offset":6.18,"mate_semi":7.1,"brillo_crema":6.14,"brillo_offset":6.04,"brillo_semi":7.06},"mediano_dura":{"pages":113,"crema":12.66,"offset":12.46,"semi":13.38},"grande_dura":{"pages":113,"crema":16.87,"offset":16.61,"semi":18.45}}};
-
-window.EW_BOOK_DEFAULTS = {"el-conflicto-de-los-siglos":{"title":"El Conflicto de los Siglos","price":20.04,"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","pdfTitle":"El Conflicto de los Siglos"},"el-deseado-de-todas-las-gentes":{"title":"El Deseado de Todas las Gentes","price":14.7,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Deseado de Todas las Gentes","extra":[{"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","price":18.08}]},"historia-de-los-patriarcas-y-profetas":{"title":"Historia de los Patriarcas y Profetas","price":26.7,"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","pdfTitle":"Historia de los Patriarcas y Profetas"},"profetas-y-reyes":{"title":"Profetas y Reyes","price":12.33,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Profetas y Reyes"},"la-fe-por-la-cual-vivo":{"title":"La Fe por la Cual Vivo","price":9.64,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Fe por la Cual Vivo"},"la-educacion":{"title":"La Educación","price":8.55,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Educación"},"edificacion-del-caracter":{"title":"Edificación del Carácter","price":7.02,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Edificación del Carácter"},"hijos-e-hijas-de-dios":{"title":"Hijos e Hijas de Dios","price":9.71,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Hijos e Hijas de Dios"},"exaltad-a-jesus":{"title":"Exaltad a Jesús","price":9.72,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Exaltad a Jesús"},"en-los-lugares-celestiales":{"title":"En los Lugares Celestiales","price":9.62,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"En los Lugares Celestiales"},"fe-y-obras":{"title":"Fe y Obras","price":7.25,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Fe y Obras"},"el-otro-poder":{"title":"El Otro Poder","price":7.53,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El otro Poder"},"el-ministerio-pastoral":{"title":"El Ministerio Pastoral","price":9.07,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Ministerio Pastoral"},"el-deseado-de-todas-las-gentes-tapa-blanda":{"title":"El Deseado de Todas las Gentes","price":10.82,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Deseado de Todas las Gentes"},"el-ministerio-de-publicaciones":{"title":"El Ministerio de Publicaciones","price":9.64,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Ministerio de Publicaciones"},"el-ministerio-de-la-bondad":{"title":"El Ministerio de la Bondad","price":8.73,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Ministerio de la Bondad"},"el-ministerio-medico":{"title":"El Ministerio Médico","price":11.44,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Ministerio Médico"},"el-hogar-cristiano":{"title":"El Hogar Cristiano","price":10.18,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Hogar Cristiano"},"el-evangelismo":{"title":"El Evangelismo","price":11.26,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Evangelismo"},"el-conflicto-inminente":{"title":"El Conflicto Inminente","price":7.34,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Conflicto Inminente"},"el-colportor-evangelico":{"title":"El Colportor Evangélico","price":7.99,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Colportor Evangélico"},"dios-nos-cuida":{"title":"Dios Nos Cuida","price":9.81,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Dios nos Cuida"},"de-la-ciudad-al-campo":{"title":"De la Ciudad al Campo","price":7.13,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"De la Cuidad al Campo"},"la-pasion-del-amor":{"title":"La Pasión del Amor","price":8.51,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":null},"cristo-nuestro-salvador":{"title":"Cristo Nuestro Salvador","price":7.43,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Cristo Nuestro Salvador"},"cristo-en-su-santuario":{"title":"Cristo en Su Santuario","price":7.43,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Cristo en Su Santuario"},"el-deseado-de-todas-las-gentes-tapa-dura":{"title":"El Deseado de Todas las Gentes","price":18.08,"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","pdfTitle":"El Deseado de Todas las Gentes"},"consejos-sobre-la-mayordomia-cristiana":{"title":"Consejos sobre la Mayordomía Cristiana","price":9.01,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Consejos sobre Mayordomía Cristiana"},"consejos-sobre-la-obra-de-escuela-sabatica":{"title":"Consejos sobre la Obra de Escuela Sabática","price":8.19,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Consejos Sobre la Obra de la Escuela Sabática"},"consejos-para-los-maestros":{"title":"Consejos para los Maestros","price":10.15,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Consejos para los Maestros"},"consejos-para-la-iglesia":{"title":"Consejos para la Iglesia","price":10.46,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Consejos para la Iglesia"},"cada-dia-con-dios":{"title":"Cada Día con Dios","price":9.63,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Cada Día con Dios"},"el-poder-de-la-oracion":{"title":"El Poder Increíble de la Oración","price":7.26,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":null},"alza-tus-ojos":{"title":"Alza Tus Ojos","price":9.62,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Alza tus Ojos"},"a-fin-de-conocerle":{"title":"A Fin de Conocerle","price":9.7,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"A Fin de Conocerle"},"review-and-herald":{"title":"Review and Herald","price":16.24,"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","pdfTitle":null},"la-verdad-acerca-de-los-angeles":{"title":"La Verdad Acerca de los Ángeles","price":8.4,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Verdad acerca de los Ángeles"},"la-historia-de-la-redencion":{"title":"La Historia de la Redención","price":10.36,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Historia de la Redención"},"la-iglesia-remanente":{"title":"La Iglesia Remanente","price":6.98,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Iglesia Remanente"},"la-maravillosa-gracia-de-dios":{"title":"La Maravillosa Gracia de Dios","price":9.65,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Maravillosa Gracia de Dios"},"la-musica":{"title":"La Música","price":6.94,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Música"},"la-segunda-venida-y-el-cielo":{"title":"La Segunda Venida y el Cielo","price":7.55,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Segunda Venida y el Cielo"},"la-temperancia":{"title":"La Temperancia","price":8.94,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Temperancia"},"la-unica-esperanza":{"title":"La Única Esperanza","price":7.38,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Única Esperanza"},"la-verdad-acerca-de-los-angeles-2":{"title":"La Verdad Acerca de los Ángeles","price":8.26,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Verdad acerca de los Ángeles"},"la-voz-su-educacion-y-uso-correcto":{"title":"La Voz, su Educación y Uso Correcto","price":9.25,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Voz, Su Educación y Uso Correcto"},"los-hechos-de-los-apostoles":{"title":"Los Hechos de los Apóstoles","price":16.9,"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","pdfTitle":"Los Hechos de los Apóstoles","extra":[{"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","price":9.89}]},"los-hechos-de-los-apostoles-tapa-blanda":{"title":"Los Hechos de los Apóstoles","price":9.89,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Los Hechos de los Apóstoles"},"palabras-de-vida-del-gran-maestro":{"title":"Palabras de Vida del Gran Maestro","price":9,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Palabras de Vida del Gran Maestro"},"primeros-escritos":{"title":"Primeros Escritos","price":9.18,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Primeros Escritos","extra":[{"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","price":16.07}]},"primeros-escritos-tapa-dura":{"title":"Primeros Escritos","price":16.07,"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","pdfTitle":"Primeros Escritos"},"testimonios-para-la-iglesia-tomo-2":{"title":"Testimonios para la Iglesia, Tomo 2","price":12.2,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para la Iglesia, Tomo 2"},"testimonios-para-la-iglesia-tomo-3":{"title":"Testimonios para la Iglesia, Tomo 3","price":10.3,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para la Iglesia, Tomo 3"},"testimonios-para-la-iglesia-tomo-4":{"title":"Testimonios para la Iglesia, Tomo 4","price":12.11,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para la Iglesia, Tomo 4"},"testimonios-para-la-iglesia-tomo-6":{"title":"Testimonios para la Iglesia, Tomo 6","price":10.33,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para la Iglesia, Tomo 6"},"testimonios-para-la-iglesia-tomo-7":{"title":"Testimonios para la Iglesia, Tomo 7","price":8.98,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para la Iglesia, Tomo 7"},"testimonios-para-la-iglesia-tomo-8":{"title":"Testimonios para la Iglesia, Tomo 8","price":9.3,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para la Iglesia, Tomo 8"},"testimonios-para-la-iglesia-tomo-9":{"title":"Testimonios para la Iglesia, Tomo 9","price":8.69,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para la Iglesia, Tomo 9"},"eventos-de-los-ultimos-dias":{"title":"Eventos de los Últimos Días","price":8.37,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Eventos de los Últimos Días"},"testimonios-selectos-tomo-i":{"title":"Testimonios Selectos, Tomo I","price":8.18,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios Selectos Tomo 1"},"testimonios-selectos-tomo-ii":{"title":"Testimonios Selectos, Tomo II","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios Selectos Tomo 2"},"testimonios-selectos-tomo-iii":{"title":"Testimonios Selectos, Tomo III","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios Selectos Tomo 3"},"testimonios-selectos-tomo-iv":{"title":"Testimonios Selectos, Tomo IV","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios Selectos Tomo 4"},"testimonios-selectos-tomo-v":{"title":"Testimonios Selectos, Tomo V","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios Selectos Tomo 5"},"testimonios-para-la-iglesia-tomo-1":{"title":"Testimonios para la Iglesia, Tomo 1","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para la Iglesia, Tomo 1"},"testimonios-para-la-iglesia-tomo-5":{"title":"Testimonios para la Iglesia, Tomo 5","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para la Iglesia, Tomo 5"},"testimonios-para-los-ministros":{"title":"Testimonios para los Ministros","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios para los Ministros"},"testimonios-conducta-sexual-adulterio-divorcio":{"title":"Testimonios acerca de Conducta Sexual, Adulterio y Divorcio","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Testimonios Acerca de Conducta Sexual, Adulterio y Divorcio"},"sermones-escogidos-1":{"title":"Sermones Escogidos 1","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Sermones Escogidos Tomo 1"},"sermones-escogidos-2":{"title":"Sermones Escogidos 2","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Sermones Escogidos Tomo 2"},"servicio-cristiano":{"title":"Servicio Cristiano","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Servicio Cristiano"},"ser-semejante-a-jesus":{"title":"Ser Semejante a Jesús","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Ser Semejante a Jesús"},"un-llamado-a-ser-diferente":{"title":"Un Llamado a Ser Diferente","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Un Llamado a Ser Diferente"},"liderazgo-cristiano":{"title":"Liderazgo Cristiano","price":7.27,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Liderazgo Cristiano"},"maranatha-el-senor-viene":{"title":"Maranatha, el Señor Viene","price":9.71,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Maranata, El Señor Viene"},"mensajes-selectos-tomo-i":{"title":"Mensajes Selectos, Tomo I","price":9.86,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Mensajes Selectos Tomo 1"},"mensajes-selectos-tomo-ii":{"title":"Mensajes Selectos, Tomo II","price":10.63,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Mensajes Selectos Tomo 2"},"mensajes-selectos-tomo-iii":{"title":"Mensajes Selectos, Tomo III","price":10.14,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Mensajes Selectos Tomo 3"},"discurso-maestro-de-jesucristo":{"title":"El Discurso Maestro de Jesucristo","price":7.34,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Discurso Maestro de Jesucristo","extra":[{"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","price":14.16}]},"discurso-maestro-de-jesucristo-tapa-dura":{"title":"El Discurso Maestro de Jesucristo","price":14.16,"tipo":"dura","tamano":"mediano","acabado":"brillo","papel":"offset","pdfTitle":"El Discurso Maestro de Jesucristo"},"el-camino-a-cristo":{"title":"El Camino a Cristo","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Camino a Cristo"},"desde-el-corazon":{"title":"Desde el Corazón","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Desde el Corazón"},"leyes-de-la-salud":{"title":"Leyes de la Salud","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":null},"leyes-sobre-el-regimen-alimenticio":{"title":"Leyes sobre el Régimen Alimenticio","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":null},"conflicto-y-valor":{"title":"Conflicto y Valor","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Conflicto y Valor"},"conduccion-del-nino":{"title":"Conducción del Niño","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Conducción del Niño"},"coleccion-kress":{"title":"Colección Kress","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Colección Kress"},"cartas-a-jovenes-enamorados":{"title":"Cartas a Jóvenes Enamorados","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Cartas a Jóvenes Enamorados"},"hijas-de-dios":{"title":"Hijas de Dios","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Hijas de Dios"},"en-el-desierto-de-la-tentacion":{"title":"En el Desierto de la Tentación","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"En el Desierto de la Tentación"},"el-ministerio-de-curacion":{"title":"El Ministerio de Curación","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Ministerio de Curación"},"el-cristo-triunfante":{"title":"El Cristo Triunfante","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Cristo Triunfante"},"la-oracion":{"title":"La Oración","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Oración"},"la-educacion-cristiana":{"title":"La Educación Cristiana","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"La Educación Cristiana"},"joyas-de-los-testimonios-1":{"title":"Joyas de los Testimonios 1","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Joyas de los Testimonios 1"},"joyas-de-los-testimonios-2":{"title":"Joyas de los Testimonios 2","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Joyas de los Testimonios 2"},"joyas-de-los-testimonios-3":{"title":"Joyas de los Testimonios 3","price":null,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Joyas de los Testimonios 3"}};
-
-// ==========================================================================
-// AÑADIDO — «Las Bellas Historias de la Biblia» (Arthur S. Maxwell), 10 tomos.
-// No están en el PDF de 99 títulos, así que sus precios de fábrica se calculan
-// con la MISMA fórmula del proveedor: el PDF es lineal en las páginas
-// (precio = a·páginas + b, distinto para cada tamaño/papel/acabado; la fórmula
-// reproduce los 99 títulos del PDF al céntimo). Por defecto: tapa blanda A5,
-// brillo, papel blanco offset = precio de fábrica + 1,50 € (igual que el resto).
-// Formato BOLSILLO NO DISPONIBLE: estos tomos no tienen la clave "bolsillo",
-// así que el configurador no lo ofrece y el servidor lo rechaza.
-// Si el PDF del proveedor trae precios reales para estos tomos, sustituye las
-// cifras de aquí (y las de functions/ew-pricing.js) por las del PDF.
-// ==========================================================================
-Object.assign(window.EW_PRICE_TABLE, {"Las Bellas Historias de la Biblia, Tomo 1":{"a5":{"pages":172,"mate_crema":6.61,"mate_offset":6.42,"mate_semi":7.31,"brillo_crema":6.41,"brillo_offset":6.31,"brillo_semi":7.28},"mediano_blanda":{"pages":172,"mate_crema":6.88,"mate_offset":6.68,"mate_semi":7.6,"brillo_crema":6.64,"brillo_offset":6.54,"brillo_semi":7.56},"mediano_dura":{"pages":172,"crema":13.22,"offset":13.02,"semi":13.94},"grande_dura":{"pages":172,"crema":17.43,"offset":17.17,"semi":19.01}},"Las Bellas Historias de la Biblia, Tomo 2":{"a5":{"pages":190,"mate_crema":6.76,"mate_offset":6.57,"mate_semi":7.47,"brillo_crema":6.56,"brillo_offset":6.46,"brillo_semi":7.43},"mediano_blanda":{"pages":190,"mate_crema":7.03,"mate_offset":6.83,"mate_semi":7.75,"brillo_crema":6.79,"brillo_offset":6.69,"brillo_semi":7.71},"mediano_dura":{"pages":190,"crema":13.39,"offset":13.19,"semi":14.11},"grande_dura":{"pages":190,"crema":17.6,"offset":17.34,"semi":19.18}},"Las Bellas Historias de la Biblia, Tomo 3":{"a5":{"pages":192,"mate_crema":6.78,"mate_offset":6.59,"mate_semi":7.48,"brillo_crema":6.58,"brillo_offset":6.47,"brillo_semi":7.45},"mediano_blanda":{"pages":192,"mate_crema":7.05,"mate_offset":6.85,"mate_semi":7.77,"brillo_crema":6.81,"brillo_offset":6.71,"brillo_semi":7.73},"mediano_dura":{"pages":192,"crema":13.41,"offset":13.21,"semi":14.13},"grande_dura":{"pages":192,"crema":17.62,"offset":17.36,"semi":19.2}},"Las Bellas Historias de la Biblia, Tomo 4":{"a5":{"pages":193,"mate_crema":6.79,"mate_offset":6.6,"mate_semi":7.49,"brillo_crema":6.59,"brillo_offset":6.48,"brillo_semi":7.46},"mediano_blanda":{"pages":193,"mate_crema":7.05,"mate_offset":6.85,"mate_semi":7.77,"brillo_crema":6.81,"brillo_offset":6.71,"brillo_semi":7.73},"mediano_dura":{"pages":193,"crema":13.42,"offset":13.22,"semi":14.14},"grande_dura":{"pages":193,"crema":17.63,"offset":17.37,"semi":19.21}},"Las Bellas Historias de la Biblia, Tomo 5":{"a5":{"pages":193,"mate_crema":6.79,"mate_offset":6.6,"mate_semi":7.49,"brillo_crema":6.59,"brillo_offset":6.48,"brillo_semi":7.46},"mediano_blanda":{"pages":193,"mate_crema":7.05,"mate_offset":6.85,"mate_semi":7.77,"brillo_crema":6.81,"brillo_offset":6.71,"brillo_semi":7.73},"mediano_dura":{"pages":193,"crema":13.42,"offset":13.22,"semi":14.14},"grande_dura":{"pages":193,"crema":17.63,"offset":17.37,"semi":19.21}},"Las Bellas Historias de la Biblia, Tomo 6":{"a5":{"pages":193,"mate_crema":6.79,"mate_offset":6.6,"mate_semi":7.49,"brillo_crema":6.59,"brillo_offset":6.48,"brillo_semi":7.46},"mediano_blanda":{"pages":193,"mate_crema":7.05,"mate_offset":6.85,"mate_semi":7.77,"brillo_crema":6.81,"brillo_offset":6.71,"brillo_semi":7.73},"mediano_dura":{"pages":193,"crema":13.42,"offset":13.22,"semi":14.14},"grande_dura":{"pages":193,"crema":17.63,"offset":17.37,"semi":19.21}},"Las Bellas Historias de la Biblia, Tomo 7":{"a5":{"pages":193,"mate_crema":6.79,"mate_offset":6.6,"mate_semi":7.49,"brillo_crema":6.59,"brillo_offset":6.48,"brillo_semi":7.46},"mediano_blanda":{"pages":193,"mate_crema":7.05,"mate_offset":6.85,"mate_semi":7.77,"brillo_crema":6.81,"brillo_offset":6.71,"brillo_semi":7.73},"mediano_dura":{"pages":193,"crema":13.42,"offset":13.22,"semi":14.14},"grande_dura":{"pages":193,"crema":17.63,"offset":17.37,"semi":19.21}},"Las Bellas Historias de la Biblia, Tomo 8":{"a5":{"pages":193,"mate_crema":6.79,"mate_offset":6.6,"mate_semi":7.49,"brillo_crema":6.59,"brillo_offset":6.48,"brillo_semi":7.46},"mediano_blanda":{"pages":193,"mate_crema":7.05,"mate_offset":6.85,"mate_semi":7.77,"brillo_crema":6.81,"brillo_offset":6.71,"brillo_semi":7.73},"mediano_dura":{"pages":193,"crema":13.42,"offset":13.22,"semi":14.14},"grande_dura":{"pages":193,"crema":17.63,"offset":17.37,"semi":19.21}},"Las Bellas Historias de la Biblia, Tomo 9":{"a5":{"pages":193,"mate_crema":6.79,"mate_offset":6.6,"mate_semi":7.49,"brillo_crema":6.59,"brillo_offset":6.48,"brillo_semi":7.46},"mediano_blanda":{"pages":193,"mate_crema":7.05,"mate_offset":6.85,"mate_semi":7.77,"brillo_crema":6.81,"brillo_offset":6.71,"brillo_semi":7.73},"mediano_dura":{"pages":193,"crema":13.42,"offset":13.22,"semi":14.14},"grande_dura":{"pages":193,"crema":17.63,"offset":17.37,"semi":19.21}},"Las Bellas Historias de la Biblia, Tomo 10":{"a5":{"pages":209,"mate_crema":6.93,"mate_offset":6.74,"mate_semi":7.63,"brillo_crema":6.72,"brillo_offset":6.62,"brillo_semi":7.6},"mediano_blanda":{"pages":209,"mate_crema":7.19,"mate_offset":6.99,"mate_semi":7.91,"brillo_crema":6.95,"brillo_offset":6.85,"brillo_semi":7.87},"mediano_dura":{"pages":209,"crema":13.57,"offset":13.37,"semi":14.29},"grande_dura":{"pages":209,"crema":17.78,"offset":17.52,"semi":19.36}}});
-Object.assign(window.EW_BOOK_DEFAULTS, {"las-bellas-historias-de-la-biblia-1":{"title":"Las Bellas Historias de la Biblia, Tomo 1","price":14.31,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 1"},"las-bellas-historias-de-la-biblia-2":{"title":"Las Bellas Historias de la Biblia, Tomo 2","price":14.46,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 2"},"las-bellas-historias-de-la-biblia-3":{"title":"Las Bellas Historias de la Biblia, Tomo 3","price":14.47,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 3"},"las-bellas-historias-de-la-biblia-4":{"title":"Las Bellas Historias de la Biblia, Tomo 4","price":14.48,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 4"},"las-bellas-historias-de-la-biblia-5":{"title":"Las Bellas Historias de la Biblia, Tomo 5","price":14.48,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 5"},"las-bellas-historias-de-la-biblia-6":{"title":"Las Bellas Historias de la Biblia, Tomo 6","price":14.48,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 6"},"las-bellas-historias-de-la-biblia-7":{"title":"Las Bellas Historias de la Biblia, Tomo 7","price":14.48,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 7"},"las-bellas-historias-de-la-biblia-8":{"title":"Las Bellas Historias de la Biblia, Tomo 8","price":14.48,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 8"},"las-bellas-historias-de-la-biblia-9":{"title":"Las Bellas Historias de la Biblia, Tomo 9","price":14.48,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 9"},"las-bellas-historias-de-la-biblia-10":{"title":"Las Bellas Historias de la Biblia, Tomo 10","price":14.62,"surcharge":8,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Las Bellas Historias de la Biblia, Tomo 10"}});
-
-// ==========================================================================
-// AÑADIDO — «El Buey Adventista» (222 pág.), «Un Soldado sin Descanso» (295 pág.)
-// y «Un Viaje a lo Sobrenatural» (138 pág.). No están en el PDF de 99 títulos:
-// precios de fábrica calculados con la MISMA fórmula lineal del proveedor
-// (reproduce los 99 títulos del PDF al céntimo). Cada combinación que elija el
-// cliente (tamaño, tapa, acabado, papel) = precio de fábrica + 5,00 € (surcharge).
-// ==========================================================================
-Object.assign(window.EW_PRICE_TABLE, {"El Buey Adventista":{"bolsillo":{"pages":222,"mate_crema":5.45,"mate_offset":5.32,"mate_semi":6.04,"brillo_crema":5.47,"brillo_offset":5.34,"brillo_semi":6.06},"a5":{"pages":222,"mate_crema":7.04,"mate_offset":6.85,"mate_semi":7.74,"brillo_crema":6.83,"brillo_offset":6.73,"brillo_semi":7.71},"mediano_blanda":{"pages":222,"mate_crema":7.3,"mate_offset":7.1,"mate_semi":8.02,"brillo_crema":7.06,"brillo_offset":6.96,"brillo_semi":7.98},"mediano_dura":{"pages":222,"crema":13.69,"offset":13.49,"semi":14.41},"grande_dura":{"pages":222,"crema":17.9,"offset":17.64,"semi":19.48}},"Un Soldado sin Descanso":{"bolsillo":{"pages":295,"mate_crema":6.07,"mate_offset":5.94,"mate_semi":6.66,"brillo_crema":6.09,"brillo_offset":5.96,"brillo_semi":6.68},"a5":{"pages":295,"mate_crema":7.65,"mate_offset":7.46,"mate_semi":8.35,"brillo_crema":7.45,"brillo_offset":7.35,"brillo_semi":8.32},"mediano_blanda":{"pages":295,"mate_crema":7.92,"mate_offset":7.72,"mate_semi":8.64,"brillo_crema":7.68,"brillo_offset":7.58,"brillo_semi":8.6},"mediano_dura":{"pages":295,"crema":14.38,"offset":14.18,"semi":15.1},"grande_dura":{"pages":295,"crema":18.59,"offset":18.33,"semi":20.17}},"Un Viaje a lo Sobrenatural":{"bolsillo":{"pages":138,"mate_crema":4.74,"mate_offset":4.61,"mate_semi":5.33,"brillo_crema":4.76,"brillo_offset":4.63,"brillo_semi":5.35},"a5":{"pages":138,"mate_crema":6.33,"mate_offset":6.14,"mate_semi":7.03,"brillo_crema":6.12,"brillo_offset":6.02,"brillo_semi":7},"mediano_blanda":{"pages":138,"mate_crema":6.59,"mate_offset":6.39,"mate_semi":7.31,"brillo_crema":6.35,"brillo_offset":6.25,"brillo_semi":7.27},"mediano_dura":{"pages":138,"crema":12.9,"offset":12.7,"semi":13.62},"grande_dura":{"pages":138,"crema":17.11,"offset":16.85,"semi":18.69}}});
-Object.assign(window.EW_BOOK_DEFAULTS, {"el-buey-adventista":{"title":"El Buey Adventista","price":11.73,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Buey Adventista"},"un-soldado-sin-descanso":{"title":"Un Soldado sin Descanso","price":12.35,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Un Soldado sin Descanso"},"un-viaje-a-lo-sobrenatural":{"title":"Un Viaje a lo Sobrenatural","price":11.02,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Un Viaje a lo Sobrenatural"}});
-
-// ==========================================================================
-// AÑADIDO — Colección en INGLÉS (dominio público), 29 títulos de Ellen G. White.
-// Páginas = ediciones ORIGINALES en inglés (bibliografía del White Estate). Precios de
-// fábrica con la MISMA fórmula lineal del proveedor que ya usas (a·páginas + b por
-// tamaño/papel/acabado) y cada combinación = precio de fábrica + 5,00 € (surcharge).
-// ==========================================================================
-Object.assign(window.EW_PRICE_TABLE, {"Steps to Christ":{"bolsillo":{"pages":153,"mate_crema":4.87,"mate_offset":4.74,"mate_semi":5.46,"brillo_crema":4.89,"brillo_offset":4.76,"brillo_semi":5.48},"a5":{"pages":153,"mate_crema":6.45,"mate_offset":6.26,"mate_semi":7.15,"brillo_crema":6.25,"brillo_offset":6.14,"brillo_semi":7.12},"mediano_blanda":{"pages":153,"mate_crema":6.72,"mate_offset":6.52,"mate_semi":7.44,"brillo_crema":6.48,"brillo_offset":6.38,"brillo_semi":7.4},"mediano_dura":{"pages":153,"crema":13.04,"offset":12.84,"semi":13.76},"grande_dura":{"pages":153,"crema":17.25,"offset":16.99,"semi":18.83}},"The Desire of Ages":{"bolsillo":{"pages":835,"mate_crema":10.63,"mate_offset":10.5,"mate_semi":11.22,"brillo_crema":10.65,"brillo_offset":10.52,"brillo_semi":11.24},"a5":{"pages":835,"mate_crema":12.22,"mate_offset":12.03,"mate_semi":12.92,"brillo_crema":12.02,"brillo_offset":11.91,"brillo_semi":12.89},"mediano_blanda":{"pages":835,"mate_crema":12.48,"mate_offset":12.28,"mate_semi":13.2,"brillo_crema":12.24,"brillo_offset":12.14,"brillo_semi":13.16},"mediano_dura":{"pages":835,"crema":19.49,"offset":19.29,"semi":20.21},"grande_dura":{"pages":835,"crema":23.7,"offset":23.44,"semi":25.28}},"Patriarchs and Prophets":{"bolsillo":{"pages":764,"mate_crema":10.03,"mate_offset":9.9,"mate_semi":10.62,"brillo_crema":10.05,"brillo_offset":9.92,"brillo_semi":10.64},"a5":{"pages":764,"mate_crema":11.62,"mate_offset":11.43,"mate_semi":12.32,"brillo_crema":11.42,"brillo_offset":11.31,"brillo_semi":12.29},"mediano_blanda":{"pages":764,"mate_crema":11.88,"mate_offset":11.68,"mate_semi":12.6,"brillo_crema":11.64,"brillo_offset":11.54,"brillo_semi":12.56},"mediano_dura":{"pages":764,"crema":18.82,"offset":18.62,"semi":19.54},"grande_dura":{"pages":764,"crema":23.03,"offset":22.77,"semi":24.61}},"Prophets and Kings":{"bolsillo":{"pages":733,"mate_crema":9.77,"mate_offset":9.64,"mate_semi":10.36,"brillo_crema":9.79,"brillo_offset":9.66,"brillo_semi":10.38},"a5":{"pages":733,"mate_crema":11.36,"mate_offset":11.17,"mate_semi":12.06,"brillo_crema":11.16,"brillo_offset":11.05,"brillo_semi":12.03},"mediano_blanda":{"pages":733,"mate_crema":11.62,"mate_offset":11.42,"mate_semi":12.34,"brillo_crema":11.38,"brillo_offset":11.28,"brillo_semi":12.3},"mediano_dura":{"pages":733,"crema":18.53,"offset":18.33,"semi":19.25},"grande_dura":{"pages":733,"crema":22.74,"offset":22.48,"semi":24.32}},"The Acts of the Apostles":{"bolsillo":{"pages":633,"mate_crema":8.93,"mate_offset":8.8,"mate_semi":9.52,"brillo_crema":8.95,"brillo_offset":8.82,"brillo_semi":9.54},"a5":{"pages":633,"mate_crema":10.51,"mate_offset":10.32,"mate_semi":11.21,"brillo_crema":10.31,"brillo_offset":10.2,"brillo_semi":11.18},"mediano_blanda":{"pages":633,"mate_crema":10.78,"mate_offset":10.58,"mate_semi":11.5,"brillo_crema":10.54,"brillo_offset":10.44,"brillo_semi":11.46},"mediano_dura":{"pages":633,"crema":17.58,"offset":17.38,"semi":18.3},"grande_dura":{"pages":633,"crema":21.79,"offset":21.53,"semi":23.37}},"Christ's Object Lessons":{"bolsillo":{"pages":421,"mate_crema":7.13,"mate_offset":7.0,"mate_semi":7.72,"brillo_crema":7.15,"brillo_offset":7.02,"brillo_semi":7.74},"a5":{"pages":421,"mate_crema":8.72,"mate_offset":8.53,"mate_semi":9.42,"brillo_crema":8.52,"brillo_offset":8.41,"brillo_semi":9.39},"mediano_blanda":{"pages":421,"mate_crema":8.98,"mate_offset":8.78,"mate_semi":9.7,"brillo_crema":8.74,"brillo_offset":8.64,"brillo_semi":9.66},"mediano_dura":{"pages":421,"crema":15.58,"offset":15.38,"semi":16.3},"grande_dura":{"pages":421,"crema":19.79,"offset":19.53,"semi":21.37}},"Thoughts from the Mount of Blessing":{"bolsillo":{"pages":152,"mate_crema":4.86,"mate_offset":4.73,"mate_semi":5.45,"brillo_crema":4.88,"brillo_offset":4.75,"brillo_semi":5.47},"a5":{"pages":152,"mate_crema":6.44,"mate_offset":6.25,"mate_semi":7.14,"brillo_crema":6.24,"brillo_offset":6.14,"brillo_semi":7.11},"mediano_blanda":{"pages":152,"mate_crema":6.71,"mate_offset":6.51,"mate_semi":7.43,"brillo_crema":6.47,"brillo_offset":6.37,"brillo_semi":7.39},"mediano_dura":{"pages":152,"crema":13.03,"offset":12.83,"semi":13.75},"grande_dura":{"pages":152,"crema":17.24,"offset":16.98,"semi":18.82}},"The Story of Jesus":{"bolsillo":{"pages":186,"mate_crema":5.14,"mate_offset":5.01,"mate_semi":5.73,"brillo_crema":5.16,"brillo_offset":5.03,"brillo_semi":5.75},"a5":{"pages":186,"mate_crema":6.73,"mate_offset":6.54,"mate_semi":7.43,"brillo_crema":6.53,"brillo_offset":6.42,"brillo_semi":7.4},"mediano_blanda":{"pages":186,"mate_crema":6.99,"mate_offset":6.79,"mate_semi":7.71,"brillo_crema":6.75,"brillo_offset":6.65,"brillo_semi":7.67},"mediano_dura":{"pages":186,"crema":13.35,"offset":13.15,"semi":14.07},"grande_dura":{"pages":186,"crema":17.56,"offset":17.3,"semi":19.14}},"Early Writings":{"bolsillo":{"pages":304,"mate_crema":6.14,"mate_offset":6.01,"mate_semi":6.73,"brillo_crema":6.16,"brillo_offset":6.03,"brillo_semi":6.75},"a5":{"pages":304,"mate_crema":7.73,"mate_offset":7.54,"mate_semi":8.43,"brillo_crema":7.53,"brillo_offset":7.42,"brillo_semi":8.4},"mediano_blanda":{"pages":304,"mate_crema":7.99,"mate_offset":7.79,"mate_semi":8.71,"brillo_crema":7.75,"brillo_offset":7.65,"brillo_semi":8.67},"mediano_dura":{"pages":304,"crema":14.47,"offset":14.27,"semi":15.19},"grande_dura":{"pages":304,"crema":18.68,"offset":18.42,"semi":20.26}},"Life Sketches of Ellen G. White":{"bolsillo":{"pages":480,"mate_crema":7.63,"mate_offset":7.5,"mate_semi":8.22,"brillo_crema":7.65,"brillo_offset":7.52,"brillo_semi":8.24},"a5":{"pages":480,"mate_crema":9.22,"mate_offset":9.03,"mate_semi":9.92,"brillo_crema":9.02,"brillo_offset":8.91,"brillo_semi":9.89},"mediano_blanda":{"pages":480,"mate_crema":9.48,"mate_offset":9.28,"mate_semi":10.2,"brillo_crema":9.24,"brillo_offset":9.14,"brillo_semi":10.16},"mediano_dura":{"pages":480,"crema":16.14,"offset":15.94,"semi":16.86},"grande_dura":{"pages":480,"crema":20.35,"offset":20.09,"semi":21.93}},"Christian Experience and Teachings of Ellen G. White":{"bolsillo":{"pages":260,"mate_crema":5.77,"mate_offset":5.64,"mate_semi":6.36,"brillo_crema":5.79,"brillo_offset":5.66,"brillo_semi":6.38},"a5":{"pages":260,"mate_crema":7.36,"mate_offset":7.17,"mate_semi":8.06,"brillo_crema":7.15,"brillo_offset":7.05,"brillo_semi":8.03},"mediano_blanda":{"pages":260,"mate_crema":7.62,"mate_offset":7.42,"mate_semi":8.34,"brillo_crema":7.38,"brillo_offset":7.28,"brillo_semi":8.3},"mediano_dura":{"pages":260,"crema":14.05,"offset":13.85,"semi":14.77},"grande_dura":{"pages":260,"crema":18.26,"offset":18.0,"semi":19.84}},"A Sketch of the Christian Experience and Views of Ellen G. White":{"bolsillo":{"pages":64,"mate_crema":4.11,"mate_offset":3.98,"mate_semi":4.7,"brillo_crema":4.13,"brillo_offset":4.0,"brillo_semi":4.72},"a5":{"pages":64,"mate_crema":5.7,"mate_offset":5.51,"mate_semi":6.4,"brillo_crema":5.5,"brillo_offset":5.39,"brillo_semi":6.37},"mediano_blanda":{"pages":64,"mate_crema":5.96,"mate_offset":5.76,"mate_semi":6.68,"brillo_crema":5.72,"brillo_offset":5.62,"brillo_semi":6.64},"mediano_dura":{"pages":64,"crema":12.2,"offset":12.0,"semi":12.92},"grande_dura":{"pages":64,"crema":16.41,"offset":16.15,"semi":17.99}},"Spiritual Gifts, Vol. 2":{"bolsillo":{"pages":304,"mate_crema":6.14,"mate_offset":6.01,"mate_semi":6.73,"brillo_crema":6.16,"brillo_offset":6.03,"brillo_semi":6.75},"a5":{"pages":304,"mate_crema":7.73,"mate_offset":7.54,"mate_semi":8.43,"brillo_crema":7.53,"brillo_offset":7.42,"brillo_semi":8.4},"mediano_blanda":{"pages":304,"mate_crema":7.99,"mate_offset":7.79,"mate_semi":8.71,"brillo_crema":7.75,"brillo_offset":7.65,"brillo_semi":8.67},"mediano_dura":{"pages":304,"crema":14.47,"offset":14.27,"semi":15.19},"grande_dura":{"pages":304,"crema":18.68,"offset":18.42,"semi":20.26}},"An Appeal to Mothers":{"bolsillo":{"pages":63,"mate_crema":4.1,"mate_offset":3.97,"mate_semi":4.69,"brillo_crema":4.12,"brillo_offset":3.99,"brillo_semi":4.71},"a5":{"pages":63,"mate_crema":5.69,"mate_offset":5.5,"mate_semi":6.39,"brillo_crema":5.49,"brillo_offset":5.38,"brillo_semi":6.36},"mediano_blanda":{"pages":63,"mate_crema":5.95,"mate_offset":5.75,"mate_semi":6.67,"brillo_crema":5.71,"brillo_offset":5.61,"brillo_semi":6.63},"mediano_dura":{"pages":63,"crema":12.19,"offset":11.99,"semi":12.91},"grande_dura":{"pages":63,"crema":16.4,"offset":16.14,"semi":17.98}},"An Appeal to the Youth":{"bolsillo":{"pages":80,"mate_crema":4.25,"mate_offset":4.12,"mate_semi":4.84,"brillo_crema":4.27,"brillo_offset":4.14,"brillo_semi":4.86},"a5":{"pages":80,"mate_crema":5.83,"mate_offset":5.64,"mate_semi":6.54,"brillo_crema":5.63,"brillo_offset":5.53,"brillo_semi":6.5},"mediano_blanda":{"pages":80,"mate_crema":6.1,"mate_offset":5.9,"mate_semi":6.82,"brillo_crema":5.86,"brillo_offset":5.76,"brillo_semi":6.78},"mediano_dura":{"pages":80,"crema":12.35,"offset":12.15,"semi":13.07},"grande_dura":{"pages":80,"crema":16.56,"offset":16.3,"semi":18.14}},"Christian Temperance and Bible Hygiene":{"bolsillo":{"pages":162,"mate_crema":4.94,"mate_offset":4.81,"mate_semi":5.53,"brillo_crema":4.96,"brillo_offset":4.83,"brillo_semi":5.55},"a5":{"pages":162,"mate_crema":6.53,"mate_offset":6.34,"mate_semi":7.23,"brillo_crema":6.32,"brillo_offset":6.22,"brillo_semi":7.2},"mediano_blanda":{"pages":162,"mate_crema":6.79,"mate_offset":6.59,"mate_semi":7.51,"brillo_crema":6.55,"brillo_offset":6.45,"brillo_semi":7.47},"mediano_dura":{"pages":162,"crema":13.13,"offset":12.93,"semi":13.85},"grande_dura":{"pages":162,"crema":17.34,"offset":17.08,"semi":18.92}},"Christian Education":{"bolsillo":{"pages":248,"mate_crema":5.67,"mate_offset":5.54,"mate_semi":6.26,"brillo_crema":5.69,"brillo_offset":5.56,"brillo_semi":6.28},"a5":{"pages":248,"mate_crema":7.26,"mate_offset":7.07,"mate_semi":7.96,"brillo_crema":7.05,"brillo_offset":6.95,"brillo_semi":7.93},"mediano_blanda":{"pages":248,"mate_crema":7.52,"mate_offset":7.32,"mate_semi":8.24,"brillo_crema":7.28,"brillo_offset":7.18,"brillo_semi":8.2},"mediano_dura":{"pages":248,"crema":13.94,"offset":13.74,"semi":14.66},"grande_dura":{"pages":248,"crema":18.15,"offset":17.89,"semi":19.73}},"Education":{"bolsillo":{"pages":309,"mate_crema":6.19,"mate_offset":6.06,"mate_semi":6.78,"brillo_crema":6.21,"brillo_offset":6.08,"brillo_semi":6.8},"a5":{"pages":309,"mate_crema":7.77,"mate_offset":7.58,"mate_semi":8.47,"brillo_crema":7.57,"brillo_offset":7.46,"brillo_semi":8.44},"mediano_blanda":{"pages":309,"mate_crema":8.04,"mate_offset":7.84,"mate_semi":8.76,"brillo_crema":7.8,"brillo_offset":7.7,"brillo_semi":8.72},"mediano_dura":{"pages":309,"crema":14.52,"offset":14.32,"semi":15.24},"grande_dura":{"pages":309,"crema":18.73,"offset":18.47,"semi":20.31}},"Counsels to Parents, Teachers, and Students":{"bolsillo":{"pages":556,"mate_crema":8.27,"mate_offset":8.14,"mate_semi":8.86,"brillo_crema":8.29,"brillo_offset":8.16,"brillo_semi":8.88},"a5":{"pages":556,"mate_crema":9.86,"mate_offset":9.67,"mate_semi":10.56,"brillo_crema":9.66,"brillo_offset":9.55,"brillo_semi":10.53},"mediano_blanda":{"pages":556,"mate_crema":10.12,"mate_offset":9.92,"mate_semi":10.84,"brillo_crema":9.88,"brillo_offset":9.78,"brillo_semi":10.8},"mediano_dura":{"pages":556,"crema":16.85,"offset":16.65,"semi":17.57},"grande_dura":{"pages":556,"crema":21.06,"offset":20.8,"semi":22.64}},"Messages to Young People":{"bolsillo":{"pages":466,"mate_crema":7.51,"mate_offset":7.38,"mate_semi":8.1,"brillo_crema":7.53,"brillo_offset":7.4,"brillo_semi":8.12},"a5":{"pages":466,"mate_crema":9.1,"mate_offset":8.91,"mate_semi":9.8,"brillo_crema":8.9,"brillo_offset":8.79,"brillo_semi":9.77},"mediano_blanda":{"pages":466,"mate_crema":9.36,"mate_offset":9.16,"mate_semi":10.08,"brillo_crema":9.12,"brillo_offset":9.02,"brillo_semi":10.04},"mediano_dura":{"pages":466,"crema":16.0,"offset":15.8,"semi":16.72},"grande_dura":{"pages":466,"crema":20.21,"offset":19.95,"semi":21.79}},"Manual for Canvassers":{"bolsillo":{"pages":78,"mate_crema":4.23,"mate_offset":4.1,"mate_semi":4.82,"brillo_crema":4.25,"brillo_offset":4.12,"brillo_semi":4.84},"a5":{"pages":78,"mate_crema":5.82,"mate_offset":5.63,"mate_semi":6.52,"brillo_crema":5.61,"brillo_offset":5.51,"brillo_semi":6.49},"mediano_blanda":{"pages":78,"mate_crema":6.08,"mate_offset":5.88,"mate_semi":6.8,"brillo_crema":5.84,"brillo_offset":5.74,"brillo_semi":6.76},"mediano_dura":{"pages":78,"crema":12.33,"offset":12.13,"semi":13.05},"grande_dura":{"pages":78,"crema":16.54,"offset":16.28,"semi":18.12}},"The Colporteur Evangelist":{"bolsillo":{"pages":103,"mate_crema":4.44,"mate_offset":4.31,"mate_semi":5.03,"brillo_crema":4.46,"brillo_offset":4.33,"brillo_semi":5.05},"a5":{"pages":103,"mate_crema":6.03,"mate_offset":5.84,"mate_semi":6.73,"brillo_crema":5.83,"brillo_offset":5.72,"brillo_semi":6.7},"mediano_blanda":{"pages":103,"mate_crema":6.29,"mate_offset":6.09,"mate_semi":7.01,"brillo_crema":6.05,"brillo_offset":5.95,"brillo_semi":6.97},"mediano_dura":{"pages":103,"crema":12.57,"offset":12.37,"semi":13.29},"grande_dura":{"pages":103,"crema":16.78,"offset":16.52,"semi":18.36}},"Historical Sketches of the Foreign Missions of the Seventh-day Adventists":{"bolsillo":{"pages":294,"mate_crema":6.06,"mate_offset":5.93,"mate_semi":6.65,"brillo_crema":6.08,"brillo_offset":5.95,"brillo_semi":6.67},"a5":{"pages":294,"mate_crema":7.64,"mate_offset":7.45,"mate_semi":8.35,"brillo_crema":7.44,"brillo_offset":7.34,"brillo_semi":8.31},"mediano_blanda":{"pages":294,"mate_crema":7.91,"mate_offset":7.71,"mate_semi":8.63,"brillo_crema":7.67,"brillo_offset":7.57,"brillo_semi":8.59},"mediano_dura":{"pages":294,"crema":14.38,"offset":14.18,"semi":15.1},"grande_dura":{"pages":294,"crema":18.59,"offset":18.33,"semi":20.17}},"The Sanctified Life":{"bolsillo":{"pages":96,"mate_crema":4.38,"mate_offset":4.25,"mate_semi":4.97,"brillo_crema":4.4,"brillo_offset":4.27,"brillo_semi":4.99},"a5":{"pages":96,"mate_crema":5.97,"mate_offset":5.78,"mate_semi":6.67,"brillo_crema":5.77,"brillo_offset":5.66,"brillo_semi":6.64},"mediano_blanda":{"pages":96,"mate_crema":6.23,"mate_offset":6.03,"mate_semi":6.95,"brillo_crema":5.99,"brillo_offset":5.89,"brillo_semi":6.91},"mediano_dura":{"pages":96,"crema":12.5,"offset":12.3,"semi":13.22},"grande_dura":{"pages":96,"crema":16.71,"offset":16.45,"semi":18.29}},"Sketches from the Life of Paul":{"bolsillo":{"pages":334,"mate_crema":6.4,"mate_offset":6.27,"mate_semi":6.99,"brillo_crema":6.42,"brillo_offset":6.29,"brillo_semi":7.01},"a5":{"pages":334,"mate_crema":7.98,"mate_offset":7.79,"mate_semi":8.68,"brillo_crema":7.78,"brillo_offset":7.68,"brillo_semi":8.65},"mediano_blanda":{"pages":334,"mate_crema":8.25,"mate_offset":8.05,"mate_semi":8.97,"brillo_crema":8.01,"brillo_offset":7.91,"brillo_semi":8.93},"mediano_dura":{"pages":334,"crema":14.75,"offset":14.55,"semi":15.47},"grande_dura":{"pages":334,"crema":18.96,"offset":18.7,"semi":20.54}},"The Spirit of Prophecy, Vol. 1":{"bolsillo":{"pages":414,"mate_crema":7.07,"mate_offset":6.94,"mate_semi":7.66,"brillo_crema":7.09,"brillo_offset":6.96,"brillo_semi":7.68},"a5":{"pages":414,"mate_crema":8.66,"mate_offset":8.47,"mate_semi":9.36,"brillo_crema":8.46,"brillo_offset":8.35,"brillo_semi":9.33},"mediano_blanda":{"pages":414,"mate_crema":8.92,"mate_offset":8.72,"mate_semi":9.64,"brillo_crema":8.68,"brillo_offset":8.58,"brillo_semi":9.6},"mediano_dura":{"pages":414,"crema":15.51,"offset":15.31,"semi":16.23},"grande_dura":{"pages":414,"crema":19.72,"offset":19.46,"semi":21.3}},"The Spirit of Prophecy, Vol. 2":{"bolsillo":{"pages":398,"mate_crema":6.94,"mate_offset":6.81,"mate_semi":7.53,"brillo_crema":6.96,"brillo_offset":6.83,"brillo_semi":7.55},"a5":{"pages":398,"mate_crema":8.52,"mate_offset":8.33,"mate_semi":9.23,"brillo_crema":8.32,"brillo_offset":8.22,"brillo_semi":9.19},"mediano_blanda":{"pages":398,"mate_crema":8.79,"mate_offset":8.59,"mate_semi":9.51,"brillo_crema":8.55,"brillo_offset":8.45,"brillo_semi":9.47},"mediano_dura":{"pages":398,"crema":15.36,"offset":15.16,"semi":16.08},"grande_dura":{"pages":398,"crema":19.57,"offset":19.31,"semi":21.15}},"The Spirit of Prophecy, Vol. 3":{"bolsillo":{"pages":392,"mate_crema":6.89,"mate_offset":6.76,"mate_semi":7.48,"brillo_crema":6.91,"brillo_offset":6.78,"brillo_semi":7.5},"a5":{"pages":392,"mate_crema":8.47,"mate_offset":8.28,"mate_semi":9.17,"brillo_crema":8.27,"brillo_offset":8.17,"brillo_semi":9.14},"mediano_blanda":{"pages":392,"mate_crema":8.74,"mate_offset":8.54,"mate_semi":9.46,"brillo_crema":8.5,"brillo_offset":8.4,"brillo_semi":9.42},"mediano_dura":{"pages":392,"crema":15.3,"offset":15.1,"semi":16.02},"grande_dura":{"pages":392,"crema":19.51,"offset":19.25,"semi":21.09}},"The Spirit of Prophecy, Vol. 4":{"bolsillo":{"pages":506,"mate_crema":7.85,"mate_offset":7.72,"mate_semi":8.44,"brillo_crema":7.87,"brillo_offset":7.74,"brillo_semi":8.46},"a5":{"pages":506,"mate_crema":9.44,"mate_offset":9.25,"mate_semi":10.14,"brillo_crema":9.24,"brillo_offset":9.13,"brillo_semi":10.11},"mediano_blanda":{"pages":506,"mate_crema":9.7,"mate_offset":9.5,"mate_semi":10.42,"brillo_crema":9.46,"brillo_offset":9.36,"brillo_semi":10.38},"mediano_dura":{"pages":506,"crema":16.38,"offset":16.18,"semi":17.1},"grande_dura":{"pages":506,"crema":20.59,"offset":20.33,"semi":22.17}}});
-Object.assign(window.EW_BOOK_DEFAULTS, {"en-steps-to-christ":{"title":"Steps to Christ","price":11.14,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Steps to Christ"},"en-the-desire-of-ages":{"title":"The Desire of Ages","price":16.91,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"The Desire of Ages"},"en-patriarchs-and-prophets":{"title":"Patriarchs and Prophets","price":16.31,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Patriarchs and Prophets"},"en-prophets-and-kings":{"title":"Prophets and Kings","price":16.05,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Prophets and Kings"},"en-the-acts-of-the-apostles":{"title":"The Acts of the Apostles","price":15.2,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"The Acts of the Apostles"},"en-christs-object-lessons":{"title":"Christ's Object Lessons","price":13.41,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Christ's Object Lessons"},"en-thoughts-from-the-mount-of-blessing":{"title":"Thoughts from the Mount of Blessing","price":11.14,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Thoughts from the Mount of Blessing"},"en-the-story-of-jesus":{"title":"The Story of Jesus","price":11.42,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"The Story of Jesus"},"en-early-writings":{"title":"Early Writings","price":12.42,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Early Writings"},"en-life-sketches-of-ellen-g-white":{"title":"Life Sketches of Ellen G. White","price":13.91,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Life Sketches of Ellen G. White"},"en-christian-experience-and-teachings-of-ellen-g-white":{"title":"Christian Experience and Teachings of Ellen G. White","price":12.05,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Christian Experience and Teachings of Ellen G. White"},"en-a-sketch-of-the-christian-experience-and-views":{"title":"A Sketch of the Christian Experience and Views of Ellen G. White","price":10.39,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"A Sketch of the Christian Experience and Views of Ellen G. White"},"en-spiritual-gifts-vol-2":{"title":"Spiritual Gifts, Vol. 2","price":12.42,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Spiritual Gifts, Vol. 2"},"en-an-appeal-to-mothers":{"title":"An Appeal to Mothers","price":10.38,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"An Appeal to Mothers"},"en-an-appeal-to-the-youth":{"title":"An Appeal to the Youth","price":10.53,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"An Appeal to the Youth"},"en-christian-temperance-and-bible-hygiene":{"title":"Christian Temperance and Bible Hygiene","price":11.22,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Christian Temperance and Bible Hygiene"},"en-christian-education":{"title":"Christian Education","price":11.95,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Christian Education"},"en-education":{"title":"Education","price":12.46,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Education"},"en-counsels-to-parents-teachers-and-students":{"title":"Counsels to Parents, Teachers, and Students","price":14.55,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Counsels to Parents, Teachers, and Students"},"en-messages-to-young-people":{"title":"Messages to Young People","price":13.79,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Messages to Young People"},"en-manual-for-canvassers":{"title":"Manual for Canvassers","price":10.51,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Manual for Canvassers"},"en-the-colporteur-evangelist":{"title":"The Colporteur Evangelist","price":10.72,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"The Colporteur Evangelist"},"en-historical-sketches-of-the-foreign-missions":{"title":"Historical Sketches of the Foreign Missions of the Seventh-day Adventists","price":12.34,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Historical Sketches of the Foreign Missions of the Seventh-day Adventists"},"en-the-sanctified-life":{"title":"The Sanctified Life","price":10.66,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"The Sanctified Life"},"en-sketches-from-the-life-of-paul":{"title":"Sketches from the Life of Paul","price":12.68,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Sketches from the Life of Paul"},"en-the-spirit-of-prophecy-vol-1":{"title":"The Spirit of Prophecy, Vol. 1","price":13.35,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"The Spirit of Prophecy, Vol. 1"},"en-the-spirit-of-prophecy-vol-2":{"title":"The Spirit of Prophecy, Vol. 2","price":13.22,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"The Spirit of Prophecy, Vol. 2"},"en-the-spirit-of-prophecy-vol-3":{"title":"The Spirit of Prophecy, Vol. 3","price":13.17,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"The Spirit of Prophecy, Vol. 3"},"en-the-spirit-of-prophecy-vol-4":{"title":"The Spirit of Prophecy, Vol. 4","price":14.13,"surcharge":5.0,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"The Spirit of Prophecy, Vol. 4"}});
-
-// AÑADIDO — «Cristo, justicia nuestra» (154 pág.), 2026-11-19. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).
-Object.assign(window.EW_PRICE_TABLE, {"Cristo, justicia nuestra":{"bolsillo":{"pages":154,"mate_crema":4.87,"mate_offset":4.74,"mate_semi":5.46,"brillo_crema":4.89,"brillo_offset":4.76,"brillo_semi":5.48},"a5":{"pages":154,"mate_crema":6.46,"mate_offset":6.27,"mate_semi":7.16,"brillo_crema":6.26,"brillo_offset":6.15,"brillo_semi":7.13},"mediano_blanda":{"pages":154,"mate_crema":6.72,"mate_offset":6.52,"mate_semi":7.44,"brillo_crema":6.48,"brillo_offset":6.38,"brillo_semi":7.4},"mediano_dura":{"pages":154,"crema":13.05,"offset":12.85,"semi":13.77},"grande_dura":{"pages":154,"crema":17.26,"offset":17,"semi":18.84}}});
-Object.assign(window.EW_BOOK_DEFAULTS, {"cristo-justicia-nuestra":{"title":"Cristo, justicia nuestra","price":11.15,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Cristo, justicia nuestra"}});
-
-// AÑADIDO — «Cristo y Su justicia» (60 pág.), 2026-11-19. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).
-Object.assign(window.EW_PRICE_TABLE, {"Cristo y Su justicia":{"bolsillo":{"pages":60,"mate_crema":4.08,"mate_offset":3.95,"mate_semi":4.67,"brillo_crema":4.1,"brillo_offset":3.97,"brillo_semi":4.69},"a5":{"pages":60,"mate_crema":5.67,"mate_offset":5.48,"mate_semi":6.37,"brillo_crema":5.46,"brillo_offset":5.36,"brillo_semi":6.34},"mediano_blanda":{"pages":60,"mate_crema":5.93,"mate_offset":5.73,"mate_semi":6.65,"brillo_crema":5.69,"brillo_offset":5.59,"brillo_semi":6.61},"mediano_dura":{"pages":60,"crema":12.16,"offset":11.96,"semi":12.88},"grande_dura":{"pages":60,"crema":16.37,"offset":16.11,"semi":17.95}}});
-Object.assign(window.EW_BOOK_DEFAULTS, {"cristo-y-su-justicia":{"title":"Cristo y Su justicia","price":10.36,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Cristo y Su justicia"}});
-
-// AÑADIDO — «El progreso del peregrino» (180 pág.), 2026-11-19. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).
-Object.assign(window.EW_PRICE_TABLE, {"El progreso del peregrino":{"bolsillo":{"pages":180,"mate_crema":5.09,"mate_offset":4.96,"mate_semi":5.68,"brillo_crema":5.11,"brillo_offset":4.98,"brillo_semi":5.7},"a5":{"pages":180,"mate_crema":6.68,"mate_offset":6.49,"mate_semi":7.38,"brillo_crema":6.48,"brillo_offset":6.37,"brillo_semi":7.35},"mediano_blanda":{"pages":180,"mate_crema":6.94,"mate_offset":6.74,"mate_semi":7.66,"brillo_crema":6.7,"brillo_offset":6.6,"brillo_semi":7.62},"mediano_dura":{"pages":180,"crema":13.3,"offset":13.1,"semi":14.02},"grande_dura":{"pages":180,"crema":17.51,"offset":17.25,"semi":19.09}}});
-Object.assign(window.EW_BOOK_DEFAULTS, {"el-progreso-del-peregrino":{"title":"El progreso del peregrino","price":11.37,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El progreso del peregrino"}});
-
-// AÑADIDO — «El tesoro de David: Devocional sobre los Salmos» (748 pág.), 2026-11-19. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).
-Object.assign(window.EW_PRICE_TABLE, {"El tesoro de David: Devocional sobre los Salmos":{"bolsillo":{"pages":748,"mate_crema":9.9,"mate_offset":9.77,"mate_semi":10.49,"brillo_crema":9.92,"brillo_offset":9.79,"brillo_semi":10.51},"a5":{"pages":748,"mate_crema":11.49,"mate_offset":11.3,"mate_semi":12.19,"brillo_crema":11.28,"brillo_offset":11.18,"brillo_semi":12.16},"mediano_blanda":{"pages":748,"mate_crema":11.75,"mate_offset":11.55,"mate_semi":12.47,"brillo_crema":11.51,"brillo_offset":11.41,"brillo_semi":12.43},"mediano_dura":{"pages":748,"crema":18.67,"offset":18.47,"semi":19.39},"grande_dura":{"pages":748,"crema":22.88,"offset":22.62,"semi":24.46}}});
-Object.assign(window.EW_BOOK_DEFAULTS, {"el-tesoro-de-david":{"title":"El tesoro de David: Devocional sobre los Salmos","price":16.18,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El tesoro de David: Devocional sobre los Salmos"}});
-
-// AÑADIDO — «El libro de los mártires» (278 pág.), 2026-11-19. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).
-Object.assign(window.EW_PRICE_TABLE, {"El libro de los mártires":{"bolsillo":{"pages":278,"mate_crema":5.92,"mate_offset":5.79,"mate_semi":6.51,"brillo_crema":5.94,"brillo_offset":5.81,"brillo_semi":6.53},"a5":{"pages":278,"mate_crema":7.51,"mate_offset":7.32,"mate_semi":8.21,"brillo_crema":7.31,"brillo_offset":7.2,"brillo_semi":8.18},"mediano_blanda":{"pages":278,"mate_crema":7.77,"mate_offset":7.57,"mate_semi":8.49,"brillo_crema":7.53,"brillo_offset":7.43,"brillo_semi":8.45},"mediano_dura":{"pages":278,"crema":14.22,"offset":14.02,"semi":14.94},"grande_dura":{"pages":278,"crema":18.43,"offset":18.17,"semi":20.01}}});
-Object.assign(window.EW_BOOK_DEFAULTS, {"el-libro-de-los-martires":{"title":"El libro de los mártires","price":12.2,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El libro de los mártires"}});
-
-// AÑADIDO — «Daniel y el Apocalipsis» (469 pág.), 2026-11-19. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).
-Object.assign(window.EW_PRICE_TABLE, {"Daniel y el Apocalipsis":{"bolsillo":{"pages":469,"mate_crema":7.54,"mate_offset":7.41,"mate_semi":8.13,"brillo_crema":7.56,"brillo_offset":7.43,"brillo_semi":8.15},"a5":{"pages":469,"mate_crema":9.13,"mate_offset":8.94,"mate_semi":9.83,"brillo_crema":8.92,"brillo_offset":8.82,"brillo_semi":9.8},"mediano_blanda":{"pages":469,"mate_crema":9.39,"mate_offset":9.19,"mate_semi":10.11,"brillo_crema":9.15,"brillo_offset":9.05,"brillo_semi":10.07},"mediano_dura":{"pages":469,"crema":16.03,"offset":15.83,"semi":16.75},"grande_dura":{"pages":469,"crema":20.24,"offset":19.98,"semi":21.82}}});
-Object.assign(window.EW_BOOK_DEFAULTS, {"daniel-y-el-apocalipsis":{"title":"Daniel y el Apocalipsis","price":13.82,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Daniel y el Apocalipsis"}});
-
-// AÑADIDO — «El Santuario y su servicio» (272 pág.), 2026-11-19. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).
-Object.assign(window.EW_PRICE_TABLE, {"El Santuario y su servicio":{"bolsillo":{"pages":272,"mate_crema":5.87,"mate_offset":5.74,"mate_semi":6.46,"brillo_crema":5.89,"brillo_offset":5.76,"brillo_semi":6.48},"a5":{"pages":272,"mate_crema":7.46,"mate_offset":7.27,"mate_semi":8.16,"brillo_crema":7.26,"brillo_offset":7.15,"brillo_semi":8.13},"mediano_blanda":{"pages":272,"mate_crema":7.72,"mate_offset":7.52,"mate_semi":8.44,"brillo_crema":7.48,"brillo_offset":7.38,"brillo_semi":8.4},"mediano_dura":{"pages":272,"crema":14.17,"offset":13.97,"semi":14.89},"grande_dura":{"pages":272,"crema":18.38,"offset":18.12,"semi":19.96}}});
-Object.assign(window.EW_BOOK_DEFAULTS, {"el-santuario-y-su-servicio":{"title":"El Santuario y su servicio","price":12.15,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"El Santuario y su servicio"}});
-
-// AÑADIDO — «Imitación de Cristo» (113 pág.), 2026-11-19. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).
-Object.assign(window.EW_PRICE_TABLE, {"Imitación de Cristo":{"bolsillo":{"pages":113,"mate_crema":4.53,"mate_offset":4.4,"mate_semi":5.12,"brillo_crema":4.55,"brillo_offset":4.42,"brillo_semi":5.14},"a5":{"pages":113,"mate_crema":6.11,"mate_offset":5.92,"mate_semi":6.81,"brillo_crema":5.91,"brillo_offset":5.81,"brillo_semi":6.78},"mediano_blanda":{"pages":113,"mate_crema":6.38,"mate_offset":6.18,"mate_semi":7.1,"brillo_crema":6.14,"brillo_offset":6.04,"brillo_semi":7.06},"mediano_dura":{"pages":113,"crema":12.66,"offset":12.46,"semi":13.38},"grande_dura":{"pages":113,"crema":16.87,"offset":16.61,"semi":18.45}}});
-Object.assign(window.EW_BOOK_DEFAULTS, {"imitacion-de-cristo":{"title":"Imitación de Cristo","price":10.81,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Imitación de Cristo"}});
-
-// AÑADIDO — «Morning and Evening Readings» (538 pág.), 2026-11-19. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).
-Object.assign(window.EW_PRICE_TABLE, {"Morning and Evening Readings":{"bolsillo":{"pages":538,"mate_crema":8.12,"mate_offset":7.99,"mate_semi":8.71,"brillo_crema":8.14,"brillo_offset":8.01,"brillo_semi":8.73},"a5":{"pages":538,"mate_crema":9.71,"mate_offset":9.52,"mate_semi":10.41,"brillo_crema":9.51,"brillo_offset":9.4,"brillo_semi":10.38},"mediano_blanda":{"pages":538,"mate_crema":9.97,"mate_offset":9.77,"mate_semi":10.69,"brillo_crema":9.73,"brillo_offset":9.63,"brillo_semi":10.65},"mediano_dura":{"pages":538,"crema":16.68,"offset":16.48,"semi":17.4},"grande_dura":{"pages":538,"crema":20.89,"offset":20.63,"semi":22.47}}});
-Object.assign(window.EW_BOOK_DEFAULTS, {"en-morning-and-evening-readings":{"title":"Morning and Evening Readings","price":14.4,"surcharge":5,"tipo":"blanda","tamano":"a5","acabado":"brillo","papel":"offset","pdfTitle":"Morning and Evening Readings"}});
-
-// Tamaños disponibles según el tipo de tapa (solo los que tienen precio
-// calculado en el PDF; el proveedor ofrece más tamaños, pero no se han
-// pedido precios para todos, así que no se muestran en la tienda).
-window.EW_SIZES_BY_TIPO = {
-  blanda: [
-    { slug: 'bolsillo', label: 'Bolsillo', dims: '110 x 180 mm' },
-    { slug: 'a5',       label: 'A5',       dims: '148 x 210 mm' },
-    { slug: 'mediano',  label: 'Mediano',  dims: '155 x 235 mm' }
-  ],
-  dura: [
-    { slug: 'mediano',  label: 'Mediano',  dims: '155 x 235 mm' },
-    { slug: 'grande',   label: 'Grande',   dims: '193 x 260 mm' }
-  ]
-};
-
-window.EW_PAPERS = [
-  { slug: 'crema',  label: 'Papel crema' },
-  { slug: 'offset', label: 'Papel blanco (Offset)' },
-  { slug: 'semi',   label: 'Papel blanco semi brillante' }
-];
-
-window.EW_FINISHES = [
-  { slug: 'mate',   label: 'Mate' },
-  { slug: 'brillo', label: 'Brillo' }
-];
-
-// Tamaños de un tipo de tapa que de verdad tienen precio PARA ESE LIBRO.
-// Para casi todos son todos; p. ej. «Las Bellas Historias de la Biblia» no
-// tiene «bolsillo», así que ahí solo salen A5 y Mediano.
-window.getEWSizes = function (bookId, tipo) {
-  var all = window.EW_SIZES_BY_TIPO[tipo] || [];
-  if (!bookId || typeof window.getEWPrice !== 'function') return all;
-  return all.filter(function (s) { return window.getEWPrice(bookId, tipo, s.slug, 'brillo', 'offset') !== null; });
-};
-
-// Combinación por defecto cuando el cliente no elige nada (o para libros
-// nuevos sin publicar aún): Tapa blanda, A5, Brillo, Blanco offset.
-window.EW_DEFAULT_SELECTION = { tipo: 'blanda', tamano: 'a5', acabado: 'brillo', papel: 'offset' };
-
-// Recargo aplicado a cualquier combinación que NO sea una de las ya
-// publicadas para ese libro (ni la de por defecto ni ninguna de "extra").
-window.EW_PDF_SURCHARGE = 1.50;
-
-// --- Helpers internos --------------------------------------------------
-function ewTableKey(tipo, tamano) {
-  if (tipo === 'blanda') {
-    if (tamano === 'bolsillo') return 'bolsillo';
-    if (tamano === 'a5') return 'a5';
-    if (tamano === 'mediano') return 'mediano_blanda';
-  } else if (tipo === 'dura') {
-    if (tamano === 'mediano') return 'mediano_dura';
-    if (tamano === 'grande') return 'grande_dura';
-  }
-  return null;
-}
-
-function ewColumnKey(tipo, acabado, papel) {
-  if (tipo === 'blanda') {
-    var ac = (acabado === 'mate') ? 'mate' : 'brillo';
-    var pa = (papel === 'crema') ? 'crema' : (papel === 'semi') ? 'semi' : 'offset';
-    return ac + '_' + pa;
-  }
-  // tapa dura: el acabado no afecta al precio
-  return (papel === 'crema') ? 'crema' : (papel === 'semi') ? 'semi' : 'offset';
-}
-
-function ewComboMatches(a, tipo, tamano, acabado, papel) {
-  return a.tipo === tipo && a.tamano === tamano && a.acabado === acabado && a.papel === papel;
-}
-
-// Precio de fábrica (PDF, sin el euro extra) para un título exacto del PDF.
-window.getEWRawPrice = function (pdfTitle, tipo, tamano, acabado, papel) {
-  var byTitle = window.EW_PRICE_TABLE[pdfTitle];
-  if (!byTitle) return null;
-  var sizeKey = ewTableKey(tipo, tamano);
-  if (!sizeKey) return null;
-  var sizeData = byTitle[sizeKey];
-  if (!sizeData) return null;
-  var col = ewColumnKey(tipo, acabado, papel);
-  var v = sizeData[col];
-  return (typeof v === 'number') ? v : null;
-};
-
-// Precio final a cobrar (ya con la regla de "precio ya publicado se queda
-// igual" / "+1€ para el resto") para un libro de la tienda (por su id).
-window.getEWPrice = function (bookId, tipo, tamano, acabado, papel) {
-  var def = window.EW_BOOK_DEFAULTS[bookId];
-  if (!def || !def.pdfTitle) return null;
-
-  if (ewComboMatches(def, tipo, tamano, acabado, papel)) return def.price;
-
-  if (def.extra) {
-    for (var i = 0; i < def.extra.length; i++) {
-      if (ewComboMatches(def.extra[i], tipo, tamano, acabado, papel)) return def.extra[i].price;
-    }
-  }
-
-  var raw = window.getEWRawPrice(def.pdfTitle, tipo, tamano, acabado, papel);
-  if (raw === null) return null;
-  return Math.round((raw + (typeof def.surcharge === 'number' ? def.surcharge : window.EW_PDF_SURCHARGE)) * 100) / 100;
-};
-
-// ¿Tiene este libro tabla de precios de impresión (configurador) o es un
-// libro con precio fijo (no está en el PDF de 99 títulos)?
-window.hasEWPrintOptions = function (bookId) {
-  var def = window.EW_BOOK_DEFAULTS[bookId];
-  if (!def || !def.pdfTitle) return false;
-  // Solo hay configurador si de verdad existe precio para la combinación por
-  // defecto. Si no, el libro se vende como libro de precio fijo (el de la web),
-  // igual en el navegador y en el servidor, y así nunca se puede pedir algo
-  // que el servidor luego rechace.
-  var p = window.getEWPrice(bookId, def.tipo, def.tamano, def.acabado, def.papel);
-  return p !== null && p !== undefined;
-};
-
-// Fichas antiguas que se han fusionado dentro de otra: id antiguo → id
-// canónico + el "tipo" (tapa) que representaba, para poder redirigir
-// automáticamente (ver js/pages/product.js) y no romper enlaces ya compartidos.
-window.EW_MERGED_REDIRECTS = {
-  'consejos-sobre-la-obra-de-la-escuela-sabatica': { id: 'consejos-sobre-la-obra-de-escuela-sabatica', tipo: 'blanda' },
-  'consejos-sobre-mayordomia-cristiana': { id: 'consejos-sobre-la-mayordomia-cristiana', tipo: 'blanda' },
-  'el-deseado-de-todas-las-gentes-tapa-blanda': { id: 'el-deseado-de-todas-las-gentes', tipo: 'blanda' },
-  'el-deseado-de-todas-las-gentes-tapa-dura': { id: 'el-deseado-de-todas-las-gentes', tipo: 'dura' },
-  'los-hechos-de-los-apostoles-tapa-blanda': { id: 'los-hechos-de-los-apostoles', tipo: 'blanda' },
-  'primeros-escritos-tapa-dura': { id: 'primeros-escritos', tipo: 'dura' },
-  'discurso-maestro-de-jesucristo-tapa-dura': { id: 'discurso-maestro-de-jesucristo', tipo: 'dura' }
-};
-
-// ==========================================================================
-// COLECCIONES: un "libro" cuyo precio es la SUMA de los libros que lo forman,
-// con la misma combinación de tapa, tamaño, acabado y papel, multiplicada por EW_COLLECTION_FACTOR
-// (Tesoros de Vida: ×1,3047 → 79,99 € en tapa blanda A5; Las Bellas Historias: ×0,69).
-// Así la colección ofrece el mismo configurador que el resto de libros.
-// Debe ser idéntico en functions/ew-pricing.js.
-// ==========================================================================
-// Descuento por llevarse la colección completa (multiplicador sobre la suma de los tomos).
-// Igual en functions/ew-pricing.js.
-// Puede ser un número (igual para todos los formatos) o un objeto con «default» y
-// excepciones por 'tipo/tamaño'. Tesoros de Vida: tapa dura con factor propio para
-// quedar en 105,40 € (mediano) y 120,06 € (grande) con brillo + offset.
-window.EW_COLLECTION_FACTOR = {
-  'coleccion-las-bellas-historias-de-la-biblia': 0.69,
-  'coleccion-tesoros-de-vida': { 'default': 1.3047, 'dura/mediano': 1.0627, 'dura/grande': 1.05085 }
-};
-window.getEWCollectionFactor = function (bookId, tipo, tamano) {
-  var f = window.EW_COLLECTION_FACTOR[bookId];
-  if (f && typeof f === 'object') return f[tipo + '/' + tamano] || f['default'] || 1;
-  return f || 1;
-};
-window.EW_COLLECTIONS = {
-  'coleccion-las-bellas-historias-de-la-biblia': ["las-bellas-historias-de-la-biblia-1", "las-bellas-historias-de-la-biblia-2", "las-bellas-historias-de-la-biblia-3", "las-bellas-historias-de-la-biblia-4", "las-bellas-historias-de-la-biblia-5", "las-bellas-historias-de-la-biblia-6", "las-bellas-historias-de-la-biblia-7", "las-bellas-historias-de-la-biblia-8", "las-bellas-historias-de-la-biblia-9", "las-bellas-historias-de-la-biblia-10"],
-  'coleccion-tesoros-de-vida': ["historia-de-los-patriarcas-y-profetas","profetas-y-reyes","el-deseado-de-todas-las-gentes","los-hechos-de-los-apostoles","el-conflicto-de-los-siglos"]
-};
-window.EW_BOOK_DEFAULTS['coleccion-las-bellas-historias-de-la-biblia'] = {
-  title: 'Colección Las Bellas Historias de la Biblia', price: 99.87, tipo: 'blanda', tamano: 'a5',
-  acabado: 'brillo', papel: 'offset', pdfTitle: 'Colección Las Bellas Historias de la Biblia'
-};
-window.EW_BOOK_DEFAULTS['coleccion-tesoros-de-vida'] = {
-  title: 'Colección Tesoros de Vida', price: 79.99, tipo: 'blanda', tamano: 'a5',
-  acabado: 'brillo', papel: 'offset', pdfTitle: 'Colección Tesoros de Vida'
-};
-(function () {
-  var precioIndividual = window.getEWPrice;
-  window.getEWPrice = function (bookId, tipo, tamano, acabado, papel) {
-    var partes = window.EW_COLLECTIONS[bookId];
-    if (!partes) return precioIndividual(bookId, tipo, tamano, acabado, papel);
-    var total = 0;
-    for (var i = 0; i < partes.length; i++) {
-      var p = precioIndividual(partes[i], tipo, tamano, acabado, papel);
-      if (p === null || p === undefined) return null;
-      total += p;
-    }
-    return Math.round(total * window.getEWCollectionFactor(bookId, tipo, tamano) * 100) / 100;
-  };
-})();
-````
-
-## File: js/data/shipping-rates.js
-````javascript
-// ==========================================================================
-// Tarifas de envío por país y nº de ejemplares — Librería tu mayor tesoro
-//
-// 👉 ESTE ARCHIVO ES IDÉNTICO EN DOS SITIOS (js/data/shipping-rates.js para la web
-//    y functions/shipping-rates.js para el servidor). Si cambias algo, cámbialo
-//    en los dos (copia y pega el archivo entero). «node verificar-catalogo.js»
-//    —que se ejecuta solo antes de cada «firebase deploy»— PARA el despliegue
-//    si no son idénticos.
-//
-// Cómo se calcula lo que paga el cliente:
-//    precio al cliente = lo que te cuesta a ti (tabla COSTES) + RECARGO (1,10 €)
-//    Sin redondeos a números "bonitos": justo tu coste + 1,10 €.
-//
-// Los costes son los de tu tabla del transportista, por tramo de ejemplares
-// (cada colección cuenta como los libros que lleva; los extras de regalo no).
-// El Reino Unido te lo cobran en LIBRAS: se pasa a euros con TASA_GBP_EUR
-// (mira «TASA_GBP_EUR» abajo) y luego se suma el recargo en euros.
-// ==========================================================================
-(function (root) {
-  'use strict';
-
-  var RECARGO = 1.10;       // € que se suman a tu coste (exactos)
-  var TASA_GBP_EUR = 1.20;  // 1 £ = 1,20 € → revísala de vez en cuando (solo afecta al Reino Unido)
-
-  // Tramos de ejemplares: "hasta" es el máximo de cada tramo.
-  var TRAMOS = [
-    { hasta: 2,        etiqueta: '1 – 2' },
-    { hasta: 9,        etiqueta: '3 – 9' },
-    { hasta: 49,       etiqueta: '10 – 49' },
-    { hasta: 99,       etiqueta: '50 – 99' },
-    { hasta: 249,      etiqueta: '100 – 249' },
-    { hasta: 499,      etiqueta: '250 – 499' },
-    { hasta: Infinity, etiqueta: '500 +' }
-  ];
-
-  // Lo que te cuesta a ti, por país y tramo (mismo orden que TRAMOS).
-  var PAISES = {
-    ES: { nombre: 'España',       moneda: 'EUR', costes: [5.91, 5.59, 5.01, 4.48, 4.08, 3.73, 3.73] },
-    PT: { nombre: 'Portugal',     moneda: 'EUR', costes: [5.91, 5.59, 5.01, 4.48, 4.08, 3.73, 3.73] },
-    FR: { nombre: 'Francia',      moneda: 'EUR', costes: [7.72, 7.12, 6.78, 6.51, 6.25, 6.00, 5.50] },
-    DE: { nombre: 'Alemania',     moneda: 'EUR', costes: [7.42, 6.43, 5.99, 5.82, 5.72, 5.71, 5.71] },
-    NL: { nombre: 'Países Bajos', moneda: 'EUR', costes: [8.89, 8.52, 8.21, 7.30, 6.18, 5.07, 4.33] },
-    GB: { nombre: 'Reino Unido',  moneda: 'GBP', costes: [7.50, 6.85, 6.32, 6.04, 5.79, 5.55, 5.55] }
-  };
-  var ORDEN = ['ES', 'PT', 'FR', 'DE', 'NL', 'GB'];
-
-  function indiceTramo(numLibros) {
-    var n = Math.max(1, Math.floor(Number(numLibros) || 1));
-    for (var i = 0; i < TRAMOS.length; i++) if (n <= TRAMOS[i].hasta) return i;
-    return TRAMOS.length - 1;
-  }
-
-  // Céntimos que paga el cliente (número entero → sin errores de decimales).
-  function centimosTramo(pais, i) {
-    var p = PAISES[pais];
-    if (!p) return null;
-    var coste = p.costes[i];
-    var centimosCoste = p.moneda === 'GBP' ? Math.round(coste * 100 * TASA_GBP_EUR) : Math.round(coste * 100);
-    return centimosCoste + Math.round(RECARGO * 100);
-  }
-
-  // Euros de envío para un país y un nº de ejemplares.
-  function costeEnvio(pais, numLibros) {
-    var c = centimosTramo(pais, indiceTramo(numLibros));
-    return c === null ? null : c / 100;
-  }
-
-  function paisValido(pais) { return Object.prototype.hasOwnProperty.call(PAISES, pais); }
-
-  // Valida y normaliza el código postal de cada país.
-  // Devuelve { ok: true, cp: '...' } o { ok: false, mensaje: '...' }.
-  function validarCP(pais, cpBruto) {
-    var cp = String(cpBruto == null ? '' : cpBruto).trim();
-    var m;
-    switch (pais) {
-      case 'ES':
-        cp = cp.replace(/\s+/g, '');
-        if (!/^\d{5}$/.test(cp) || Number(cp.slice(0, 2)) < 1 || Number(cp.slice(0, 2)) > 52) {
-          return { ok: false, mensaje: 'El código postal no es válido (5 cifras).' };
-        }
-        if (['35', '38', '51', '52'].indexOf(cp.slice(0, 2)) !== -1) {
-          return { ok: false, mensaje: 'Ahora mismo solo enviamos a la península y Baleares. Escríbenos a libreriamayortesoro@gmail.com y lo miramos.' };
-        }
-        return { ok: true, cp: cp };
-      case 'PT':
-        m = cp.replace(/\s+/g, '').match(/^(\d{4})-?(\d{3})$/);
-        if (!m) return { ok: false, mensaje: 'El código postal de Portugal no es válido (formato 1234-567).' };
-        if (m[1].charAt(0) === '9') {
-          return { ok: false, mensaje: 'Ahora mismo solo enviamos a Portugal continental (no a Azores ni Madeira). Escríbenos a libreriamayortesoro@gmail.com y lo miramos.' };
-        }
-        return { ok: true, cp: m[1] + '-' + m[2] };
-      case 'FR':
-        cp = cp.replace(/\s+/g, '');
-        if (!/^\d{5}$/.test(cp) || Number(cp.slice(0, 2)) < 1 || Number(cp.slice(0, 2)) > 98) {
-          return { ok: false, mensaje: 'El código postal de Francia no es válido (5 cifras).' };
-        }
-        if (Number(cp.slice(0, 2)) > 95) {
-          return { ok: false, mensaje: 'Ahora mismo solo enviamos a Francia metropolitana. Escríbenos a libreriamayortesoro@gmail.com y lo miramos.' };
-        }
-        return { ok: true, cp: cp };
-      case 'DE':
-        cp = cp.replace(/\s+/g, '');
-        if (!/^\d{5}$/.test(cp)) return { ok: false, mensaje: 'El código postal de Alemania no es válido (5 cifras).' };
-        return { ok: true, cp: cp };
-      case 'NL':
-        m = cp.replace(/\s+/g, '').match(/^(\d{4})([A-Za-z]{2})$/);
-        if (!m) return { ok: false, mensaje: 'El código postal de Países Bajos no es válido (formato 1234 AB).' };
-        return { ok: true, cp: m[1] + ' ' + m[2].toUpperCase() };
-      case 'GB':
-        m = cp.replace(/\s+/g, '').toUpperCase().match(/^([A-Z]{1,2}\d[A-Z\d]?)(\d[A-Z]{2})$/);
-        if (!m) return { ok: false, mensaje: 'El código postal del Reino Unido no es válido (por ejemplo SW1A 1AA).' };
-        if (/^(GY|JE|IM)/.test(m[1])) {
-          return { ok: false, mensaje: 'Ahora mismo no enviamos a las Islas del Canal ni a la Isla de Man. Escríbenos a libreriamayortesoro@gmail.com y lo miramos.' };
-        }
-        return { ok: true, cp: m[1] + ' ' + m[2] };
-      default:
-        return { ok: false, mensaje: 'País de envío no válido.' };
-    }
-  }
-
-  var API = {
-    RECARGO: RECARGO,
-    TASA_GBP_EUR: TASA_GBP_EUR,
-    TRAMOS: TRAMOS,
-    PAISES: PAISES,
-    ORDEN: ORDEN,
-    indiceTramo: indiceTramo,
-    centimosTramo: centimosTramo,
-    costeEnvio: costeEnvio,
-    paisValido: paisValido,
-    validarCP: validarCP
-  };
-
-  if (typeof module !== 'undefined' && module.exports) module.exports = API;
-  else root.ShippingRates = API;
-})(typeof window !== 'undefined' ? window : this);
-````
-
 ## File: js/pages/account.js
 ````javascript
 // ==========================================================================
@@ -8708,2498 +12485,6 @@ window.EW_BOOK_DEFAULTS['coleccion-tesoros-de-vida'] = {
 })();
 ````
 
-## File: js/pages/checkout.js
-````javascript
-// ==========================================================================
-// Checkout Nativo de Marca Blanca — Librería tu mayor tesoro
-//
-// Integra Stripe Elements dentro de la misma pantalla del carrito/checkout,
-// precarga y guarda direcciones en el perfil de Firestore del cliente, llama
-// a "crearPedido" y "crearIntentPago" en el backend, procesa el pago in-site,
-// vacía el carrito y envía las notificaciones por EmailJS tras confirmarse.
-// ==========================================================================
-(function () {
-  var checkoutBtn = document.getElementById('checkoutBtn');
-  var loginNotice = document.getElementById('checkoutLoginNotice');
-  var shippingSection = document.getElementById('checkoutShipping');
-  var shippingForm = document.getElementById('shippingForm');
-  var confirmation = document.getElementById('orderConfirmation');
-  var paymentPending = document.getElementById('paymentPending');
-  var paymentCancelled = document.getElementById('paymentCancelled');
-  var retryPaymentBtn = document.getElementById('retryPaymentBtn');
-  var cartLayout = document.getElementById('cartLayout');
-
-  var stripe = null;
-  var elements = null;
-  var card = null;
-  var orderConfirmationBizum = document.getElementById('orderConfirmationBizum');
-
-  // ------------------------------------------------------------------------
-  // 0. Alternar entre Bizum y Tarjeta según el método elegido
-  // ------------------------------------------------------------------------
-  var metodoPagoRadios = document.querySelectorAll('input[name="metodoPago"]');
-  var bizumBlock = document.getElementById('bizumPaymentBlock');
-  var cardBlock = document.getElementById('cardPaymentBlock');
-  var btnSubmitOrderEl = document.getElementById('btnSubmitOrder');
-
-  function metodoPagoActual() {
-    var seleccionado = document.querySelector('input[name="metodoPago"]:checked');
-    return seleccionado ? seleccionado.value : 'bizum';
-  }
-
-  function pintarMetodoPago() {
-    var esBizum = metodoPagoActual() === 'bizum';
-    if (bizumBlock) bizumBlock.hidden = !esBizum;
-    if (cardBlock) cardBlock.hidden = esBizum;
-    if (btnSubmitOrderEl) {
-      btnSubmitOrderEl.dataset.textoOriginal = esBizum ? 'Confirmar pedido con obligación de pago (pagar por Bizum)' : 'Pagar (pedido con obligación de pago)';
-      btnSubmitOrderEl.textContent = btnSubmitOrderEl.dataset.textoOriginal;
-    }
-  }
-
-  if (metodoPagoRadios.length) {
-    metodoPagoRadios.forEach(function (radio) {
-      radio.addEventListener('change', pintarMetodoPago);
-    });
-    pintarMetodoPago();
-  }
-
-  // Bizum solo funciona con cuentas españolas: si el país de envío no es
-  // España, se oculta esa opción y se deja el pago con tarjeta.
-  function ajustarBizumPorPais() {
-    var radioBizum = document.getElementById('metodoPagoBizum');
-    var radioTarjeta = document.getElementById('metodoPagoTarjeta');
-    if (!radioBizum) return;
-    var esEspana = !window.Cart || !Cart.getPais || Cart.getPais() === 'ES';
-    var etiqueta = radioBizum.closest ? radioBizum.closest('label') : radioBizum.parentNode;
-    if (etiqueta) etiqueta.hidden = !esEspana;
-    if (!esEspana && radioBizum.checked && radioTarjeta) {
-      radioTarjeta.checked = true;
-      pintarMetodoPago();
-    }
-  }
-  ajustarBizumPorPais();
-  document.addEventListener('cart:change', ajustarBizumPorPais);
-  document.addEventListener('pais:change', ajustarBizumPorPais);
-
-  // ------------------------------------------------------------------------
-  // 1. Inicializar Stripe Elements al cargar el DOM
-  // ------------------------------------------------------------------------
-  document.addEventListener('DOMContentLoaded', function () {
-    var cardElementContainer = document.getElementById('card-element');
-    if (!cardElementContainer) return;
-
-    // Sustituye con tu Clave Publicable de Stripe (pk_live_... o pk_test_...)
-    stripe = Stripe('pk_live_51UADO2L8aFj5g4tzzrr2Hu6XSBy9z9rRY6ooWgOgXxDz7DxqnD0geQba6HnKVJfIQ0g1jyAfWQpk5nwVKZve4u2E00a5iZP0aN');
-    elements = stripe.elements();
-
-    var style = {
-      base: {
-        color: '#1f2b45',
-        fontFamily: '"Source Sans 3", "Segoe UI", system-ui, sans-serif',
-        fontSmoothing: 'antialiased',
-        fontSize: '16px',
-        '::placeholder': { color: '#aab7c4' }
-      },
-      invalid: {
-        color: '#b3402a',
-        iconColor: '#b3402a'
-      }
-    };
-
-    card = elements.create('card', { style: style, hidePostalCode: true });
-    card.mount('#card-element');
-
-    card.on('change', function (event) {
-      var paymentErrors = document.getElementById('payment-errors');
-      if (paymentErrors) {
-        paymentErrors.textContent = event.error ? event.error.message : '';
-      }
-    });
-  });
-
-  // ------------------------------------------------------------------------
-  // 2. Interacción inicial y gestión de direcciones
-  // ------------------------------------------------------------------------
-  // ------------------------------------------------------------------------
-  // Estado de sesión (arreglo)
-  // ------------------------------------------------------------------------
-  // Firebase restaura la sesión de forma ASÍNCRONA al cargar la página: durante
-  // el primer segundo, "fbAuth.currentUser" todavía es null aunque el cliente
-  // sí haya iniciado sesión. Antes se leía ese valor directamente al pulsar
-  // "Finalizar compra", así que quien añadía al carrito, iniciaba sesión y
-  // volvía al carrito se encontraba otra vez el aviso de "inicia sesión" y no
-  // podía continuar. Al borrar y volver a añadir el artículo pasaba el tiempo
-  // suficiente y ya funcionaba — de ahí el comportamiento raro.
-  // Ahora escuchamos el estado real de la sesión y, si aún no se ha resuelto,
-  // esperamos a que lo haga antes de decidir nada.
-  var authResuelto = false;
-  var usuarioActual = null;
-  var accionPendiente = null;
-
-  function esperandoBoton(activo) {
-    if (!checkoutBtn) return;
-    if (activo) {
-      checkoutBtn.dataset.textoOriginal = checkoutBtn.dataset.textoOriginal || checkoutBtn.textContent;
-      checkoutBtn.disabled = true;
-      checkoutBtn.textContent = 'Comprobando tu sesión…';
-    } else {
-      checkoutBtn.disabled = false;
-      if (checkoutBtn.dataset.textoOriginal) checkoutBtn.textContent = checkoutBtn.dataset.textoOriginal;
-    }
-  }
-
-  function marcarSesion(user) {
-    authResuelto = true;
-    usuarioActual = user || null;
-    if (user && loginNotice) loginNotice.hidden = true;
-    if (accionPendiente) {
-      var pendiente = accionPendiente;
-      accionPendiente = null;
-      esperandoBoton(false);
-      pendiente(usuarioActual);
-    }
-  }
-
-  if (window.fbAuth && window.fbAuth.onAuthStateChanged) {
-    window.fbAuth.onAuthStateChanged(marcarSesion);
-  } else {
-    // Si Firebase no ha cargado, no dejamos la interfaz bloqueada para siempre.
-    setTimeout(function () { marcarSesion(null); }, 3000);
-  }
-
-  function conSesion(callback) {
-    if (authResuelto) return callback(usuarioActual);
-    accionPendiente = callback;
-    esperandoBoton(true);
-    // Red de seguridad por si Firebase no responde.
-    setTimeout(function () {
-      if (!authResuelto) marcarSesion(window.fbAuth ? window.fbAuth.currentUser : null);
-    }, 6000);
-  }
-
-  if (checkoutBtn) {
-    checkoutBtn.addEventListener('click', function () {
-      conSesion(function (user) {
-      if (!user) {
-        if (loginNotice) loginNotice.hidden = false;
-        if (shippingSection) shippingSection.hidden = true;
-        if (loginNotice) loginNotice.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
-      }
-      var verifyNotice = document.getElementById('checkoutVerifyNotice');
-      if (window.authNeedsEmailVerification && window.authNeedsEmailVerification(user)) {
-        if (loginNotice) loginNotice.hidden = true;
-        if (shippingSection) shippingSection.hidden = true;
-        if (verifyNotice) {
-          verifyNotice.hidden = false;
-          verifyNotice.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-        return;
-      }
-      if (verifyNotice) verifyNotice.hidden = true;
-      if (loginNotice) loginNotice.hidden = true;
-      if (shippingSection) {
-        shippingSection.hidden = false;
-        shippingSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-      precargarDireccionGuardada(user);
-      });
-    });
-  }
-
-  function precargarDireccionGuardada(user) {
-    if (!window.fbDb || !shippingForm) return;
-    window.fbDb.collection('usuarios').doc(user.uid).get().then(function (doc) {
-      if (!doc.exists) return;
-      var direcciones = doc.data().direcciones || [];
-      if (direcciones.length === 0) return;
-      var elegida = direcciones.filter(function (d) { return d.predeterminada; })[0] || direcciones[0];
-      if (!elegida) return;
-      if (shippingForm.elements.nombre) shippingForm.elements.nombre.value = elegida.nombre || user.displayName || '';
-      if (shippingForm.elements.direccion) shippingForm.elements.direccion.value = elegida.direccion || '';
-      if (shippingForm.elements.ciudad) shippingForm.elements.ciudad.value = elegida.ciudad || '';
-      if (shippingForm.elements.cp) shippingForm.elements.cp.value = elegida.cp || '';
-      if (shippingForm.elements.telefono) shippingForm.elements.telefono.value = elegida.telefono || '';
-      if (window.Cart && Cart.setPais && window.ShippingRates) {
-        var paisGuardado = ShippingRates.paisValido(elegida.pais) ? elegida.pais : 'ES';
-        Cart.setPais(paisGuardado);
-      }
-      if (shippingForm.elements.addressId) shippingForm.elements.addressId.value = elegida.id || '';
-    }).catch(function (err) {
-      console.error('Error al precargar la dirección guardada', err);
-    });
-  }
-
-  function guardarDireccionSiProcede(user, envio, addressId) {
-    if (!window.fbDb) return Promise.resolve();
-    return window.fbDb.collection('usuarios').doc(user.uid).get().then(function (doc) {
-      var direcciones = (doc.exists && doc.data().direcciones) || [];
-      var existente = addressId && direcciones.filter(function (d) { return d.id === addressId; })[0];
-      var nueva = {
-        id: addressId || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
-        etiqueta: (existente && existente.etiqueta) || 'Dirección de envío',
-        nombre: envio.nombre,
-        direccion: envio.direccion,
-        ciudad: envio.ciudad,
-        cp: envio.cp,
-        pais: envio.pais || 'ES',
-        telefono: envio.telefono,
-        predeterminada: true
-      };
-      var siguientes = direcciones.filter(function (d) { return d.id !== nueva.id; });
-      siguientes.forEach(function (d) { d.predeterminada = false; });
-      siguientes.push(nueva);
-      return window.fbDb.collection('usuarios').doc(user.uid).set({ direcciones: siguientes }, { merge: true });
-    }).catch(function (err) {
-      console.error('No se pudo guardar la dirección para la próxima compra', err);
-    });
-  }
-
-  function mensajeErrorPedido(err) {
-    var codigo = err && err.code;
-    if (codigo === 'unauthenticated') {
-      return 'Tu sesión ha caducado. Vuelve a iniciar sesión e inténtalo de nuevo.';
-    }
-    if (codigo === 'invalid-argument' && err.message) {
-      return err.message;
-    }
-    if (codigo === 'internal' || codigo === 'unavailable' || codigo === 'deadline-exceeded') {
-      return 'No se ha podido registrar tu pedido. Comprueba tu conexión e inténtalo de nuevo; si el problema continúa, escríbenos a libreriamayortesoro@gmail.com.';
-    }
-    return (err && err.message) || 'No se ha podido registrar tu pedido. Inténtalo de nuevo o escríbenos a libreriamayortesoro@gmail.com.';
-  }
-
-  // ------------------------------------------------------------------------
-  // 3. Procesamiento del pago nativo (Submit del Formulario)
-  // ------------------------------------------------------------------------
-  var checkoutForm = document.getElementById('checkoutForm') || shippingForm;
-
-  if (checkoutForm) {
-    checkoutForm.addEventListener('submit', async function (e) {
-      e.preventDefault();
-
-      var user = usuarioActual || (window.fbAuth ? window.fbAuth.currentUser : null);
-      var paymentErrors = document.getElementById('payment-errors') || document.getElementById('checkoutError');
-      var btnSubmit = document.getElementById('btnSubmitOrder') || checkoutForm.querySelector('button[type="submit"]');
-      var textoOriginal = btnSubmit ? btnSubmit.textContent : 'Pagar (pedido con obligación de pago)';
-
-      // Con Bizum el bloque de tarjeta está oculto: sus errores no se verían.
-      if (metodoPagoActual() === 'bizum') {
-        paymentErrors = document.getElementById('checkoutError') || paymentErrors;
-      }
-
-      if (paymentErrors) {
-        paymentErrors.textContent = '';
-        paymentErrors.hidden = true;
-      }
-
-      var chkTerminos = document.getElementById('aceptaTerminos');
-      if (chkTerminos && !chkTerminos.checked) {
-        if (paymentErrors) {
-          paymentErrors.textContent = 'Para continuar debes aceptar los términos y condiciones y la política de privacidad.';
-          paymentErrors.hidden = false;
-        }
-        return;
-      }
-
-      if (!user) {
-        if (paymentErrors) {
-          paymentErrors.textContent = 'Debes iniciar sesión para realizar la compra.';
-          paymentErrors.hidden = false;
-        }
-        return;
-      }
-
-      var items = Cart.getItems();
-      if (items.length === 0) return;
-
-      var metodoPago = metodoPagoActual();
-
-      if (btnSubmit) {
-        btnSubmit.disabled = true;
-        btnSubmit.textContent = metodoPago === 'bizum' ? 'Registrando pedido...' : 'Procesando pago...';
-      }
-
-      try {
-        var fd = new FormData(checkoutForm);
-        var envio = {
-          nombre: fd.get('nombre') || (document.getElementById('shippingName') ? document.getElementById('shippingName').value : ''),
-          direccion: fd.get('direccion') || (document.getElementById('shippingAddress') ? document.getElementById('shippingAddress').value : ''),
-          ciudad: fd.get('ciudad') || (document.getElementById('shippingCity') ? document.getElementById('shippingCity').value : ''),
-          cp: fd.get('cp') || (document.getElementById('shippingZip') ? document.getElementById('shippingZip').value : ''),
-          pais: fd.get('pais') || (window.Cart && Cart.getPais ? Cart.getPais() : 'ES'),
-          telefono: fd.get('telefono') || (document.getElementById('shippingPhone') ? document.getElementById('shippingPhone').value : '')
-        };
-
-        // Comprueba el código postal según el país (el servidor lo vuelve a
-        // comprobar, esto solo evita ir y volver para un simple error).
-        if (window.ShippingRates) {
-          var cpComprobado = ShippingRates.validarCP(envio.pais, envio.cp);
-          if (!cpComprobado.ok) {
-            if (paymentErrors) {
-              paymentErrors.textContent = cpComprobado.mensaje;
-              paymentErrors.hidden = false;
-            }
-            if (btnSubmit) {
-              btnSubmit.disabled = false;
-              btnSubmit.textContent = textoOriginal;
-            }
-            return;
-          }
-          envio.cp = cpComprobado.cp;
-        }
-
-        // Código promocional aplicado en el carrito (si hay). El descuento
-        // real lo vuelve a calcular "crearPedido" en el servidor: aquí solo
-        // le decimos QUÉ código usar, nunca cuánto debería descontar.
-        var promoActual = Cart.getPromo();
-
-        var guardarDireccion = fd.get('guardarDireccion') === 'on';
-        var addressIdActual = fd.get('addressId') || '';
-        if (guardarDireccion) guardarDireccionSiProcede(user, envio, addressIdActual);
-
-        // Además del id y la cantidad se manda la portada elegida (solo el
-        // nombre del estilo: "ilustrada" / "tipografica"). El precio lo
-        // sigue calculando el servidor; la portada solo se guarda en el
-        // pedido para saber qué versión del libro hay que enviar.
-        var itemsParaEnviar = items.map(function (i) {
-          return { id: i.id, qty: i.qty, portada: i.coverStyle || '', regalo: i.regalo || null, imp: i.imp || null };
-        });
-
-        // Step 1: Crear pedido en backend. Si el pago con tarjeta falló y el
-        // cliente reintenta con lo mismo, se reutiliza el pedido ya creado
-        // (así no se duplican pedidos ni se gasta otra vez el código promo).
-        var firmaPedido = JSON.stringify([itemsParaEnviar, envio, promoActual ? promoActual.codigo : '', metodoPago]);
-        var resultadoPedido;
-        if (window.__pedidoTarjetaPendiente && window.__pedidoTarjetaPendiente.firma === firmaPedido) {
-          resultadoPedido = window.__pedidoTarjetaPendiente.resultado;
-        } else {
-          var crearPedidoFn = firebase.functions().httpsCallable('crearPedido');
-          resultadoPedido = await crearPedidoFn({ items: itemsParaEnviar, envio: envio, codigoPromo: promoActual ? promoActual.codigo : '', metodoPago: metodoPago });
-          window.__pedidoTarjetaPendiente = metodoPago === 'tarjeta' ? { firma: firmaPedido, resultado: resultadoPedido } : null;
-        }
-        var pedidoId = resultadoPedido.data.id;
-
-        // Pago por Bizum: no hay pasarela que confirmar aquí. El pedido ya
-        // ha quedado registrado (pendiente de verificar el ingreso a mano
-        // desde el panel de administración), así que mostramos directamente
-        // la confirmación con las instrucciones de pago.
-        if (metodoPago === 'bizum') {
-          Cart.clear();
-          Cart.clearPromo();
-          // Como aquí no hay webhook que avise de que el dinero ha llegado,
-          // se manda ya el correo (al cliente y a la tienda) para que se
-          // sepa que hay un pedido nuevo pendiente de comprobar por Bizum.
-          enviarCorreos(resultadoPedido.data).catch(function (err) {
-            console.error('Error al enviar los correos de confirmación', err);
-          });
-          mostrarConfirmacionBizum(resultadoPedido.data.numero, resultadoPedido.data.total);
-          return;
-        }
-
-        // Step 2: Obtener Client Secret de Stripe
-        var crearIntentFn = firebase.functions().httpsCallable('crearIntentPago');
-        var resultadoIntent = await crearIntentFn({ pedidoId: pedidoId });
-        var clientSecret = resultadoIntent.data.clientSecret;
-
-        // Step 3: Confirmar pago directamente sin salir de la página
-        var result = await stripe.confirmCardPayment(clientSecret, {
-          payment_method: {
-            card: card,
-            billing_details: {
-              name: envio.nombre,
-              phone: envio.telefono
-            }
-          }
-        });
-
-        if (result.error) {
-          if (paymentErrors) {
-            paymentErrors.textContent = result.error.message;
-            paymentErrors.hidden = false;
-          }
-          if (btnSubmit) {
-            btnSubmit.disabled = false;
-            btnSubmit.textContent = textoOriginal;
-          }
-        } else if (result.paymentIntent && result.paymentIntent.status === 'succeeded') {
-          window.location.href = 'carrito.html?pago=exito&pedido=' + encodeURIComponent(pedidoId);
-        }
-      } catch (err) {
-        console.error('Error al procesar la transacción:', err);
-        if (paymentErrors) {
-          paymentErrors.textContent = mensajeErrorPedido(err);
-          paymentErrors.hidden = false;
-        }
-        if (btnSubmit) {
-          btnSubmit.disabled = false;
-          btnSubmit.textContent = textoOriginal;
-        }
-      }
-    });
-  }
-
-  // ------------------------------------------------------------------------
-  // 4. Notificaciones por email y post-procesamiento
-  // ------------------------------------------------------------------------
-  function enviarCorreos(pedido) {
-    if (typeof emailjs === 'undefined' || typeof emailjsConfig === 'undefined') return Promise.resolve();
-
-    // Cada artículo lleva TODO el detalle: formato completo (tapa, tamaño,
-    // acabado, papel y PORTADA elegida, que ya viene dentro de "formato") y su
-    // precio. Así el correo del dueño y el del cliente dicen exactamente qué
-    // hay que preparar, sin tener que abrir Firebase.
-    var eur = function (n) { return Number(n || 0).toFixed(2).replace('.', ',') + ' €'; };
-    var listaItems = pedido.items.map(function (i) {
-      return i.cantidad + ' × ' + i.titulo +
-        (i.formato ? '\n    Edición: ' + i.formato : '') +
-        '\n    Precio: ' + eur(i.precio * i.cantidad);
-    }).join('\n\n');
-
-    var ahora = new Date().toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' });
-
-    var datosComunes = {
-      name: pedido.clienteNombre,
-      email: pedido.clienteEmail,
-      time: ahora,
-      numero_pedido: pedido.numero,
-      cliente_nombre: pedido.clienteNombre,
-      cliente_email: pedido.clienteEmail,
-      lista_articulos: listaItems,
-      subtotal: eur(pedido.subtotal),
-      gastos_envio: pedido.gastosEnvio ? eur(pedido.gastosEnvio) : 'Gratis',
-      descuento: ((pedido.descuento || 0) + (pedido.descuentoCantidad || 0)) > 0 ? '-' + eur((pedido.descuento || 0) + (pedido.descuentoCantidad || 0)) : '0,00 €',
-      total: pedido.total.toFixed(2).replace('.', ',') + ' €',
-      direccion_envio: pedido.envio.direccion + ', ' + pedido.envio.cp + ' ' + pedido.envio.ciudad + (window.ShippingRates && ShippingRates.PAISES[pedido.envio.pais] ? ', ' + ShippingRates.PAISES[pedido.envio.pais].nombre : ''),
-      telefono: pedido.envio.telefono,
-      // 👉 Variable nueva para la plantilla de EmailJS: un enlace directo a
-      // seguimiento.html con el número de pedido ya escrito. Si quieres que
-      // salga en el correo que recibe el cliente, añade {{enlace_seguimiento}}
-      // en tu plantilla "customerTemplateId" (en el propio EmailJS, sin
-      // tocar código); en la plantilla del dueño no hace falta.
-      enlace_seguimiento: 'https://libreriatumayortesoro.com/seguimiento.html?numero=' + encodeURIComponent(pedido.numero)
-    };
-
-    var correoCliente = emailjs.send(
-      emailjsConfig.serviceId,
-      emailjsConfig.customerTemplateId,
-      Object.assign({ to_email: pedido.clienteEmail }, datosComunes)
-    );
-
-    var correoTienda = emailjs.send(
-      emailjsConfig.serviceId,
-      emailjsConfig.ownerTemplateId,
-      Object.assign({ to_email: emailjsConfig.ownerEmail }, datosComunes)
-    );
-
-    return Promise.all([correoCliente, correoTienda]).catch(function (err) {
-      console.error('Error al enviar los correos de confirmación', err);
-    });
-  }
-
-  function ocultarTodo() {
-    if (cartLayout) cartLayout.hidden = true;
-    if (shippingSection) shippingSection.hidden = true;
-    if (paymentPending) paymentPending.hidden = true;
-    if (paymentCancelled) paymentCancelled.hidden = true;
-    if (confirmation) confirmation.hidden = true;
-    if (orderConfirmationBizum) orderConfirmationBizum.hidden = true;
-    if (loginNotice) loginNotice.hidden = true;
-  }
-
-  function mostrarConfirmacion(numero, total) {
-    ocultarTodo();
-    if (confirmation) {
-      confirmation.hidden = false;
-      var num = confirmation.querySelector('[data-order-number]');
-      var tot = confirmation.querySelector('[data-order-total]');
-      if (num) num.textContent = numero;
-      if (tot) tot.textContent = typeof fmtEUR === 'function' ? fmtEUR(total) : total.toFixed(2) + ' €';
-      confirmation.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }
-
-  function mostrarConfirmacionBizum(numero, total) {
-    ocultarTodo();
-    if (orderConfirmationBizum) {
-      orderConfirmationBizum.hidden = false;
-      var num = orderConfirmationBizum.querySelector('[data-order-number]');
-      var tot = orderConfirmationBizum.querySelector('[data-order-total]');
-      if (num) num.textContent = numero;
-      if (tot) tot.textContent = typeof fmtEUR === 'function' ? fmtEUR(total) : total.toFixed(2) + ' €';
-      orderConfirmationBizum.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }
-
-  // ------------------------------------------------------------------------
-  // 5. Verificación tras completar el pago
-  // ------------------------------------------------------------------------
-  function comprobarVueltaDeStripe() {
-    var params = new URLSearchParams(window.location.search);
-    var pago = params.get('pago');
-    var pedidoId = params.get('pedido');
-    if (!pago || !pedidoId) return;
-
-    if (pago === 'cancelado') {
-      ocultarTodo();
-      if (paymentCancelled) {
-        paymentCancelled.hidden = false;
-        paymentCancelled.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-      return;
-    }
-
-    if (pago !== 'exito') return;
-
-    ocultarTodo();
-    if (paymentPending) paymentPending.hidden = false;
-
-    if (!window.fbAuth || !window.fbDb) return;
-
-    var yaProcesado = false;
-    window.fbAuth.onAuthStateChanged(function (user) {
-      if (!user || yaProcesado) return;
-      yaProcesado = true;
-      esperarConfirmacionDePago(pedidoId);
-    });
-  }
-
-  function esperarConfirmacionDePago(pedidoId) {
-    var intentos = 0;
-    var maxIntentos = 20;
-    var flagCorreo = 'correoEnviado:' + pedidoId;
-
-    function intentar() {
-      intentos++;
-      window.fbDb.collection('pedidos').doc(pedidoId).get().then(function (doc) {
-        if (!doc.exists) return;
-        var pedido = doc.data();
-
-        if (pedido.pagado) {
-          // Los correos del pedido pagado con tarjeta los envía ahora el servidor
-          // (stripeWebhook), aunque el cliente cierre esta página.
-          Cart.clear();
-          Cart.clearPromo();
-          mostrarConfirmacion(pedido.numero, pedido.total);
-          history.replaceState(null, '', 'carrito.html');
-          return;
-        }
-
-        if (intentos < maxIntentos) {
-          setTimeout(intentar, 1500);
-        } else {
-          if (paymentPending) {
-            var texto = paymentPending.querySelector('p');
-            if (texto) texto.textContent = 'Estamos terminando de confirmar tu pago. Si tarda más de un minuto, escríbenos a libreriamayortesoro@gmail.com con tu número de pedido y no te preocupes: no se te cobrará dos veces.';
-          }
-        }
-      }).catch(function (err) {
-        console.error('Error al comprobar el estado del pedido', err);
-      });
-    }
-
-    intentar();
-  }
-
-  comprobarVueltaDeStripe();
-})();
-````
-
-## File: js/pages/consejo.js
-````javascript
-// ==========================================================================
-// "Pide consejo a nuestro librero" — consejo.html
-// --------------------------------------------------------------------------
-// Manda la consulta por correo a la librería usando el MISMO EmailJS que ya
-// usa la web para los pedidos (js/core/config.js → emailjsConfig). No hace falta
-// crear ninguna plantilla nueva ni tocar las reglas de Firestore: la consulta
-// llega al buzón de la tienda con la plantilla del dueño
-// (ownerTemplateId), reutilizando sus variables:
-//
-//   name / cliente_nombre .... nombre de quien pregunta
-//   email / cliente_email .... su correo (ahí hay que responderle)
-//   lista_articulos .......... el texto de la consulta (destinatario,
-//                              tipo de lectura y lo que ha escrito)
-//   total .................... "Consulta de asesoramiento"
-//
-// Si algún día quieres una plantilla propia y más bonita para estas
-// consultas, créala en EmailJS y cambia solo la constante PLANTILLA de
-// aquí abajo por su id.
-// ==========================================================================
-(function () {
-  var form = document.getElementById('adviceForm');
-  if (!form) return;
-
-  var PLANTILLA = (typeof emailjsConfig !== 'undefined' && emailjsConfig.ownerTemplateId) || '';
-
-  var errorEl = document.getElementById('adviceError');
-  var submitBtn = document.getElementById('adviceSubmit');
-  var doneBox = document.getElementById('adviceDone');
-  var doneEmail = document.getElementById('adviceDoneEmail');
-
-  function fallar(mensaje) {
-    if (errorEl) { errorEl.textContent = mensaje; errorEl.hidden = false; }
-    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Enviar mi consulta'; }
-  }
-
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    if (errorEl) errorEl.hidden = true;
-
-    var datos = new FormData(form);
-    var nombre = (datos.get('nombre') || '').toString().trim();
-    var email = (datos.get('email') || '').toString().trim();
-    var mensaje = (datos.get('mensaje') || '').toString().trim();
-
-    if (!nombre || !email || !mensaje) return fallar('Completa tu nombre, tu correo y la consulta.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fallar('Revisa tu dirección de correo.');
-    if (!datos.get('privacidad')) return fallar('Necesitamos tu consentimiento para poder responderte.');
-
-    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Enviando…'; }
-
-    var cuerpo =
-      'CONSULTA DESDE "PIDE CONSEJO A NUESTRO LIBRERO"\n\n' +
-      'Para quién es el libro: ' + (datos.get('destinatario') || '—') + '\n' +
-      'Tipo de lectura que prefiere: ' + (datos.get('profundidad') || '—') + '\n\n' +
-      'Lo que nos cuenta:\n' + mensaje;
-
-    var ahora = new Date().toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' });
-
-    if (typeof emailjs === 'undefined' || !PLANTILLA) {
-      return fallar('No hemos podido enviar la consulta. Escríbenos a libreriamayortesoro@gmail.com o por WhatsApp y te atendemos igual.');
-    }
-
-    emailjs.send(emailjsConfig.serviceId, PLANTILLA, {
-      to_email: emailjsConfig.ownerEmail,
-      name: nombre,
-      email: email,
-      cliente_nombre: nombre,
-      cliente_email: email,
-      time: ahora,
-      numero_pedido: 'CONSEJO',
-      lista_articulos: cuerpo,
-      total: 'Consulta de asesoramiento',
-      direccion_envio: '—',
-      telefono: '—',
-      enlace_seguimiento: ''
-    }).then(function () {
-      if (doneEmail) doneEmail.textContent = email;
-      form.hidden = true;
-      if (doneBox) doneBox.hidden = false;
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }).catch(function (err) {
-      console.error('No se pudo enviar la consulta', err);
-      fallar('No hemos podido enviar la consulta. Inténtalo de nuevo o escríbenos a libreriamayortesoro@gmail.com.');
-    });
-  });
-})();
-````
-
-## File: js/pages/cover-carousel.js
-````javascript
-// ==========================================================================
-// Carrusel automático de portadas en las tarjetas de libro
-// --------------------------------------------------------------------------
-// Algunos libros son el MISMO libro con dos diseños de cubierta distintos
-// (ver "covers" en js/data/books-data.js). En lugar de duplicar el producto,
-// la tarjeta va alternando las portadas sola, con una transición suave,
-// para que el cliente vea las dos opciones antes de entrar en la ficha.
-//
-// Funciona en cualquier página que pinte tarjetas .book-card con
-// data-product-id: home (destacados), catálogo, relacionados y "vistos
-// recientemente". No hace falta configurar nada: se ejecuta solo al cargar
-// y también se puede volver a lanzar con window.CoverCarousel.init() si
-// alguna sección se repinta por JavaScript.
-//
-// Detalles pensados para que no moleste ni gaste batería:
-//   · solo rota cuando la tarjeta está visible en pantalla (IntersectionObserver)
-//   · se para al pasar el ratón o el dedo por encima (y al enfocar con teclado)
-//   · se para si la pestaña del navegador no está activa
-//   · respeta "prefiero menos animaciones" del sistema: entonces no rota
-//     sola, pero el cliente puede cambiar de portada con los puntitos
-//   · cada tarjeta arranca con un pequeño desfase, para que no cambien
-//     todas a la vez (queda mucho más natural)
-//
-// NUEVO — control manual desde fuera de la ficha (sin entrar al libro):
-//   · deslizar con el dedo (móvil) o arrastrar con el ratón: la portada
-//     sigue al dedo y, al soltar, se queda con la siguiente/anterior
-//   · dos dedos en el trackpad (gesto horizontal) o rueda lateral
-//   · flechas ‹ › al pasar el ratón (escritorio) y flechas del teclado
-//   · un toque/clic normal sigue abriendo la ficha; si se ha arrastrado,
-//     NO se abre (así no entras al libro sin querer al deslizar)
-//   · funciona con cualquier número de portadas: cuando publiques más
-//     portadas en "covers" (js/data/books-data.js) se adapta solo. Hasta 6 se
-//     muestran puntitos; con más, un contador "3 / 8".
-// ==========================================================================
-window.CoverCarousel = (function () {
-  var INTERVAL_MS = 4200;   // tiempo que se ve cada portada
-  var STAGGER_MS = 650;     // desfase entre tarjetas
-  var MANUAL_PAUSE_MS = 6000; // pausa extra del auto-giro tras tocar tú
-  var MAX_DOTS = 6;         // a partir de aquí se usa contador en vez de puntitos
-  var SLIDE_MS = 280;       // duración del deslizamiento al soltar
-  var reduceMotion = false;
-  try {
-    reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch (e) {}
-
-  var instances = [];
-  var staggerIndex = 0;
-
-  function buildCard(card) {
-    if (card.dataset.coverCarousel === 'ready') return;
-
-    var id = card.dataset.productId;
-    if (!id || !window.BOOKS || !window.BooksCatalog) return;
-    var book = window.BooksCatalog.getById(id);
-    if (!book) return;
-
-    var covers = window.bookCovers(book);
-    // Guarda siempre la portada activa en la propia tarjeta: el botón
-    // "Añadir" (js/core/cart.js) la lee para meter en el carrito exactamente la
-    // versión que el cliente está viendo en ese momento.
-    card.dataset.coverStyle = covers[0].style;
-    card.dataset.coverFile = covers[0].file;
-    card.dataset.coverLabel = covers[0].short;
-
-    if (covers.length < 2) {
-      card.dataset.coverCarousel = 'ready';
-      return;
-    }
-
-    var link = card.querySelector('.book-cover');
-    var baseImg = link ? link.querySelector('img') : null;
-    if (!link || !baseImg) return;
-
-    link.classList.add('cover-swap');
-
-    var alt = baseImg.getAttribute('alt') || ('Portada de «' + book.title + '»');
-    var imgs = [baseImg];
-    baseImg.classList.add('cover-swap-img', 'is-active');
-    baseImg.setAttribute('alt', alt + ' — ' + covers[0].short.toLowerCase());
-
-    // Las portadas alternativas se añaden encima, apiladas y transparentes.
-    for (var i = 1; i < covers.length; i++) {
-      var img = document.createElement('img');
-      img.className = 'cover-swap-img';
-      img.src = window.toWebp ? window.toWebp(covers[i].file) : covers[i].file;
-      img.setAttribute('data-fallback', covers[i].file);
-      img.onerror = function () { this.onerror = null; this.src = this.getAttribute('data-fallback'); };
-      img.alt = alt + ' — ' + covers[i].short.toLowerCase();
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.width = 400;
-      img.height = 600;
-      link.appendChild(img);
-      imgs.push(img);
-    }
-
-    // Aviso discreto de que hay más de un diseño + puntitos para cambiar
-    // a mano (también sirven de indicador de en qué portada estamos).
-    var note = document.createElement('span');
-    note.className = 'cover-swap-note';
-    note.innerHTML =
-      '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<rect x="3" y="3" width="13" height="18" rx="2"/><path d="M8 21h10a3 3 0 0 0 3-3V7"/></svg>' +
-      '<span>' + covers.length + ' portadas</span>';
-    link.appendChild(note);
-
-    var inst = {
-      card: card, link: link, imgs: imgs, covers: covers,
-      index: 0, timer: null, visible: false, paused: false,
-      busy: false, dots: [], counter: null, lastDragEnd: 0
-    };
-
-    if (covers.length <= MAX_DOTS) {
-      var dots = document.createElement('div');
-      dots.className = 'cover-swap-dots';
-      dots.setAttribute('role', 'tablist');
-      dots.setAttribute('aria-label', 'Diseños de portada disponibles');
-      link.appendChild(dots);
-
-      covers.forEach(function (cover, i) {
-        var dot = document.createElement('button');
-        dot.type = 'button';
-        dot.className = 'cover-swap-dot' + (i === 0 ? ' is-active' : '');
-        dot.setAttribute('aria-label', 'Ver ' + cover.short.toLowerCase());
-        dot.addEventListener('click', function (e) {
-          // El contenedor es un enlace a la ficha: aquí solo cambiamos de
-          // portada, no queremos navegar.
-          e.preventDefault();
-          e.stopPropagation();
-          if (inst.busy) return;
-          show(inst, i);
-          restart(inst, MANUAL_PAUSE_MS);
-        });
-        dots.appendChild(dot);
-      });
-      inst.dots = Array.prototype.slice.call(dots.children);
-    } else {
-      // Muchas portadas: un contador discreto es más limpio que 10 puntitos.
-      var counter = document.createElement('span');
-      counter.className = 'cover-swap-count';
-      counter.textContent = '1 / ' + covers.length;
-      link.appendChild(counter);
-      inst.counter = counter;
-    }
-
-    // Flechas ‹ › (solo se ven con ratón; en móvil se desliza con el dedo).
-    [['prev', -1, 'Portada anterior', 'M15 18l-6-6 6-6'], ['next', 1, 'Portada siguiente', 'M9 18l6-6-6-6']]
-      .forEach(function (def) {
-        var arrow = document.createElement('button');
-        arrow.type = 'button';
-        arrow.className = 'cover-swap-arrow cover-swap-arrow--' + def[0];
-        arrow.setAttribute('aria-label', def[2]);
-        arrow.innerHTML =
-          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + def[3] + '"/></svg>';
-        arrow.addEventListener('click', function (e) {
-          e.preventDefault();
-          e.stopPropagation();
-          slideBy(inst, def[1]);
-          restart(inst, MANUAL_PAUSE_MS);
-        });
-        link.appendChild(arrow);
-      });
-
-    attachGestures(inst);
-
-    ['mouseenter', 'focusin', 'touchstart'].forEach(function (evt) {
-      card.addEventListener(evt, function () { inst.paused = true; stop(inst); }, { passive: true });
-    });
-    ['mouseleave', 'focusout'].forEach(function (evt) {
-      card.addEventListener(evt, function () { inst.paused = false; start(inst); });
-    });
-    // En pantallas táctiles no hay "mouseleave" fiable: al levantar el dedo
-    // se reanuda el giro automático tras una pausa.
-    ['touchend', 'touchcancel'].forEach(function (evt) {
-      card.addEventListener(evt, function () { inst.paused = false; restart(inst, MANUAL_PAUSE_MS); }, { passive: true });
-    });
-
-    instances.push(inst);
-    card.dataset.coverCarousel = 'ready';
-
-    if (window.IntersectionObserver) {
-      observer.observe(card);
-    } else {
-      inst.visible = true;
-      start(inst, (staggerIndex++ % 6) * STAGGER_MS);
-    }
-  }
-
-  var observer = window.IntersectionObserver ? new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
-      var inst = instances.filter(function (i) { return i.card === entry.target; })[0];
-      if (!inst) return;
-      inst.visible = entry.isIntersecting;
-      if (entry.isIntersecting) start(inst, (staggerIndex++ % 6) * STAGGER_MS);
-      else stop(inst);
-    });
-  }, { rootMargin: '80px' }) : null;
-
-  function show(inst, index) {
-    inst.index = (index + inst.covers.length) % inst.covers.length;
-    inst.imgs.forEach(function (img, i) { img.classList.toggle('is-active', i === inst.index); });
-    if (inst.dots) {
-      inst.dots.forEach(function (dot, i) {
-        dot.classList.toggle('is-active', i === inst.index);
-        dot.setAttribute('aria-selected', i === inst.index ? 'true' : 'false');
-      });
-    }
-    if (inst.counter) inst.counter.textContent = (inst.index + 1) + ' / ' + inst.covers.length;
-    var cover = inst.covers[inst.index];
-    inst.card.dataset.coverStyle = cover.style;
-    inst.card.dataset.coverFile = cover.file;
-    inst.card.dataset.coverLabel = cover.short;
-  }
-
-  function start(inst, delay) {
-    if (reduceMotion || inst.timer || inst.busy || !inst.visible || inst.paused || document.hidden) return;
-    inst.timer = setTimeout(function () {
-      inst.timer = null;
-      show(inst, inst.index + 1);
-      start(inst);
-    }, INTERVAL_MS + (delay || 0));
-  }
-
-  function stop(inst) {
-    if (inst.timer) { clearTimeout(inst.timer); inst.timer = null; }
-  }
-
-  function restart(inst, extraDelay) {
-    stop(inst);
-    start(inst, extraDelay);
-  }
-
-  // ---- Deslizar a mano ----------------------------------------------------
-  // Las imágenes están apiladas (todas en el mismo sitio). Al arrastrar, la
-  // portada activa se desplaza con el dedo y la vecina entra desde el lado
-  // contrario; al soltar, se completa o se vuelve atrás según cuánto se haya
-  // arrastrado (o la velocidad del gesto).
-  function neighborIndex(inst, dir) {
-    return (inst.index + dir + inst.covers.length) % inst.covers.length;
-  }
-
-  function place(img, x, transition) {
-    img.style.transition = transition || 'none';
-    img.style.opacity = '1';
-    img.style.zIndex = '1';
-    img.style.transform = 'translate3d(' + x + 'px,0,0)';
-  }
-
-  function hide(img) {
-    img.style.transition = 'none';
-    img.style.opacity = '0';
-    img.style.zIndex = '';
-    img.style.transform = '';
-  }
-
-  function clearInline(inst) {
-    inst.imgs.forEach(function (img) {
-      img.style.transition = 'none';
-      img.style.opacity = '';
-      img.style.zIndex = '';
-      img.style.transform = '';
-    });
-  }
-
-  // Termina un deslizamiento: limpia estilos en línea y fija la portada.
-  function finishSlide(inst, targetIndex) {
-    clearInline(inst);
-    if (targetIndex !== null && targetIndex !== inst.index) show(inst, targetIndex);
-    void inst.link.offsetWidth; // fuerza el repintado sin transición
-    inst.imgs.forEach(function (img) { img.style.transition = ''; });
-    inst.link.classList.remove('is-dragging');
-    inst.busy = false;
-    inst.dragDir = 0;
-    start(inst, MANUAL_PAUSE_MS);
-  }
-
-  function settle(inst, dir, commit) {
-    var width = inst.width || inst.link.getBoundingClientRect().width;
-    var active = inst.imgs[inst.index];
-    var neighbor = inst.imgs[neighborIndex(inst, dir)];
-    var t = reduceMotion ? 'none' : 'transform ' + SLIDE_MS + 'ms cubic-bezier(0.22, 0.7, 0.2, 1)';
-    var target = commit ? neighborIndex(inst, dir) : null;
-
-    if (commit) {
-      place(active, -dir * width, t);
-      place(neighbor, 0, t);
-    } else {
-      place(active, 0, t);
-      place(neighbor, dir * width, t);
-    }
-    setTimeout(function () { finishSlide(inst, target); }, reduceMotion ? 0 : SLIDE_MS + 30);
-  }
-
-  // Cambio animado a la portada vecina (flechas, teclado, rueda).
-  function slideBy(inst, dir) {
-    if (inst.busy || inst.covers.length < 2) return;
-    inst.busy = true;
-    stop(inst);
-    inst.width = inst.link.getBoundingClientRect().width;
-    var active = inst.imgs[inst.index];
-    var neighbor = inst.imgs[neighborIndex(inst, dir)];
-    place(active, 0);
-    place(neighbor, dir * inst.width);
-    void inst.link.offsetWidth;
-    settle(inst, dir, true);
-  }
-
-  function attachGestures(inst) {
-    var link = inst.link;
-    var tracking = false, dragging = false, pid = null;
-    var startX = 0, startY = 0, startT = 0, dx = 0;
-
-    link.classList.add('cover-swap--interactive');
-
-    // Sin esto el navegador intenta arrastrar el enlace/la imagen como un
-    // "elemento" y el gesto no llega a funcionar con el ratón.
-    link.addEventListener('dragstart', function (e) { e.preventDefault(); });
-    inst.imgs.forEach(function (img) { img.draggable = false; });
-
-    link.addEventListener('pointerdown', function (e) {
-      if (inst.busy) return;
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      tracking = true;
-      dragging = false;
-      pid = e.pointerId;
-      startX = e.clientX;
-      startY = e.clientY;
-      startT = Date.now();
-      dx = 0;
-    });
-
-    link.addEventListener('pointermove', function (e) {
-      if (!tracking || e.pointerId !== pid) return;
-      var mx = e.clientX - startX;
-      var my = e.clientY - startY;
-
-      if (!dragging) {
-        if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
-        // Gesto más vertical que horizontal: es scroll de la página.
-        if (Math.abs(my) > Math.abs(mx)) { tracking = false; return; }
-        dragging = true;
-        inst.busy = true;
-        inst.dragDir = 0;
-        inst.width = link.getBoundingClientRect().width;
-        stop(inst);
-        link.classList.add('is-dragging');
-        try { link.setPointerCapture(pid); } catch (err) {}
-      }
-
-      var width = inst.width;
-      dx = Math.max(-width, Math.min(width, mx));
-      var dir = dx < 0 ? 1 : -1;
-
-      // Si el dedo cambia de sentido, la vecina anterior se esconde.
-      if (inst.dragDir && inst.dragDir !== dir) hide(inst.imgs[neighborIndex(inst, inst.dragDir)]);
-      inst.dragDir = dir;
-
-      place(inst.imgs[inst.index], dx);
-      place(inst.imgs[neighborIndex(inst, dir)], dx + dir * width);
-    });
-
-    function end(e, cancelled) {
-      if (!tracking || (e && e.pointerId !== pid)) return;
-      tracking = false;
-      if (!dragging) return;
-      dragging = false;
-      try { link.releasePointerCapture(pid); } catch (err) {}
-
-      inst.lastDragEnd = Date.now();
-      var elapsed = Math.max(1, Date.now() - startT);
-      var fast = Math.abs(dx) / elapsed > 0.45 && Math.abs(dx) > 24;
-      var far = Math.abs(dx) > inst.width * 0.22;
-      var dir = inst.dragDir || (dx < 0 ? 1 : -1);
-      settle(inst, dir, !cancelled && (far || fast));
-    }
-    link.addEventListener('pointerup', function (e) { end(e, false); });
-    link.addEventListener('pointercancel', function (e) { end(e, true); });
-
-    // Tras arrastrar, el navegador dispara un "click" sobre el enlace: lo
-    // anulamos para no entrar en la ficha sin querer.
-    link.addEventListener('click', function (e) {
-      if (Date.now() - inst.lastDragEnd < 400) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    }, true);
-
-    // Teclado: con la portada enfocada, ← y → cambian de diseño.
-    link.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-        e.preventDefault();
-        slideBy(inst, e.key === 'ArrowRight' ? 1 : -1);
-        restart(inst, MANUAL_PAUSE_MS);
-      }
-    });
-
-    // Trackpad (dos dedos en horizontal) o rueda lateral del ratón.
-    var wheelAcc = 0, wheelLock = false, wheelReset = null;
-    link.addEventListener('wheel', function (e) {
-      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; // scroll vertical normal
-      e.preventDefault();
-      if (wheelLock) return;
-      wheelAcc += e.deltaX;
-      clearTimeout(wheelReset);
-      wheelReset = setTimeout(function () { wheelAcc = 0; }, 180);
-      if (Math.abs(wheelAcc) > 40) {
-        var dir = wheelAcc > 0 ? 1 : -1;
-        wheelAcc = 0;
-        wheelLock = true;
-        setTimeout(function () { wheelLock = false; }, 520);
-        slideBy(inst, dir);
-        restart(inst, MANUAL_PAUSE_MS);
-      }
-    }, { passive: false });
-  }
-
-  document.addEventListener('visibilitychange', function () {
-    instances.forEach(function (inst) {
-      if (document.hidden) stop(inst); else start(inst);
-    });
-  });
-
-  function init(root) {
-    // Si alguna sección se ha repintado, descarta las tarjetas que ya no están.
-    instances = instances.filter(function (inst) {
-      if (document.body.contains(inst.card)) return true;
-      stop(inst);
-      if (observer) observer.unobserve(inst.card);
-      return false;
-    });
-    var scope = root || document;
-    Array.prototype.slice.call(scope.querySelectorAll('.book-card[data-product-id]')).forEach(buildCard);
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { init(); });
-  } else {
-    init();
-  }
-
-  // Si alguna sección se repinta más tarde (filtros, relacionados…), basta
-  // con volver a llamar a init(): las tarjetas ya preparadas se ignoran.
-  document.addEventListener('catalog:rendered', function () { init(); });
-
-  return { init: init };
-})();
-````
-
-## File: js/pages/gift-product.js
-````javascript
-// ==========================================================================
-// "Regala con propósito" — bloque de la ficha de producto
-// --------------------------------------------------------------------------
-// DESACTIVADO TEMPORALMENTE (mientras el plan de envoltorio/dedicatoria/
-// exlibris/funda todavía no está en marcha): ya no se pueden pedir estos
-// extras, así que aquí NO se pinta el panel de opciones ni se calcula nada.
-//
-// Se deja, a propósito, el apartado con su título y su flecha debajo de los
-// botones de compra (mismo aspecto de siempre), pero al pulsarlo no pasa
-// nada: no se despliega ningún panel. Así no desaparece de golpe el bloque
-// de la ficha, pero tampoco se puede seleccionar ni comprar ningún extra.
-//
-// Para reactivarlo cuando el plan esté listo: recupera la versión anterior
-// de este archivo (con el <div class="gift-panel">... y toda la lógica de
-// checkboxes/textos/total) del historial, o pide que te la vuelva a poner.
-// ==========================================================================
-(function () {
-  var addBtn = document.getElementById('addToCartBtn');
-  var actions = document.querySelector('.product-actions');
-  if (!addBtn || !actions || !window.GIFT_EXTRAS) return;
-
-  // En un libro que todavía no está a la venta no tiene sentido mostrarlo.
-  if (addBtn.disabled) return;
-
-  var box = document.createElement('section');
-  box.className = 'gift-box';
-  box.innerHTML =
-    '<button type="button" class="gift-toggle" aria-expanded="false" aria-disabled="true">' +
-      '<span class="gift-toggle-icon" aria-hidden="true">' +
-        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
-        '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18"/>' +
-        '<path d="M12 8S10 3 7.5 3a2.5 2.5 0 0 0 0 5M12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>' +
-      '</span>' +
-      '<span class="gift-toggle-text">' +
-        '<strong>Regala con propósito</strong>' +
-        '<small>Envoltorio, dedicatoria, exlibris o funda de tela</small>' +
-      '</span>' +
-      '<span class="gift-toggle-chevron" aria-hidden="true">' +
-        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>' +
-      '</span>' +
-    '</button>';
-
-  actions.insertAdjacentElement('afterend', box);
-
-  // A propósito, sin listener de click ni panel: el botón se ve exactamente
-  // igual (con su flecha), pero no abre nada.
-})();
-````
-
-## File: js/pages/glosario.js
-````javascript
-// ==========================================================================
-// Glosario de términos — glosario.html
-// --------------------------------------------------------------------------
-// Diccionario breve de términos bíblicos y de espiritualidad. Cada entrada
-// puede llevar un "libro" (id del catálogo) y, si ese libro existe y está a
-// la venta, se muestra un enlace a su ficha: el visitante que llega desde
-// Google buscando "qué es la justificación" acaba descubriendo el catálogo.
-//
-// PARA AÑADIR UN TÉRMINO: copia una línea de TERMINOS y rellena
-//   termino → la palabra
-//   def     → la explicación (2-4 frases, en lenguaje llano)
-//   libro   → (opcional) id de un libro de js/data/books-data.js
-// El buscador, el contador y los datos estructurados de Google se
-// actualizan solos.
-// ==========================================================================
-(function () {
-  var TERMINOS = [
-    { termino: 'Adventista', def: 'Quien espera («adviento» significa venida) el regreso de Jesús. Como nombre propio designa a la Iglesia Adventista del Séptimo Día, nacida en el siglo XIX.', libro: 'creencias-de-los-adventistas-del-septimo-dia' },
-    { termino: 'Apocalipsis', def: 'Último libro de la Biblia. La palabra griega significa «revelación»: no es solo un anuncio de catástrofes, sino la revelación de Jesucristo y del final de la historia.', libro: 'el-conflicto-de-los-siglos' },
-    { termino: 'Arrepentimiento', def: 'Cambio de dirección: reconocer el error, dolerse de él y volverse a Dios. No es solo sentir culpa, sino dar la vuelta.', libro: 'el-camino-a-cristo' },
-    { termino: 'Bautismo', def: 'Señal pública de que alguien ha decidido seguir a Cristo. Representa la muerte a la vida antigua y el comienzo de una nueva.', libro: 'creencias-de-los-adventistas-del-septimo-dia' },
-    { termino: 'Colportor', def: 'Quien distribuye libros de contenido cristiano de casa en casa. Un oficio con mucha historia en el mundo editorial religioso.', libro: 'el-colportor-evangelico' },
-    { termino: 'Devocional', def: 'Libro de lecturas breves, normalmente una para cada día, pensado para el momento diario de reflexión y oración.', libro: 'cada-dia-con-dios' },
-    { termino: 'Discipulado', def: 'Proceso de aprender de Jesús como se aprende de un maestro: acompañando, imitando y practicando, no solo estudiando.', libro: 'palabras-de-vida-del-gran-maestro' },
-    { termino: 'Don espiritual', def: 'Capacidad que Dios da a una persona para servir a los demás: enseñar, animar, administrar, cuidar enfermos, dar con generosidad.', libro: 'los-hechos-de-los-apostoles' },
-    { termino: 'Escatología', def: 'Parte de la teología que estudia «las últimas cosas»: la segunda venida de Cristo, la resurrección, el juicio y la vida eterna.', libro: 'eventos-de-los-ultimos-dias' },
-    { termino: 'Escuela Sabática', def: 'Clase de estudio de la Biblia que se celebra cada sábado antes del culto, organizada por grupos de edad.', libro: 'consejos-sobre-la-obra-de-escuela-sabatica' },
-    { termino: 'Espíritu de Profecía', def: 'Expresión bíblica (Apocalipsis 19:10) que designa el don profético. En el ámbito adventista se usa también para referirse al conjunto de los escritos de Elena G. White.', libro: 'primeros-escritos' },
-    { termino: 'Evangelio', def: 'Literalmente, «buena noticia»: que Dios ha venido a salvar por amor y no por mérito. También es el nombre de los cuatro primeros libros del Nuevo Testamento.', libro: 'el-deseado-de-todas-las-gentes' },
-    { termino: 'Evangelismo', def: 'Dar a conocer el evangelio a otras personas, de palabra y de obra, respetando siempre su libertad.', libro: 'el-evangelismo' },
-    { termino: 'Expiación', def: 'Lo que Cristo hizo en la cruz para reconciliar al ser humano con Dios: cubrir la culpa y quitar de en medio lo que separaba.', libro: 'cristo-en-su-santuario' },
-    { termino: 'Gracia', def: 'Favor que no se merece ni se paga. Es la palabra clave del cristianismo: Dios actúa primero, por amor, antes de que hagamos nada.', libro: 'la-maravillosa-gracia-de-dios' },
-    { termino: 'Iglesia remanente', def: 'Grupo que permanece fiel cuando la mayoría se aparta. En la Biblia aparece muchas veces: siempre queda un resto por el que Dios sigue obrando.', libro: 'la-iglesia-remanente' },
-    { termino: 'Inspiración', def: 'La acción del Espíritu de Dios sobre quien escribe o habla de su parte. No dicta palabra por palabra: comunica la verdad a través de una persona real, con su estilo y su cultura.', libro: 'mensajes-selectos-tomo-i' },
-    { termino: 'Juicio investigador', def: 'Doctrina que entiende que, antes del regreso de Cristo, se revisa ante todo el universo quién ha aceptado de verdad la salvación. Es un juicio a favor del creyente, no en su contra.', libro: 'cristo-en-su-santuario' },
-    { termino: 'Justificación', def: 'Ser declarado justo ante Dios por la fe en Cristo, no por las propias obras. Es un cambio de situación legal: el reo sale absuelto.', libro: 'fe-y-obras' },
-    { termino: 'Ley de Dios', def: 'Los diez mandamientos y, en general, la voluntad de Dios expresada en normas. Para el cristiano no es el camino para salvarse, sino la forma que toma el amor.', libro: 'el-conflicto-de-los-siglos' },
-    { termino: 'Mayordomía', def: 'Administrar bien lo que no es nuestro: el tiempo, el dinero, la salud, los talentos y la propia tierra. El mayordomo cuida, no posee.', libro: 'consejos-sobre-la-mayordomia-cristiana' },
-    { termino: 'Milenio', def: 'Los mil años mencionados en Apocalipsis 20. Distintas tradiciones cristianas los sitúan y los interpretan de forma diferente.', libro: 'el-conflicto-de-los-siglos' },
-    { termino: 'Nuevo nacimiento', def: 'La expresión que Jesús usó con Nicodemo para describir el cambio interior que produce el Espíritu: empezar de cero por dentro.', libro: 'el-camino-a-cristo' },
-    { termino: 'Providencia', def: 'El cuidado de Dios sobre la historia y sobre cada vida. No significa que todo lo que pasa lo quiera Dios, sino que nada queda fuera de su alcance.', libro: 'dios-nos-cuida' },
-    { termino: 'Reforma pro salud', def: 'Movimiento del siglo XIX, muy presente en el adventismo, que unió la fe con hábitos sanos: alimentación sencilla, descanso, ejercicio, aire puro y agua.', libro: 'consejos-sobre-la-salud' },
-    { termino: 'Remanente', def: 'Ver «Iglesia remanente». En los profetas designa a los que vuelven del exilio y mantienen la fe.', libro: 'la-iglesia-remanente' },
-    { termino: 'Resurrección', def: 'Volver a la vida por el poder de Dios. La de Jesús es el centro de la fe cristiana; la de los creyentes se espera para su regreso.', libro: 'la-segunda-venida-y-el-cielo' },
-    { termino: 'Sábado', def: 'Séptimo día de la semana, apartado en el relato de la creación y en el cuarto mandamiento para el descanso y el encuentro con Dios.', libro: 'el-conflicto-de-los-siglos' },
-    { termino: 'Salvación', def: 'Ser rescatado del pecado y de la muerte. Es don de Dios y abarca el perdón, la transformación presente y la vida eterna.', libro: 'el-camino-a-cristo' },
-    { termino: 'Santificación', def: 'El trabajo de toda una vida: crecer en el carácter de Cristo. Empieza en la conversión y no acaba hasta el final.', libro: 'edificacion-del-caracter' },
-    { termino: 'Santuario', def: 'La tienda de reunión del desierto y, más tarde, el templo de Jerusalén. Sus servicios y su mobiliario explican de forma visual el plan de salvación.', libro: 'cristo-en-su-santuario' },
-    { termino: 'Segunda venida', def: 'El regreso visible y personal de Jesús a esta tierra. La esperanza que sostiene toda la fe cristiana y de la que habla todo el Nuevo Testamento.', libro: 'la-segunda-venida-y-el-cielo' },
-    { termino: 'Temperancia', def: 'Dominio propio: usar con moderación lo que hace bien y dejar del todo lo que hace daño.', libro: 'la-temperancia' },
-    { termino: 'Testimonios para la Iglesia', def: 'Serie de nueve volúmenes con consejos de Elena G. White a las iglesias de su tiempo, sobre asuntos prácticos, espirituales y organizativos.', libro: 'testimonios-para-la-iglesia-tomo-2' },
-    { termino: 'Tipo y antitipo', def: 'Forma de leer la Biblia en la que algo del Antiguo Testamento (el cordero, el santuario) anticipa una realidad posterior (Cristo, su obra).', libro: 'cristo-en-su-santuario' },
-    { termino: 'Vida eterna', def: 'No solo una vida que dura siempre, sino una calidad de vida distinta que empieza ya en la relación con Dios.', libro: 'la-unica-esperanza' },
-    { termino: 'Abominación desoladora', def: 'Expresión de Daniel que Jesús retomó al hablar de la destrucción de Jerusalén (Mateo 24:15). Se refiere a un poder que profana lo sagrado y provoca desolación.', libro: 'el-conflicto-de-los-siglos' },
-    { termino: 'Alma', def: 'En la Biblia, la persona entera con su vida, no una parte inmortal separada del cuerpo. Es la enseñanza que sostiene la visión adventista sobre la muerte y la resurrección.', libro: 'la-unica-esperanza' },
-    { termino: 'Anciano de iglesia', def: 'Miembro elegido por la congregación para cuidar de la vida espiritual de la iglesia local, acompañar al pastor y visitar a los miembros.', libro: 'consejos-para-la-iglesia' },
-    { termino: 'Ángeles', def: 'Seres creados por Dios, superiores al ser humano en poder, que sirven como mensajeros y protectores de quienes heredan la salvación (Hebreos 1:14).', libro: 'la-verdad-acerca-de-los-angeles' },
-    { termino: 'Anticristo', def: 'Palabra que aparece en las cartas de Juan para designar a quien se opone a Cristo o pretende ocupar su lugar. En la interpretación profética histórica se aplica a un poder religioso concreto y no a una sola persona.', libro: 'el-conflicto-de-los-siglos' },
-    { termino: 'Antiguo Testamento', def: 'La primera parte de la Biblia, con 39 libros escritos antes de Cristo: la creación, la ley, la historia de Israel, la poesía y los profetas.', libro: 'historia-de-los-patriarcas-y-profetas' },
-    { termino: 'Apóstol', def: 'Palabra griega que significa «enviado». Nombra a los doce que Jesús escogió y, por extensión, a quienes fueron enviados a llevar el evangelio como Pablo.', libro: 'los-hechos-de-los-apostoles' },
-    { termino: 'Armagedón', def: 'Lugar simbólico que menciona Apocalipsis 16:16 como escenario de la batalla final entre el bien y el mal antes del regreso de Cristo.', libro: 'eventos-de-los-ultimos-dias' },
-    { termino: 'Ayuno', def: 'Abstenerse de comer, total o parcialmente, durante un tiempo para dedicarse con más atención a la oración y a buscar a Dios. Es una práctica que aparece en toda la Biblia.', libro: 'la-oracion' },
-    { termino: 'Babilonia', def: 'Ciudad que esclavizó a Israel y símbolo, en el Apocalipsis, de la confusión religiosa y de la oposición a Dios a lo largo de la historia.', libro: 'el-conflicto-de-los-siglos' },
-    { termino: 'Bienaventuranzas', def: 'Las declaraciones de felicidad con las que Jesús abre el Sermón del Monte («bienaventurados los de limpio corazón…»). Describen el carácter de quienes forman parte de su reino.', libro: 'discurso-maestro-de-jesucristo' },
-    { termino: 'Biblia bilingüe', def: 'Edición que presenta el texto bíblico en dos idiomas, en columnas o páginas enfrentadas. Es muy útil para quien estudia otro idioma o compara traducciones.', libro: 'biblia-bilingue-rvr-nkjv-marron' },
-    { termino: 'Biblia de apuntes', def: 'Edición con márgenes anchos o espacio en blanco para escribir notas, subrayar y anotar ideas mientras se estudia.', libro: 'biblia-apuntes-negro' },
-    { termino: 'Biblia de letra grande', def: 'Edición con tipografía ampliada, pensada para facilitar la lectura a personas con vista cansada o para quienes prefieren leer sin esfuerzo.', libro: 'biblia-rvr60-negro' },
-    { termino: 'Canon bíblico', def: 'La lista de libros reconocidos como inspirados que forman la Biblia. La palabra griega «canon» significa «regla» o «medida».', libro: 'mensajes-selectos-tomo-i' },
-    { termino: 'Carácter', def: 'El conjunto de hábitos, pensamientos y decisiones que forman a una persona por dentro. Para la Biblia, es lo único que llevaremos con nosotros más allá de esta vida.', libro: 'edificacion-del-caracter' },
-    { termino: 'Cena del Señor', def: 'Ceremonia de la iglesia cristiana con pan y vino (o jugo de uva) que recuerda la muerte de Jesús. Se acompaña en muchas iglesias del lavamiento de los pies.', libro: 'el-deseado-de-todas-las-gentes' },
-    { termino: 'Cielo', def: 'La morada de Dios y, en la esperanza cristiana, el lugar preparado para los redimidos. Las Escrituras terminan hablando de un cielo nuevo y una tierra nueva.', libro: 'la-segunda-venida-y-el-cielo' },
-    { termino: 'Cierre de la gracia', def: 'Momento, antes del regreso de Cristo, en el que termina el tiempo para decidirse por la salvación y cada persona queda fijada en su elección.', libro: 'eventos-de-los-ultimos-dias' },
-    { termino: 'Concordancia bíblica', def: 'Índice alfabético de las palabras de la Biblia con los versículos en los que aparecen. Es una herramienta clásica para estudiar un tema.', libro: 'biblia-apuntes-negro' },
-    { termino: 'Conflicto de los siglos', def: 'La idea de que la historia humana se desarrolla dentro de una gran batalla entre Cristo y Satanás sobre el carácter de Dios. Es el hilo conductor de la serie de cinco libros de Elena G. White.', libro: 'el-conflicto-de-los-siglos' },
-    { termino: 'Conversión', def: 'Cambio profundo que Dios produce en una persona: se aparta de su vida anterior y se vuelve hacia Él. Empieza con un acto y continúa como un proceso.', libro: 'el-camino-a-cristo' },
-    { termino: 'Creación', def: 'El acto por el cual Dios trajo a la existencia el universo y la vida. El relato de Génesis 1 y 2 es la base de la fe en un Dios personal que cuida de lo que hizo.', libro: 'historia-de-los-patriarcas-y-profetas' },
-    { termino: 'Cristo', def: 'Título que significa «ungido» (Mesías). Designa a Jesús de Nazaret como el enviado de Dios para salvar. Para el cristiano es a la vez Dios y hombre.', libro: 'el-deseado-de-todas-las-gentes' },
-    { termino: 'Culto familiar', def: 'Momento breve de lectura bíblica, oración y canto que la familia comparte en casa, normalmente por la mañana o al caer la tarde.', libro: 'el-hogar-cristiano' },
-    { termino: 'Daniel', def: 'Profeta que vivió en el exilio babilónico. Su libro contiene relatos de fidelidad y profecías, como las de los imperios y los 2300 días, en las que se apoya buena parte del mensaje adventista.', libro: 'profetas-y-reyes' },
-    { termino: 'Diablo', def: 'Nombre bíblico del ángel que se rebeló contra Dios. La palabra griega significa «acusador». La Biblia lo presenta como un ser real y no como una simple metáfora del mal.', libro: 'la-verdad-acerca-de-los-angeles' },
-    { termino: 'Día de la Expiación', def: 'Fiesta anual israelita en la que el sumo sacerdote entraba al lugar santísimo para purificar el santuario. Prefigura la obra final de Cristo.', libro: 'cristo-en-su-santuario' },
-    { termino: 'Diezmo', def: 'La décima parte de los ingresos, que en la Biblia se devuelve a Dios como reconocimiento de que todo procede de Él y para sostener la obra de la iglesia.', libro: 'consejos-sobre-la-mayordomia-cristiana' },
-    { termino: 'Discípulo', def: 'Aprendiz que sigue a un maestro. En el Nuevo Testamento, quien sigue a Jesús aprende de Él y vive como Él vivió.', libro: 'palabras-de-vida-del-gran-maestro' },
-    { termino: 'Doctrina', def: 'Enseñanza fundamental de una fe. La palabra viene del latín «doctrina» (enseñanza) y designa lo que una iglesia cree sobre Dios, el ser humano y la salvación.', libro: 'creencias-de-los-adventistas-del-septimo-dia' },
-    { termino: 'Educación integral', def: 'Enfoque que busca desarrollar a la vez la mente, el cuerpo y el espíritu, y no solo transmitir conocimientos. Es la idea central de los escritos sobre educación de Elena G. White.', libro: 'la-educacion' },
-    { termino: 'Elena G. White', def: 'Escritora cristiana estadounidense (1827-1915), cofundadora de la Iglesia Adventista del Séptimo Día. Sus escritos tratan de la vida de Cristo, la salud, la educación, la familia y la profecía.', libro: 'el-camino-a-cristo' },
-    { termino: 'Elías', def: 'Profeta del reino del norte de Israel que se enfrentó a la idolatría en el monte Carmelo. En Malaquías se anuncia un mensaje «con el espíritu de Elías» antes del regreso de Cristo.', libro: 'profetas-y-reyes' },
-    { termino: 'Encarnación', def: 'El hecho de que Dios, en la persona de Jesucristo, se hizo ser humano. Es la afirmación central de Juan 1:14: «el Verbo se hizo carne».', libro: 'el-deseado-de-todas-las-gentes' },
-    { termino: 'Espíritu Santo', def: 'La tercera persona de la Trinidad. Convence del pecado, guía a la verdad, transforma el carácter y da fuerza para el servicio.', libro: 'los-hechos-de-los-apostoles' },
-    { termino: 'Estado de los muertos', def: 'Lo que la Biblia enseña sobre la muerte. En la visión adventista, los muertos «duermen» sin conciencia hasta la resurrección, en la que esperan la vida eterna.', libro: 'la-unica-esperanza' },
-    { termino: 'Evangelios', def: 'Los cuatro relatos de la vida, muerte y resurrección de Jesús: Mateo, Marcos, Lucas y Juan.', libro: 'el-deseado-de-todas-las-gentes' },
-    { termino: 'Éxodo', def: 'Salida del pueblo de Israel de la esclavitud en Egipto guiado por Moisés. Es el gran relato de liberación del Antiguo Testamento.', libro: 'historia-de-los-patriarcas-y-profetas' },
-    { termino: 'Fe', def: 'Confianza en Dios y en lo que Él ha dicho, no solo aceptar unas ideas. La Biblia la describe como la mano con la que recibimos el regalo de la salvación.', libro: 'fe-y-obras' },
-    { termino: 'Fruto del Espíritu', def: 'El carácter que produce el Espíritu Santo en el creyente. Gálatas 5:22 lo resume así: amor, gozo, paz, paciencia, benignidad, bondad, fe, mansedumbre y templanza.', libro: 'edificacion-del-caracter' },
-    { termino: 'Génesis', def: 'Primer libro de la Biblia. Habla de los orígenes: la creación, la caída, el diluvio y las historias de Abraham, Isaac, Jacob y José.', libro: 'historia-de-los-patriarcas-y-profetas' },
-    { termino: 'Getsemaní', def: 'Huerto al pie del monte de los Olivos donde Jesús oró la noche antes de su crucifixión y fue arrestado.', libro: 'el-deseado-de-todas-las-gentes' },
-    { termino: 'Gran chasco', def: 'Nombre con el que se conoce la decepción de los seguidores de William Miller, que esperaban el regreso de Cristo el 22 de octubre de 1844. De ese grupo surgió más tarde el movimiento adventista.', libro: 'primeros-escritos' },
-    { termino: 'Gran comisión', def: 'El mandato final de Jesús a sus discípulos: ir por todo el mundo, hacer discípulos, bautizarlos y enseñarles (Mateo 28:19-20).', libro: 'el-evangelismo' },
-    { termino: 'Gran tribulación', def: 'Época de aflicción anunciada por Jesús en Mateo 24. Se aplica a la persecución del pasado y a un tiempo de dificultad final antes de su venida.', libro: 'el-conflicto-inminente' },
-    { termino: 'Hidroterapia', def: 'Uso del agua (baños, compresas, fomentos) con fines terapéuticos. Elena G. White la incluye entre los remedios naturales.', libro: 'el-ministerio-de-curacion' },
-    { termino: 'Hogar cristiano', def: 'La familia como primera escuela de fe: un hogar donde se ora, se lee la Biblia y se cultivan el respeto y el amor mutuo.', libro: 'el-hogar-cristiano' },
-    { termino: 'Idolatría', def: 'Poner a alguien o algo en el lugar que le corresponde solo a Dios. Puede ser una imagen, pero también el dinero, el poder o uno mismo.', libro: 'historia-de-los-patriarcas-y-profetas' },
-    { termino: 'Infierno', def: 'Término que en la Biblia traduce varias palabras. En la interpretación adventista, el fuego final destruye definitivamente el pecado y a quienes lo rechazan, en lugar de torturarlos para siempre.', libro: 'el-conflicto-de-los-siglos' },
-    { termino: 'Israel', def: 'Nombre que Dios dio a Jacob y luego al pueblo que descendió de él. En el Nuevo Testamento se extiende, en sentido espiritual, a todos los que creen en Cristo.', libro: 'historia-de-los-patriarcas-y-profetas' },
-    { termino: 'Jesús', def: 'Nombre hebreo que significa «Jehová salva». Nació en Belén, vivió en Nazaret, murió en la cruz y resucitó al tercer día.', libro: 'el-deseado-de-todas-las-gentes' },
-    { termino: 'Juan el Bautista', def: 'Profeta que preparó el camino de Jesús predicando arrepentimiento y bautizando en el Jordán. Fue el precursor anunciado por Isaías y Malaquías.', libro: 'el-deseado-de-todas-las-gentes' },
-    { termino: 'Lavamiento de los pies', def: 'Rito que Jesús instituyó la noche de la última cena (Juan 13) como expresión de humildad y servicio. Algunas iglesias, como la adventista, lo practican antes de la Cena del Señor.', libro: 'el-deseado-de-todas-las-gentes' },
-    { termino: 'Liderazgo cristiano', def: 'Dirigir a otros con el estilo de Jesús: sirviendo, escuchando y dando ejemplo, en lugar de mandar o imponer.', libro: 'liderazgo-cristiano' },
-    { termino: 'Lluvia tardía', def: 'Imagen tomada de la agricultura de Israel: la lluvia de primavera que madura la cosecha. Se usa para hablar de un derramamiento especial del Espíritu Santo antes del regreso de Cristo.', libro: 'eventos-de-los-ultimos-dias' },
-    { termino: 'Marca de la bestia', def: 'Símbolo de Apocalipsis 13 y 14 que identifica a quienes adoran a la bestia en lugar de a Dios. En la interpretación adventista, el conflicto final se centra en a quién se obedece.', libro: 'el-conflicto-inminente' },
-    { termino: 'Matrimonio', def: 'Unión de un hombre y una mujer que Dios instituyó en el Edén. La Biblia lo describe como un compromiso de por vida y como imagen del amor de Cristo por su iglesia.', libro: 'el-hogar-cristiano' },
-    { termino: 'Mediador', def: 'Quien se pone entre dos partes para reconciliarlas. La Biblia enseña que hay un solo mediador entre Dios y los hombres: Jesucristo (1 Timoteo 2:5).', libro: 'cristo-en-su-santuario' },
-    { termino: 'Mesías', def: 'Palabra hebrea que significa «ungido». Era el libertador prometido en las Escrituras hebreas. Los cristianos creen que es Jesús.', libro: 'el-deseado-de-todas-las-gentes' },
-    { termino: 'Miller, William', def: 'Predicador bautista estadounidense (1782-1849) que estudió las profecías de Daniel y anunció que Cristo volvería alrededor de 1844. Su movimiento dio origen al adventismo.', libro: 'el-conflicto-de-los-siglos' },
-    { termino: 'Ministerio', def: 'En la Biblia, servicio. Todo creyente participa del ministerio de la iglesia, aunque algunos lo ejercen como oficio, como pastores, ancianos o diáconos.', libro: 'el-ministerio-pastoral' },
-    { termino: 'Ministerio de la bondad', def: 'Ayudar a otros con actos concretos de amabilidad y compasión, como hizo Jesús, como puerta para compartir después el mensaje del evangelio.', libro: 'el-ministerio-de-la-bondad' },
-    { termino: 'Ministerio médico misionero', def: 'Servicio que une el cuidado de la salud con la predicación del evangelio. Cristo curaba y enseñaba, y esa es la pauta que se propone a la iglesia.', libro: 'el-ministerio-medico' },
-    { termino: 'Moisés', def: 'Profeta y libertador de Israel. Sacó al pueblo de Egipto, recibió la ley en el Sinaí y escribió los cinco primeros libros de la Biblia.', libro: 'historia-de-los-patriarcas-y-profetas' },
-    { termino: 'Música sacra', def: 'La música dedicada a la adoración. La Biblia recoge cánticos desde el Éxodo y los salmos hasta el Apocalipsis, y le da un papel central en el culto.', libro: 'la-musica' },
-    { termino: 'Naturaleza', def: 'La creación como libro abierto en el que Dios se revela. Los escritos sobre salud y educación la presentan como una fuente de descanso, aprendizaje y curación.', libro: 'de-la-ciudad-al-campo' },
-    { termino: 'Nueva tierra', def: 'La tierra renovada donde, según Apocalipsis 21, habitarán los redimidos con Dios, sin dolor ni muerte.', libro: 'la-segunda-venida-y-el-cielo' },
-    { termino: 'Nuevo Testamento', def: 'La segunda parte de la Biblia, con 27 libros: los cuatro evangelios, Hechos, las cartas de los apóstoles y el Apocalipsis.', libro: 'los-hechos-de-los-apostoles' },
-    { termino: 'Obrero bíblico', def: 'Persona que se dedica a dar estudios bíblicos y a visitar a quienes desean conocer más de la Palabra de Dios.', libro: 'obreros-evangelicos' },
-    { termino: 'Ocho remedios naturales', def: 'Los recursos sencillos que se recomiendan para la salud: aire puro, luz solar, abstinencia de lo dañino, descanso, ejercicio, alimentación adecuada, agua y confianza en Dios.', libro: 'el-ministerio-de-curacion' },
-    { termino: 'Oración', def: 'Hablar con Dios como se habla con un amigo. Incluye alabanza, gratitud, confesión y petición, y también escuchar.', libro: 'la-oracion' },
-    { termino: 'Pacto', def: 'Acuerdo solemne por el que Dios se compromete con su pueblo. La Biblia habla del pacto con Abraham, del pacto en el Sinaí y del nuevo pacto sellado con la sangre de Cristo.', libro: 'historia-de-los-patriarcas-y-profetas' },
-    { termino: 'Parábola', def: 'Relato breve tomado de la vida diaria con el que Jesús enseñaba verdades espirituales. Por ejemplo, el hijo pródigo, el sembrador o el buen samaritano.', libro: 'palabras-de-vida-del-gran-maestro' },
-    { termino: 'Pascua', def: 'Fiesta israelita que recuerda la liberación de Egipto. Cristo murió en la Pascua y el Nuevo Testamento lo presenta como el verdadero Cordero.', libro: 'el-deseado-de-todas-las-gentes' },
-    { termino: 'Pastor', def: 'Quien cuida de la iglesia como un pastor cuida de sus ovejas. Es también una imagen que Jesús aplicó a sí mismo: «yo soy el buen pastor».', libro: 'el-ministerio-pastoral' },
-    { termino: 'Patriarca', def: 'Cabeza de familia de los primeros tiempos bíblicos. Se aplica sobre todo a Abraham, Isaac y Jacob, y a los hijos de Jacob.', libro: 'historia-de-los-patriarcas-y-profetas' },
-    { termino: 'Pecado', def: 'En la Biblia, romper la ley de Dios y separarse de Él (1 Juan 3:4). No es solo una falta concreta, sino una condición de la que Cristo viene a liberarnos.', libro: 'el-camino-a-cristo' },
-    { termino: 'Pentecostés', def: 'Fiesta judía que, tras la ascensión de Jesús, fue el momento en que el Espíritu Santo descendió sobre los discípulos (Hechos 2) y nació la iglesia cristiana.', libro: 'los-hechos-de-los-apostoles' },
-    { termino: 'Perdón', def: 'Dios borra la culpa de quien se arrepiente y se vuelve a Él. Jesús enseñó que quien ha sido perdonado debe perdonar también.', libro: 'el-camino-a-cristo' },
-    { termino: 'Profecía', def: 'Mensaje que Dios comunica a través de un profeta. Puede anunciar el futuro, pero sobre todo llama a volver a Dios y a vivir conforme a su voluntad.', libro: 'primeros-escritos' },
-    { termino: 'Profeta', def: 'Portavoz de Dios: persona que transmite lo que Él quiere decir a su pueblo. La Biblia menciona muchos, desde Moisés hasta Juan el Bautista.', libro: 'profetas-y-reyes' },
-    { termino: 'Reavivamiento', def: 'Despertar espiritual en el que una persona o una comunidad renueva su relación con Dios. Suele ir de la mano de la oración, el estudio de la Biblia y la reforma de vida.', libro: 'reavivamientos-modernos' },
-    { termino: 'Redención', def: 'Rescate mediante un pago. En la Biblia describe lo que Cristo hizo por nosotros al entregar su vida para liberarnos del pecado.', libro: 'la-historia-de-la-redencion' },
-    { termino: 'Reforma protestante', def: 'Movimiento religioso del siglo XVI que buscó volver a la autoridad de la Biblia. Lo iniciaron figuras como Lutero, Calvino y Zuinglio.', libro: 'el-conflicto-de-los-siglos' },
-    { termino: 'Régimen alimenticio', def: 'Forma de alimentarse que cuida la salud. Los escritos adventistas recomiendan una dieta sencilla, basada en cereales, frutas, frutos secos y verduras, y sin carne.', libro: 'leyes-sobre-el-regimen-alimenticio' },
-    { termino: 'Reino de Dios', def: 'El gobierno de Dios sobre quienes lo aceptan. Jesús anunció que ya está entre nosotros y que se manifestará plenamente a su regreso.', libro: 'discurso-maestro-de-jesucristo' },
-    { termino: 'Reposo sabático', def: 'El descanso que Dios ofrece cada sábado y, en sentido más amplio, la paz que se encuentra al confiar en Él en lugar de en los propios esfuerzos.', libro: 'el-deseado-de-todas-las-gentes' },
-    { termino: 'Sacerdote', def: 'En el Antiguo Testamento, quien ofrecía sacrificios y servía en el santuario en nombre del pueblo. En el Nuevo se dice que Cristo es nuestro sumo sacerdote.', libro: 'cristo-en-su-santuario' },
-    { termino: 'Sacrificio', def: 'Ofrenda que se entregaba a Dios en el santuario. Los sacrificios de animales señalaban hacia la muerte de Cristo, el Cordero de Dios.', libro: 'cristo-en-su-santuario' },
-    { termino: 'Salmos', def: 'Colección de 150 poemas y cánticos que expresan adoración, queja, gratitud y esperanza. Han sido el libro de oración de judíos y cristianos durante siglos.', libro: 'la-musica' },
-    { termino: 'Satanás', def: 'Nombre hebreo del adversario, que significa «el que acusa». La Biblia lo identifica con el ángel caído que engañó a Adán y Eva y que se opone a Dios.', libro: 'la-verdad-acerca-de-los-angeles' },
-    { termino: 'Sello de Dios', def: 'Símbolo de Apocalipsis 7 que marca a los fieles. La interpretación adventista lo relaciona con un carácter transformado y con la observancia del sábado.', libro: 'eventos-de-los-ultimos-dias' },
-    { termino: 'Sermón del Monte', def: 'El discurso más conocido de Jesús (Mateo 5-7), donde enseña las bienaventuranzas, el Padre Nuestro y los principios de su reino.', libro: 'discurso-maestro-de-jesucristo' },
-    { termino: 'Siete iglesias', def: 'Las siete congregaciones de Asia Menor a las que Juan dirige cartas en Apocalipsis 2 y 3. Se interpretan como mensajes reales para su época y como etapas de la historia de la iglesia.', libro: 'el-conflicto-de-los-siglos' },
-    { termino: 'Sumo sacerdote', def: 'Jefe de los sacerdotes de Israel, el único que entraba una vez al año al lugar santísimo. Hebreos presenta a Cristo como nuestro sumo sacerdote en el santuario celestial.', libro: 'cristo-en-su-santuario' },
-    { termino: 'Tentación', def: 'Prueba que nos invita a alejarnos de Dios. Jesús fue tentado en el desierto y venció, y por eso puede ayudar a quienes son tentados.', libro: 'en-el-desierto-de-la-tentacion' },
-    { termino: 'Testimonio', def: 'Contar lo que Dios ha hecho en la propia vida. En los escritos de Elena G. White, la palabra se usa también para designar sus mensajes a la iglesia.', libro: 'testimonios-para-la-iglesia-tomo-1' },
-    { termino: 'Tiempo de angustia', def: 'Época de conflicto mundial anunciada en Daniel 12:1, previa al regreso de Cristo, en la que el pueblo de Dios es librado.', libro: 'eventos-de-los-ultimos-dias' },
-    { termino: 'Tres ángeles', def: 'Los mensajes de Apocalipsis 14:6-12: el evangelio eterno, la caída de Babilonia y la advertencia contra adorar a la bestia. El adventismo los considera su misión.', libro: 'el-conflicto-de-los-siglos' },
-    { termino: 'Trinidad', def: 'Doctrina cristiana que afirma que Dios es uno y se manifiesta como Padre, Hijo y Espíritu Santo, tres personas eternas y en perfecta unidad.', libro: 'creencias-de-los-adventistas-del-septimo-dia' },
-    { termino: 'Vegetarianismo', def: 'Dieta sin carne. Los adventistas la promueven por motivos de salud y por el ideal del Edén, donde el alimento era de origen vegetal.', libro: 'leyes-sobre-el-regimen-alimenticio' },
-    { termino: 'Versículo', def: 'Cada una de las pequeñas divisiones numeradas de los capítulos de la Biblia. Se cita con el nombre del libro, capítulo y versículo, por ejemplo Juan 3:16.', libro: 'biblia-rvr60-negro' },
-    { termino: 'Visión', def: 'Forma en la que Dios se comunica con sus profetas, mostrándoles escenas o mensajes de forma sobrenatural, a veces mientras están despiertos y a veces en sueños.', libro: 'primeros-escritos' }
-  ];
-
-  var list = document.getElementById('glossaryList');
-  var search = document.getElementById('glossarySearch');
-  var countEl = document.getElementById('glossaryCount');
-  var emptyEl = document.getElementById('glossaryEmpty');
-  if (!list) return;
-
-  function sinTildes(t) {
-    return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  }
-
-  TERMINOS.sort(function (a, b) { return a.termino.localeCompare(b.termino, 'es'); });
-
-  function libroDe(id) {
-    if (!id || !window.BooksCatalog) return null;
-    var b = window.BooksCatalog.getById(id);
-    if (!b) return null;
-    if (window.isComingSoon && window.isComingSoon(b)) return null;
-    return b;
-  }
-
-  list.innerHTML = TERMINOS.map(function (t) {
-    var libro = libroDe(t.libro);
-    return (
-      '<article class="glossary-item" id="' + sinTildes(t.termino).replace(/[^a-z0-9]+/g, '-') + '" data-term="' + escapeHTML(sinTildes(t.termino + ' ' + t.def)) + '">' +
-        '<h2 class="glossary-term">' + escapeHTML(t.termino) + '</h2>' +
-        '<p class="glossary-def">' + escapeHTML(t.def) + '</p>' +
-        (libro
-          ? '<p class="glossary-link">Para profundizar: <a href="producto.html?id=' + libro.id + '">' + escapeHTML(libro.title) + '</a></p>'
-          : '') +
-      '</article>'
-    );
-  }).join('');
-
-  var items = Array.prototype.slice.call(list.querySelectorAll('.glossary-item'));
-
-  function filtrar() {
-    var q = sinTildes((search && search.value ? search.value : '').trim());
-    var visibles = 0;
-    items.forEach(function (el) {
-      var coincide = !q || el.dataset.term.indexOf(q) !== -1;
-      el.hidden = !coincide;
-      if (coincide) visibles++;
-    });
-    if (countEl) countEl.textContent = visibles + (visibles === 1 ? ' término' : ' términos');
-    if (emptyEl) emptyEl.hidden = visibles !== 0;
-  }
-
-  if (search) search.addEventListener('input', filtrar);
-  filtrar();
-
-  // Datos estructurados: ayuda a que Google entienda que esto es un
-  // glosario y muestre las definiciones en los resultados.
-  var ld = {
-    '@context': 'https://schema.org',
-    '@type': 'DefinedTermSet',
-    name: 'Glosario de términos bíblicos y de espiritualidad',
-    url: 'https://libreriatumayortesoro.com/glosario.html',
-    hasDefinedTerm: TERMINOS.map(function (t) {
-      return { '@type': 'DefinedTerm', name: t.termino, description: t.def };
-    })
-  };
-  var script = document.createElement('script');
-  script.type = 'application/ld+json';
-  script.textContent = JSON.stringify(ld);
-  document.head.appendChild(script);
-})();
-````
-
-## File: js/pages/personalizado.js
-````javascript
-// ==========================================================================
-// Pedidos personalizados (personalizado.html)
-// --------------------------------------------------------------------------
-// El cliente elige un título, dice cómo lo quiere, sube la imagen que desea
-// en la portada y envía la solicitud. La solicitud se guarda en Firestore
-// (colección "encargos") con estado "en-revision" y la imagen en Firebase
-// Storage (carpeta "encargos/{uid}/"). Nadie paga nada aquí: el precio se
-// cierra a mano por correo, con la portada ya montada.
-//
-// 👉 PARA MÁS ADELANTE: presupuesto automático. Abajo, en PRESUPUESTO, está
-//    todo preparado. Cambia "activo" a true y rellena las tarifas: el precio
-//    se calculará solo y se le mostrará al cliente al instante mientras
-//    rellena el formulario. Cuando quieras que además pueda comprarlo en el
-//    momento, avísame y conectamos ese precio con el carrito/Stripe (está
-//    marcado más abajo con "PUNTO DE ENGANCHE").
-// ==========================================================================
-(function () {
-  var form = document.getElementById('customForm');
-  if (!form) return; // no estamos en personalizado.html
-
-  // ==========================================================================
-  // TARIFAS DEL PRESUPUESTO AUTOMÁTICO  (desactivado por ahora)
-  // ==========================================================================
-  var PRESUPUESTO = {
-    activo: false,            // ← ponlo en true cuando tengas las tarifas
-    permitirComprar: false,   // ← true = además podrá pagarlo al momento
-
-    // Precio base: si el título está en el catálogo se usa su precio; si no,
-    // se usa este importe de partida.
-    baseOtroTitulo: 12.00,
-
-    // Suplementos en euros por ejemplar
-    encuadernacion: { 'Tapa blanda': 0.00, 'Tapa dura': 4.50 },
-    tamano: {
-      'A5 (15 × 21 cm)': 0.00,
-      'Bolsillo (11 × 18 cm)': -1.00,
-      'A4 (21 × 29,7 cm)': 3.00,
-      otro: 3.00
-    },
-    acabado: { Brillo: 0.00, Mate: 0.80, 'Soft touch': 1.60 },
-    papel: { 'Offset blanco': 0.00, 'Crema (ahuesado)': 1.20, 'Blanco semibrillante': 0.90 },
-
-    // Coste fijo de montar la portada personalizada (una vez por encargo)
-    disenoPortada: 6.00,
-
-    // Descuento por cantidad: a partir de N ejemplares, % de descuento
-    descuentos: [{ desde: 5, pct: 5 }, { desde: 10, pct: 10 }, { desde: 25, pct: 15 }]
-  };
-
-  // ---- Utilidades -----------------------------------------------------------
-  function esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-  function fmtEUR(n) { return (n || 0).toFixed(2).replace('.', ',') + '\u00A0€'; }
-
-  var ESTADOS = {
-    'en-revision': 'En revisión',
-    presupuestado: 'Presupuesto enviado',
-    aceptado: 'Aceptado',
-    'en-produccion': 'En producción',
-    enviado: 'Enviado',
-    cancelado: 'Cancelado'
-  };
-
-  // ---- Referencias del DOM --------------------------------------------------
-  var loginNotice = document.getElementById('customLoginNotice');
-  var formWrap = document.getElementById('customFormWrap');
-  var doneBox = document.getElementById('customDone');
-  var doneEmail = document.getElementById('customDoneEmail');
-  var bookSelect = document.getElementById('customBookSelect');
-  var otherTitleWrap = document.getElementById('customOtherTitleWrap');
-  var otherTitle = document.getElementById('customOtherTitle');
-  var tamanoSel = document.getElementById('customTamano');
-  var otherSizeWrap = document.getElementById('customOtherSizeWrap');
-  var fileInput = document.getElementById('customCover');
-  var preview = document.getElementById('customPreview');
-  var previewImg = document.getElementById('customPreviewImg');
-  var previewName = document.getElementById('customPreviewName');
-  var removeImgBtn = document.getElementById('customRemoveImg');
-  var errorBox = document.getElementById('customError');
-  var progress = document.getElementById('customProgress');
-  var progressBar = document.getElementById('customProgressBar');
-  var progressText = document.getElementById('customProgressText');
-  var submitBtn = document.getElementById('customSubmit');
-  var quoteBox = document.getElementById('customQuote');
-  var quoteValue = document.getElementById('customQuoteValue');
-  var listWrap = document.getElementById('customList');
-  var listEmpty = document.getElementById('customListEmpty');
-  var anotherBtn = document.getElementById('customAnotherBtn');
-
-  var usuario = null;
-  var imagenLista = null; // { blob, nombre, tipo }
-
-  // ---- Desplegable de títulos ----------------------------------------------
-  function rellenarLibros() {
-    var libros = window.BOOKS || [];
-    var grupos = {};
-    libros.forEach(function (b) {
-      var g = b.categoryLabel || 'Catálogo';
-      (grupos[g] = grupos[g] || []).push(b);
-    });
-
-    var html = '<option value="">Elige un título del catálogo…</option>';
-    Object.keys(grupos).sort().forEach(function (g) {
-      html += '<optgroup label="' + esc(g) + '">';
-      grupos[g]
-        .slice()
-        .sort(function (a, b) { return a.title.localeCompare(b.title, 'es'); })
-        .forEach(function (b) {
-          html += '<option value="' + esc(b.id) + '" data-precio="' + (b.price || 0) + '">' + esc(b.title) + '</option>';
-        });
-      html += '</optgroup>';
-    });
-    html += '<option value="__otro__">Otro título que no está en la web</option>';
-    bookSelect.innerHTML = html;
-  }
-
-  bookSelect.addEventListener('change', function () {
-    var otro = bookSelect.value === '__otro__';
-    otherTitleWrap.hidden = !otro;
-    otherTitle.required = otro;
-    calcularPresupuesto();
-  });
-
-  tamanoSel.addEventListener('change', function () {
-    otherSizeWrap.hidden = tamanoSel.value !== 'otro';
-    calcularPresupuesto();
-  });
-
-  form.addEventListener('input', calcularPresupuesto);
-  form.addEventListener('change', calcularPresupuesto);
-
-  // ---- Presupuesto automático (solo si PRESUPUESTO.activo) ------------------
-  function calcularPresupuesto() {
-    if (!PRESUPUESTO.activo) return;
-    var datos = new FormData(form);
-    var cantidad = Math.max(1, parseInt(datos.get('cantidad'), 10) || 1);
-
-    var base = PRESUPUESTO.baseOtroTitulo;
-    var opt = bookSelect.options[bookSelect.selectedIndex];
-    if (opt && opt.dataset && opt.dataset.precio) base = parseFloat(opt.dataset.precio) || base;
-
-    var unidad = base +
-      (PRESUPUESTO.encuadernacion[datos.get('encuadernacion')] || 0) +
-      (PRESUPUESTO.tamano[datos.get('tamano')] || 0) +
-      (PRESUPUESTO.acabado[datos.get('acabado')] || 0) +
-      (PRESUPUESTO.papel[datos.get('papel')] || 0);
-
-    var total = unidad * cantidad + PRESUPUESTO.disenoPortada;
-
-    var pct = 0;
-    PRESUPUESTO.descuentos.forEach(function (d) { if (cantidad >= d.desde) pct = d.pct; });
-    if (pct) total = total * (1 - pct / 100);
-
-    quoteBox.hidden = false;
-    quoteValue.textContent = fmtEUR(total);
-
-    // ---- PUNTO DE ENGANCHE ------------------------------------------------
-    // Cuando PRESUPUESTO.permitirComprar sea true, aquí es donde añadiríamos
-    // el botón "Comprar ahora" que mete este encargo en el carrito con el
-    // precio calculado y sigue al checkout normal (js/core/cart.js + Stripe).
-    // -----------------------------------------------------------------------
-  }
-
-  // ---- Imagen de portada ----------------------------------------------------
-  var MAX_ENTRADA = 12 * 1024 * 1024; // 12 MB de entrada
-  var MAX_LADO = 2000;                 // px del lado mayor tras redimensionar
-
-  function comprimirImagen(file) {
-    return new Promise(function (resolve, reject) {
-      var url = URL.createObjectURL(file);
-      var img = new Image();
-      img.onload = function () {
-        var escala = Math.min(1, MAX_LADO / Math.max(img.width, img.height));
-        if (escala === 1 && file.size <= 1.5 * 1024 * 1024) {
-          URL.revokeObjectURL(url);
-          return resolve({ blob: file, tipo: file.type, ext: (file.name.split('.').pop() || 'jpg') });
-        }
-        var canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * escala);
-        canvas.height = Math.round(img.height * escala);
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob(function (blob) {
-          URL.revokeObjectURL(url);
-          if (!blob) return reject(new Error('No se ha podido procesar la imagen.'));
-          resolve({ blob: blob, tipo: 'image/jpeg', ext: 'jpg' });
-        }, 'image/jpeg', 0.88);
-      };
-      img.onerror = function () {
-        URL.revokeObjectURL(url);
-        reject(new Error('No hemos podido leer esa imagen. Prueba con otra.'));
-      };
-      img.src = url;
-    });
-  }
-
-  fileInput.addEventListener('change', function () {
-    errorBox.hidden = true;
-    var file = fileInput.files && fileInput.files[0];
-    imagenLista = null;
-    if (!file) { preview.hidden = true; return; }
-
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
-      mostrarError('La portada tiene que ser una imagen JPG, PNG o WEBP.');
-      fileInput.value = '';
-      preview.hidden = true;
-      return;
-    }
-    if (file.size > MAX_ENTRADA) {
-      mostrarError('La imagen pesa demasiado (máximo 12 MB). Prueba a reducirla un poco.');
-      fileInput.value = '';
-      preview.hidden = true;
-      return;
-    }
-
-    previewImg.src = URL.createObjectURL(file);
-    previewName.textContent = file.name + ' · ' + Math.round(file.size / 1024) + ' KB';
-    preview.hidden = false;
-
-    comprimirImagen(file).then(function (res) {
-      imagenLista = { blob: res.blob, tipo: res.tipo, ext: res.ext, nombre: file.name };
-    }).catch(function (err) {
-      mostrarError(err.message);
-      fileInput.value = '';
-      preview.hidden = true;
-    });
-  });
-
-  removeImgBtn.addEventListener('click', function () {
-    fileInput.value = '';
-    imagenLista = null;
-    preview.hidden = true;
-  });
-
-  function mostrarError(msg) {
-    errorBox.textContent = msg;
-    errorBox.hidden = false;
-    errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-
-  // ---- Sesión ---------------------------------------------------------------
-  window.onAuthReady = function (user) {
-    usuario = user || null;
-    loginNotice.hidden = !!user;
-    formWrap.hidden = !user;
-    if (!user) return;
-
-    document.getElementById('customNombre').value = user.displayName || '';
-    document.getElementById('customEmail').value = user.email || '';
-    rellenarLibros();
-    cargarMisEncargos();
-  };
-
-  // ---- Envío ----------------------------------------------------------------
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    errorBox.hidden = true;
-
-    if (!usuario || !window.fbDb || typeof firebase === 'undefined' || !firebase.storage) {
-      return mostrarError('No hemos podido conectar. Recarga la página e inténtalo de nuevo.');
-    }
-    if (!form.checkValidity()) {
-      form.reportValidity();
-      return;
-    }
-    if (!imagenLista) {
-      return mostrarError('Sube la imagen que quieres en la portada antes de enviar la solicitud.');
-    }
-
-    var datos = new FormData(form);
-    var libroId = bookSelect.value;
-    var libroTitulo = libroId === '__otro__'
-      ? (datos.get('otroTitulo') || '').toString().trim()
-      : bookSelect.options[bookSelect.selectedIndex].text;
-
-    if (!libroTitulo) return mostrarError('Dinos qué título quieres encargar.');
-
-    submitBtn.disabled = true;
-    progress.hidden = false;
-    progressText.textContent = 'Subiendo tu imagen…';
-    progressBar.style.width = '5%';
-
-    var ref = firebase.storage().ref()
-      .child('encargos/' + usuario.uid + '/' + Date.now() + '.' + imagenLista.ext);
-
-    var tarea = ref.put(imagenLista.blob, { contentType: imagenLista.tipo });
-
-    tarea.on('state_changed', function (snap) {
-      var pct = snap.totalBytes ? (snap.bytesTransferred / snap.totalBytes) * 90 : 30;
-      progressBar.style.width = Math.max(5, pct).toFixed(0) + '%';
-    });
-
-    tarea.then(function () {
-      return ref.getDownloadURL();
-    }).then(function (url) {
-      progressText.textContent = 'Guardando tu solicitud…';
-      progressBar.style.width = '95%';
-
-      var tamano = datos.get('tamano') === 'otro'
-        ? ((datos.get('otroTamano') || '').toString().trim() || 'A medida')
-        : datos.get('tamano');
-
-      return window.fbDb.collection('encargos').add({
-        uid: usuario.uid,
-        estado: 'en-revision',
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        libroId: libroId === '__otro__' ? '' : libroId,
-        libroTitulo: libroTitulo,
-        cantidad: Math.max(1, parseInt(datos.get('cantidad'), 10) || 1),
-        encuadernacion: (datos.get('encuadernacion') || '').toString(),
-        tamano: tamano.toString(),
-        acabado: (datos.get('acabado') || '').toString(),
-        papel: (datos.get('papel') || '').toString(),
-        textoPortada: (datos.get('textoPortada') || '').toString().trim(),
-        notas: (datos.get('notas') || '').toString().trim(),
-        clienteNombre: (datos.get('nombre') || '').toString().trim(),
-        clienteEmail: (datos.get('email') || '').toString().trim(),
-        clienteTelefono: (datos.get('telefono') || '').toString().trim(),
-        portadaUrl: url,
-        portadaPath: ref.fullPath
-      });
-    }).then(function () {
-      progressBar.style.width = '100%';
-      doneEmail.textContent = (datos.get('email') || usuario.email || '').toString();
-      formWrap.hidden = true;
-      doneBox.hidden = false;
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      form.reset();
-      imagenLista = null;
-      preview.hidden = true;
-      quoteBox.hidden = true;
-    }).catch(function (err) {
-      console.error('Error al enviar el encargo personalizado', err);
-      var msg = 'No hemos podido enviar tu solicitud. Inténtalo de nuevo en unos minutos.';
-      if (err && err.code === 'storage/unauthorized') {
-        msg = 'No hemos podido subir la imagen. Cierra sesión, vuelve a entrar e inténtalo otra vez.';
-      }
-      mostrarError(msg);
-    }).finally(function () {
-      submitBtn.disabled = false;
-      progress.hidden = true;
-      progressBar.style.width = '0%';
-    });
-  });
-
-  anotherBtn.addEventListener('click', function () {
-    doneBox.hidden = true;
-    formWrap.hidden = false;
-    if (usuario) {
-      document.getElementById('customNombre').value = usuario.displayName || '';
-      document.getElementById('customEmail').value = usuario.email || '';
-    }
-    cargarMisEncargos();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-
-  // ---- Mis solicitudes ------------------------------------------------------
-  function cargarMisEncargos() {
-    if (!usuario || !window.fbDb) return;
-    window.fbDb.collection('encargos').where('uid', '==', usuario.uid).get()
-      .then(function (snap) {
-        var docs = [];
-        snap.forEach(function (d) {
-          var data = d.data();
-          data._id = d.id;
-          docs.push(data);
-        });
-        // Ordenamos aquí (y no en Firestore) para no necesitar un índice extra.
-        docs.sort(function (a, b) {
-          var fa = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
-          var fb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
-          return fb - fa;
-        });
-
-        listEmpty.hidden = docs.length > 0;
-        listWrap.innerHTML = docs.map(function (e) {
-          var fecha = e.createdAt && e.createdAt.toDate
-            ? e.createdAt.toDate().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })
-            : 'Procesando…';
-          var precio = typeof e.precioFinal === 'number'
-            ? '<p class="custom-list-precio">Precio final: <strong>' + fmtEUR(e.precioFinal) + '</strong></p>'
-            : '';
-          return '<article class="custom-list-item">' +
-            '<div class="custom-list-head">' +
-              '<h3>' + esc(e.libroTitulo || 'Encargo') + '</h3>' +
-              '<span class="custom-badge custom-badge--' + esc(e.estado || 'en-revision') + '">' +
-                esc(ESTADOS[e.estado] || 'En revisión') + '</span>' +
-            '</div>' +
-            '<p class="custom-list-meta">' + esc(e.cantidad || 1) + ' ejemplar(es) · ' +
-              esc(e.encuadernacion || '') + ' · ' + esc(e.tamano || '') + '</p>' +
-            '<p class="custom-list-meta">Solicitado el ' + fecha + '</p>' +
-            precio +
-          '</article>';
-        }).join('');
-      })
-      .catch(function (err) {
-        console.error('No se han podido cargar tus encargos', err);
-      });
-  }
-})();
-````
-
-## File: js/pages/recommender.js
-````javascript
-// ==========================================================================
-// Asistente de recomendación — asistente.html
-// --------------------------------------------------------------------------
-// Tres preguntas (¿para quién?, ¿qué momento?, ¿qué tipo de lectura?) y al
-// final 2 o 3 libros recomendados, cada uno con una frase explicando POR QUÉ
-// encaja con lo que ha contestado el cliente.
-//
-// No hay ninguna lista de recomendaciones escrita a mano: las sugerencias se
-// calculan puntuando todo el catálogo con lo que ya sabemos de cada libro
-// (sus necesidades de "¿Qué busca tu alma hoy?", su tema y su precio). Así,
-// cada libro nuevo que añadas a js/data/books-data.js entra automáticamente en el
-// asistente sin tocar este archivo.
-//
-// CÓMO SE ORDENA EL RESULTADO (de más a menos peso):
-//   1. Tu momento (pregunta 2): solo se recomiendan libros de esa necesidad.
-//      Cuenta más si es la PRIMERA necesidad del libro en BOOK_NEEDS
-//      (books-data.js) y si su tema es el "núcleo" de esa necesidad
-//      (NUCLEO_NECESIDAD, más abajo).
-//   2. Tipo de lectura (pregunta 3): coincidencia exacta > lectura contigua
-//      (ligera↔práctica↔profunda) > la contraria.
-//   3. Para quién (pregunta 1): pequeño empujón si el libro encaja con esa
-//      persona.
-//   Empates: gana el libro más específico, luego el tomo más bajo, luego el
-//   "Nuevo" y por último el más barato. Nunca se recomiendan dos ediciones
-//   ni dos tomos de la misma obra, ni más de una Biblia.
-//
-// Para ajustar el resultado solo hay tres cosas que mirar:
-//   · AUDIENCIAS       → a qué necesidades apunta cada destinatario
-//   · PERFIL_MANUAL    → libros cuya profundidad se fija a mano
-//   · NUCLEO_NECESIDAD → qué temas son el centro de cada necesidad
-// ==========================================================================
-(function () {
-  var body = document.getElementById('wizardBody');
-  var stepsEl = document.getElementById('wizardSteps');
-  if (!body || !window.BOOKS || !window.NEEDS) return;
-
-  function fmt(n) {
-    return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-
-  // ---- Pregunta 1: ¿para quién es? ---------------------------------------
-  // Cada opción "empuja" hacia unas necesidades concretas del catálogo.
-  var AUDIENCIAS = [
-    { slug: 'yo', label: 'Para mí', desc: 'Quiero leerlo yo', boost: [], motivo: '' },
-    { slug: 'pareja', label: 'Para mi pareja o mi matrimonio', desc: 'Para leerlo juntos', boost: ['familia-y-pareja'], motivo: 'encaja para leerlo en pareja o en familia' },
-    { slug: 'hijos', label: 'Para mis hijos o mi labor como padre', desc: 'Crianza y educación', boost: ['criar-a-mis-hijos', 'familia-y-pareja'], motivo: 'encaja para quien educa a sus hijos' },
-    { slug: 'regalo', label: 'Para regalar a alguien', desc: 'Un detalle con sentido', boost: ['primeros-pasos'], motivo: 'es un título sencillo y muy leído, buen regalo' },
-    { slug: 'empieza', label: 'Para alguien que empieza en la fe', desc: 'Primera lectura', boost: ['primeros-pasos', 'conocer-a-jesus'], motivo: 'es una buena puerta de entrada para quien empieza en la fe' },
-    { slug: 'iglesia', label: 'Para mi servicio en la iglesia', desc: 'Líderes y maestros', boost: ['servir-y-compartir'], motivo: 'está pensado para quien sirve en la iglesia' }
-  ];
-
-  // ---- Pregunta 3: tipo de lectura ---------------------------------------
-  var PROFUNDIDADES = [
-    { slug: 'ligera', label: 'Ligera y devocional', desc: 'Lecturas breves, una cada día' },
-    { slug: 'practica', label: 'Práctica, para aplicar', desc: 'Consejos concretos para el día a día' },
-    { slug: 'profunda', label: 'Teológica, para estudiar a fondo', desc: 'Obras extensas y de estudio' },
-    { slug: 'indiferente', label: 'Me da igual, sorpréndeme', desc: 'Lo mejor para mi caso' }
-  ];
-
-  var ORDEN_PERFIL = { ligera: 0, practica: 1, profunda: 2 };
-  var NOMBRE_PERFIL = { ligera: 'ligera', practica: 'práctica', profunda: 'de estudio' };
-
-  // Libros cuya profundidad no se deduce bien de su tema (o que quieres
-  // corregir). Valores: 'ligera' | 'practica' | 'profunda'.
-  var PERFIL_MANUAL = {
-    'creencias-de-los-adventistas-del-septimo-dia': 'profunda',
-    'discurso-maestro-de-jesucristo': 'practica',
-    'discurso-maestro-de-jesucristo-tapa-dura': 'practica',
-    'palabras-de-vida-del-gran-maestro': 'practica',
-    // Las Bellas Historias de la Biblia: cuentos bíblicos para niños = lectura ligera
-    'coleccion-las-bellas-historias-de-la-biblia': 'ligera',
-    'las-bellas-historias-de-la-biblia-1': 'ligera', 'las-bellas-historias-de-la-biblia-2': 'ligera',
-    'las-bellas-historias-de-la-biblia-3': 'ligera', 'las-bellas-historias-de-la-biblia-4': 'ligera',
-    'las-bellas-historias-de-la-biblia-5': 'ligera', 'las-bellas-historias-de-la-biblia-6': 'ligera',
-    'las-bellas-historias-de-la-biblia-7': 'ligera', 'las-bellas-historias-de-la-biblia-8': 'ligera',
-    'las-bellas-historias-de-la-biblia-9': 'ligera', 'las-bellas-historias-de-la-biblia-10': 'ligera'
-  };
-
-  // Clasifica un libro en ligera / práctica / profunda a partir de su tema.
-  // Si el tema no permite saberlo devuelve null: en ese caso no se le
-  // promete nada al cliente ni se le penaliza.
-  function perfilDe(book) {
-    if (PERFIL_MANUAL[book.id]) return PERFIL_MANUAL[book.id];
-    var subs = book.subcategory || [];
-    function tiene(s) { return subs.indexOf(s) !== -1; }
-    if (tiene('devocionales')) return 'ligera';
-    if (book.category === 'biblias') return 'profunda';
-    if (tiene('historia-biblica') || tiene('profecia-y-ultimos-tiempos') || tiene('doctrina-y-fe')) return 'profunda';
-    if (tiene('salud') || tiene('familia-y-hogar') || tiene('educacion') ||
-        tiene('ministerio-y-evangelismo') || tiene('mayordomia') ||
-        tiene('vida-cristiana') || tiene('musica')) return 'practica';
-    return null;
-  }
-
-  function esDevocional(book) {
-    return (book.subcategory || []).indexOf('devocionales') !== -1;
-  }
-
-  // Temas que son el "núcleo" de cada necesidad. Un libro que figura en
-  // esa necesidad pero no tiene ninguno de estos temas se considera un
-  // encaje secundario (por ejemplo: un tomo de consejos no es "una lectura
-  // para cada día"). '@biblias' = la categoría Biblias. Las necesidades que
-  // no aparecen aquí se aceptan tal cual están en BOOK_NEEDS.
-  var NUCLEO_NECESIDAD = {
-    'crecer-cada-dia': ['devocionales'],
-    'estudiar-la-biblia': ['historia-biblica', 'doctrina-y-fe', '@biblias'],
-    'conocer-a-jesus': ['vida-de-cristo'],
-    'criar-a-mis-hijos': ['educacion', 'familia-y-hogar'],
-    'familia-y-pareja': ['familia-y-hogar'],
-    'cuidar-mi-salud': ['salud'],
-    'entender-el-futuro': ['profecia-y-ultimos-tiempos'],
-    'servir-y-compartir': ['ministerio-y-evangelismo', 'mayordomia', 'educacion', 'musica'],
-    'dudas-de-fe': ['doctrina-y-fe']
-  };
-
-  function esNucleo(book, slug) {
-    var nucleo = NUCLEO_NECESIDAD[slug];
-    if (!nucleo) return true;
-    var subs = book.subcategory || [];
-    return nucleo.some(function (t) {
-      return t === '@biblias' ? book.category === 'biblias' : subs.indexOf(t) !== -1;
-    });
-  }
-
-  // 0 = el libro no es de esa necesidad. Si lo es, de 0.3 a 1: más alto
-  // cuanto antes aparece esa necesidad en la lista del libro y si su tema
-  // es el núcleo de la necesidad.
-  function fuerzaNecesidad(book, slug) {
-    var pos = (book.needs || []).indexOf(slug);
-    if (pos === -1) return 0;
-    var f = pos === 0 ? 1 : (pos === 1 ? 0.85 : 0.7);
-    return esNucleo(book, slug) ? f : f * 0.5;
-  }
-
-  // Una misma obra puede venir en varias ediciones o tomos: se recomienda
-  // una sola vez ("Testimonios Selectos, Tomo I" y "Tomo II" son la misma
-  // familia). Todas las Biblias cuentan como una.
-  function familiaDe(book) {
-    if (book.category === 'biblias') return 'biblia';
-    return book.title.replace(/,?\s*(tomo\s+[ivx0-9]+|[0-9]+)\s*$/i, '').trim().toLowerCase();
-  }
-
-  function numeroDeTomo(book) {
-    var m = book.title.match(/(?:tomo\s+)?([ivx]+|\d+)\s*$/i);
-    if (!m) return 0;
-    var v = m[1].toUpperCase();
-    if (/^\d+$/.test(v)) return parseInt(v, 10);
-    var romanos = { I: 1, V: 5, X: 10 }, total = 0;
-    for (var i = 0; i < v.length; i++) {
-      var cur = romanos[v[i]], sig = romanos[v[i + 1]] || 0;
-      total += cur < sig ? -cur : cur;
-    }
-    return total;
-  }
-
-  function listaEnEspanol(items) {
-    if (items.length <= 1) return items.join('');
-    return items.slice(0, -1).join(', ') + ' y ' + items[items.length - 1];
-  }
-
-  var respuestas = { audiencia: null, necesidad: null, profundidad: null };
-  var paso = 0;
-
-  var PREGUNTAS = [
-    {
-      titulo: '¿Para quién es el libro?',
-      lede: 'Nos ayuda a elegir el tono y el tipo de lectura.',
-      opciones: AUDIENCIAS.map(function (a) { return { valor: a.slug, label: a.label, desc: a.desc }; }),
-      guarda: function (v) { respuestas.audiencia = v; }
-    },
-    {
-      titulo: '¿Qué momento estás atravesando?',
-      lede: 'Elige lo que más se parezca a tu situación ahora mismo.',
-      opciones: window.NEEDS.map(function (n) { return { valor: n.slug, label: n.question, desc: n.desc }; }),
-      guarda: function (v) { respuestas.necesidad = v; }
-    },
-    {
-      titulo: '¿Qué tipo de lectura prefieres?',
-      lede: 'Hay libros para leer de un tirón y libros para años.',
-      opciones: PROFUNDIDADES.map(function (p) { return { valor: p.slug, label: p.label, desc: p.desc }; }),
-      guarda: function (v) { respuestas.profundidad = v; }
-    }
-  ];
-
-  function pintarPasos() {
-    if (!stepsEl) return;
-    stepsEl.innerHTML = PREGUNTAS.map(function (p, i) {
-      var estado = i < paso ? ' is-done' : (i === paso ? ' is-current' : '');
-      return '<li class="wizard-step' + estado + '"><span>' + (i + 1) + '</span></li>';
-    }).join('') +
-      '<li class="wizard-step' + (paso >= PREGUNTAS.length ? ' is-current' : '') + '"><span>✓</span></li>';
-  }
-
-  function pintarPregunta() {
-    var p = PREGUNTAS[paso];
-    body.innerHTML =
-      '<div class="wizard-question">' +
-        '<h2>' + escapeHTML(p.titulo) + '</h2>' +
-        '<p class="wizard-lede">' + escapeHTML(p.lede) + '</p>' +
-        '<div class="wizard-options">' +
-          p.opciones.map(function (o) {
-            return '<button type="button" class="wizard-option" data-valor="' + escapeHTML(o.valor) + '">' +
-              '<span class="wizard-option-label">' + escapeHTML(o.label) + '</span>' +
-              '<span class="wizard-option-desc">' + escapeHTML(o.desc || '') + '</span>' +
-            '</button>';
-          }).join('') +
-        '</div>' +
-        (paso > 0 ? '<button type="button" class="wizard-back" id="wizardBack">← Volver a la pregunta anterior</button>' : '') +
-      '</div>';
-
-    Array.prototype.slice.call(body.querySelectorAll('.wizard-option')).forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        p.guarda(btn.dataset.valor);
-        paso++;
-        if (paso < PREGUNTAS.length) { pintarPasos(); pintarPregunta(); }
-        else { pintarPasos(); pintarResultado(); }
-        body.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
-    });
-    var back = document.getElementById('wizardBack');
-    if (back) back.addEventListener('click', function () { paso--; pintarPasos(); pintarPregunta(); });
-  }
-
-  // ---- Puntuación --------------------------------------------------------
-  // Pesos (ver la explicación de la cabecera): momento 35-100, tipo de
-  // lectura 0-30, destinatario 0-18.
-  function recomendar() {
-    var audiencia = AUDIENCIAS.filter(function (a) { return a.slug === respuestas.audiencia; })[0] || AUDIENCIAS[0];
-    var necesidad = respuestas.necesidad;
-    var prof = respuestas.profundidad;
-    var nec = window.NEED_BY_SLUG[necesidad];
-
-    var candidatos = [];
-    window.BOOKS.forEach(function (b) {
-      // Los títulos que aún no están a la venta no se recomiendan: no
-      // podríamos enviarlos.
-      if (window.isComingSoon && window.isComingSoon(b)) return;
-
-      // 1) Tu momento: si el libro no es de esa necesidad, no entra.
-      var fuerza = fuerzaNecesidad(b, necesidad);
-      if (!fuerza) return;
-      var puntos = 100 * fuerza;
-
-      var needs = b.needs || [];
-      var perfil = perfilDe(b);
-      var motivos = { audiencia: '', momento: '', lectura: '' };
-
-      motivos.momento = fuerza >= 0.8
-        ? 'responde a «' + (nec ? nec.label : 'tu momento') + '»'
-        : 'también acompaña en «' + (nec ? nec.label : 'tu momento') + '»';
-
-      // 2) Tipo de lectura: exacta > contigua > contraria.
-      var distancia = null;
-      if (prof === 'indiferente') {
-        puntos += 15; // sin preferencia: nadie sube ni baja
-      } else if (perfil) {
-        distancia = Math.abs(ORDEN_PERFIL[perfil] - ORDEN_PERFIL[prof]);
-        puntos += distancia === 0 ? 30 : (distancia === 1 ? 12 : 0);
-        if (distancia === 0) {
-          motivos.lectura = perfil === 'ligera'
-            ? (esDevocional(b) ? 'son lecturas breves, para leer un poco cada día' : 'es una lectura ligera y fácil de retomar')
-            : (perfil === 'practica' ? 'es muy práctico, para aplicarlo desde el primer capítulo' : 'es una obra de estudio, para leer con calma y subrayar');
-        }
-      } else {
-        puntos += 12; // no sabemos su profundidad: ni premio ni castigo fuerte
-      }
-
-      // 3) Para quién: pequeño empujón si encaja con esa persona.
-      var encajaAudiencia = audiencia.boost.some(function (slug) { return needs.indexOf(slug) !== -1; });
-      if (encajaAudiencia) {
-        puntos += 15;
-        if (audiencia.motivo) motivos.audiencia = audiencia.motivo;
-      }
-      // Para regalar o para quien empieza, mejor un libro asequible.
-      if ((respuestas.audiencia === 'regalo' || respuestas.audiencia === 'empieza') &&
-          typeof b.price === 'number' && b.price <= 12) {
-        puntos += 3;
-      }
-
-      candidatos.push({
-        book: b, puntos: puntos, motivos: motivos, perfil: perfil, distancia: distancia, fuerza: fuerza,
-        especifico: 1 / Math.max(1, needs.length)
-      });
-    });
-
-    candidatos.sort(function (a, b) {
-      if (b.puntos !== a.puntos) return b.puntos - a.puntos;
-      if (b.especifico !== a.especifico) return b.especifico - a.especifico;
-      var ta = numeroDeTomo(a.book), tb = numeroDeTomo(b.book);
-      if (ta !== tb) return ta - tb;
-      var na = a.book.badge === 'Nuevo' ? 1 : 0, nb = b.book.badge === 'Nuevo' ? 1 : 0;
-      if (na !== nb) return nb - na;
-      return (a.book.price || 99) - (b.book.price || 99);
-    });
-
-    // Una sola vez cada obra (ediciones y tomos) y como mucho una Biblia.
-    var vistos = {};
-    var unicos = [];
-    candidatos.forEach(function (c) {
-      var fam = familiaDe(c.book);
-      if (vistos[fam]) return;
-      vistos[fam] = true;
-      unicos.push(c);
-    });
-    var elegidos = unicos.slice(0, 3);
-
-    // Si has pedido un tipo de lectura y ninguna de las tres es de ese tipo,
-    // pero en ese momento SÍ existe alguna que lo es y tiene esa necesidad
-    // como una de sus principales, la última plaza es para ella. (Si solo
-    // encaja de refilón con tu momento, es mejor avisar de que no tenemos
-    // ese tipo de lectura que recomendar algo que no viene a cuento.)
-    if (prof !== 'indiferente' && elegidos.length === 3 &&
-        !elegidos.some(function (c) { return c.perfil === prof; })) {
-      var exacto = unicos.slice(3).filter(function (c) { return c.perfil === prof && c.fuerza >= 0.5; })[0];
-      if (exacto) {
-        elegidos[2] = exacto;
-        elegidos.sort(function (a, b) { return b.puntos - a.puntos; });
-      }
-    }
-    return elegidos;
-  }
-
-  // Frase "Te lo proponemos porque…" en el mismo orden que las preguntas
-  // (para quién → momento → tipo de lectura) y avisando con honestidad
-  // cuando el libro no es exactamente del tipo que se pidió.
-  function explicacion(c) {
-    var partes = [];
-    if (c.motivos.audiencia) partes.push(c.motivos.audiencia);
-    if (c.motivos.momento) partes.push(c.motivos.momento);
-    if (c.motivos.lectura) partes.push(c.motivos.lectura);
-    var frase = partes.length
-      ? 'Te lo proponemos porque ' + listaEnEspanol(partes) + '.'
-      : 'Es uno de los títulos que mejor responde a lo que nos has contado.';
-    var prof = respuestas.profundidad;
-    if (prof !== 'indiferente' && c.perfil && c.perfil !== prof) {
-      frase += ' No es una lectura ' + NOMBRE_PERFIL[prof] + ', sino ' + NOMBRE_PERFIL[c.perfil] +
-        '; aun así es de lo que mejor encaja con tu momento.';
-    }
-    return frase;
-  }
-
-  // Si ninguna de las lecturas propuestas es del tipo pedido (porque ahora
-  // mismo no tenemos ninguna para ese momento), lo decimos claramente.
-  function avisoTipo(elegidos) {
-    var prof = respuestas.profundidad;
-    if (prof === 'indiferente' || !elegidos.length) return '';
-    var hay = elegidos.some(function (c) { return c.perfil === prof; });
-    if (hay) return '';
-    return ' Ahora mismo no tenemos para este momento una lectura ' + NOMBRE_PERFIL[prof] + ' como la que pedías; te mostramos las que más se acercan.';
-  }
-
-  function pintarResultado() {
-    var elegidos = recomendar();
-    var necesidad = window.NEED_BY_SLUG[respuestas.necesidad];
-
-    if (!elegidos.length) {
-      body.innerHTML =
-        '<div class="wizard-result">' +
-          '<h2>No queremos recomendarte por recomendar</h2>' +
-          '<p class="wizard-lede">Con lo que nos has contado preferimos que lo vea una persona. Escríbenos y te contestamos con una recomendación pensada para tu caso.</p>' +
-          '<p><a class="btn btn--primary" href="consejo.html">Pedir consejo a nuestro librero</a> ' +
-          '<button type="button" class="btn btn--outline" id="wizardRestart">Volver a empezar</button></p>' +
-        '</div>';
-    } else {
-      body.innerHTML =
-        '<div class="wizard-result">' +
-          '<span class="eyebrow">Nuestra recomendación</span>' +
-          '<h2>' + (elegidos.length === 1 ? 'Este es el libro que te proponemos' : 'Estas ' + elegidos.length + ' lecturas encajan con tu momento') + '</h2>' +
-          (necesidad ? '<p class="wizard-lede">Has dicho que buscas <strong>' + escapeHTML(necesidad.label.toLowerCase()) + '</strong>. Esto es lo que te llevaríamos del estante, de más a menos ajustado a tus respuestas:' + avisoTipo(elegidos) + '</p>' : '') +
-          '<div class="reco-list">' +
-            elegidos.map(function (c) {
-              var b = c.book;
-              var motivo = explicacion(c);
-              return (
-                '<article class="reco-item">' +
-                  '<a class="reco-cover" href="producto.html?id=' + b.id + '">' +
-                    '<img src="' + toWebp(b.cover) + '" onerror="this.onerror=null;this.src=\'' + b.cover + '\'" alt="Portada de «' + escapeHTML(b.title) + '»" loading="lazy" decoding="async">' +
-                  '</a>' +
-                  '<div class="reco-body">' +
-                    '<h3><a href="producto.html?id=' + b.id + '">' + escapeHTML(b.title) + '</a></h3>' +
-                    '<p class="reco-author">' + escapeHTML(b.author) + ' · ' + escapeHTML(b.format) + '</p>' +
-                    '<p class="reco-why">' + escapeHTML(motivo) + '</p>' +
-                    '<p class="reco-desc">' + escapeHTML(b.description.slice(0, 180)) + '…</p>' +
-                    '<p class="reco-foot"><span class="reco-price">' + fmt(b.price) + '&nbsp;€</span>' +
-                      '<a class="btn btn--primary btn--sm" href="producto.html?id=' + b.id + '">Ver el libro</a></p>' +
-                  '</div>' +
-                '</article>'
-              );
-            }).join('') +
-          '</div>' +
-          '<p class="wizard-foot">' +
-            '<button type="button" class="btn btn--outline btn--sm" id="wizardRestart">Probar con otras respuestas</button> ' +
-            '<a class="btn btn--outline btn--sm" href="consejo.html">Prefiero que me aconseje una persona</a>' +
-          '</p>' +
-        '</div>';
-    }
-
-    var restart = document.getElementById('wizardRestart');
-    if (restart) {
-      restart.addEventListener('click', function () {
-        respuestas = { audiencia: null, necesidad: null, profundidad: null };
-        paso = 0;
-        pintarPasos();
-        pintarPregunta();
-      });
-    }
-  }
-
-  pintarPasos();
-  pintarPregunta();
-})();
-````
-
-## File: js/pages/recursos.js
-````javascript
-// ==========================================================================
-// Recursos de lectura — recursos.html
-// --------------------------------------------------------------------------
-// Dos herramientas:
-//   1) Planificador de lectura: con las páginas del libro, los minutos que
-//      el lector puede dedicar al día y los días que leerá por semana,
-//      calcula cuándo lo terminará y qué ritmo diario le toca.
-//   2) Plantillas imprimibles (diario de lectura y ficha de síntesis): se
-//      montan aquí como HTML y se imprimen con el propio navegador, así no
-//      hace falta alojar ningún PDF ni depender de nada externo.
-//
-// El selector de libro se rellena solo con el catálogo (js/data/books-data.js).
-// Si algún libro lleva el campo opcional "pages" (número de páginas), se
-// usa automáticamente; si no, el lector lo escribe a mano.
-// ==========================================================================
-(function () {
-  // ---------------------------------------------------------------- 1. Planificador
-  var bookSel = document.getElementById('plannerBook');
-  var pagesEl = document.getElementById('plannerPages');
-  var minutesEl = document.getElementById('plannerMinutes');
-  var daysEl = document.getElementById('plannerDays');
-  var speedEl = document.getElementById('plannerSpeed');
-  var resultEl = document.getElementById('plannerResult');
-
-  if (bookSel && window.BOOKS) {
-    var titulosVistos = {};
-    window.BOOKS.forEach(function (b) {
-      if (titulosVistos[b.title]) return;
-      titulosVistos[b.title] = true;
-      var opt = document.createElement('option');
-      opt.value = b.id;
-      opt.textContent = b.title + (typeof b.pages === 'number' ? ' (' + b.pages + ' págs.)' : '');
-      if (typeof b.pages === 'number') opt.dataset.pages = b.pages;
-      bookSel.appendChild(opt);
-    });
-    bookSel.addEventListener('change', function () {
-      var opt = bookSel.options[bookSel.selectedIndex];
-      if (opt && opt.dataset.pages) pagesEl.value = opt.dataset.pages;
-      calcular();
-    });
-
-    // Enlace desde la ficha del libro: recursos.html?libro=ID#planificador
-    // deja el libro ya elegido (si hay varias ediciones con el mismo título,
-    // el selector solo guarda una, así que se busca por título).
-    var libroParam = new URLSearchParams(window.location.search).get('libro');
-    var libroSel = libroParam && window.BOOKS.filter(function (b) { return b.id === libroParam; })[0];
-    if (libroSel) {
-      var idsMismoTitulo = window.BOOKS.filter(function (b) { return b.title === libroSel.title; })
-        .map(function (b) { return b.id; });
-      var optSel = Array.prototype.filter.call(bookSel.options, function (o) {
-        return idsMismoTitulo.indexOf(o.value) !== -1;
-      })[0];
-      if (optSel) {
-        bookSel.value = optSel.value;
-        if (optSel.dataset.pages) pagesEl.value = optSel.dataset.pages;
-      }
-    }
-  }
-
-  function calcular() {
-    if (!resultEl) return;
-    var paginas = Math.max(1, parseInt(pagesEl.value, 10) || 0);
-    var minutos = Math.max(1, parseInt(minutesEl.value, 10) || 0);
-    var diasSemana = parseInt(daysEl.value, 10) || 7;
-    var pagsPorMinuto = parseFloat(speedEl.value) || 2.2;
-
-    var paginasDia = Math.max(1, Math.round(minutos * pagsPorMinuto));
-    var sesiones = Math.ceil(paginas / paginasDia);
-    var semanas = sesiones / diasSemana;
-    var fin = new Date();
-    // Avanza día a día, saltando los días en que no se lee.
-    var leidas = 0;
-    var guardia = 0;
-    while (leidas < paginas && guardia < 4000) {
-      guardia++;
-      fin.setDate(fin.getDate() + 1);
-      var diaSemana = fin.getDay(); // 0 domingo … 6 sábado
-      var leeHoy = diasSemana === 7 ||
-        (diasSemana === 6 && diaSemana !== 6) ||
-        (diasSemana === 5 && diaSemana >= 1 && diaSemana <= 5) ||
-        (diasSemana === 3 && (diaSemana === 1 || diaSemana === 3 || diaSemana === 5));
-      if (leeHoy) leidas += paginasDia;
-    }
-
-    var textoSemanas = semanas < 1.2
-      ? 'menos de una semana y media'
-      : (semanas < 8 ? Math.round(semanas) + ' semanas' : Math.round(semanas / 4.3) + ' meses');
-
-    resultEl.innerHTML =
-      '<div class="planner-headline">' +
-        '<span class="planner-big">' + paginasDia + '</span>' +
-        '<span class="planner-big-label">páginas al día<br><small>' + minutos + ' min de lectura</small></span>' +
-      '</div>' +
-      '<ul class="planner-facts">' +
-        '<li><span>Sesiones de lectura</span><span>' + sesiones + '</span></li>' +
-        '<li><span>Tiempo total estimado</span><span>' + textoSemanas + '</span></li>' +
-        '<li><span>Fecha aproximada de final</span><span>' + fin.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) + '</span></li>' +
-      '</ul>' +
-      '<p class="planner-note">Cálculo orientativo: se estima a partir de tu ritmo de lectura. Si un capítulo te pide releerlo, reléelo — el plan está para ayudar, no para apretar.</p>';
-  }
-
-  [pagesEl, minutesEl, daysEl, speedEl].forEach(function (el) {
-    if (el) {
-      el.addEventListener('input', calcular);
-      el.addEventListener('change', calcular);
-    }
-  });
-  calcular();
-
-  // ---------------------------------------------------------- 2. Imprimibles
-  var printable = document.getElementById('printable');
-  var sheet = document.getElementById('printableSheet');
-  var titleEl = document.getElementById('printableTitle');
-
-  function linea(n) {
-    return new Array(n + 1).join('<span class="ruled-line"></span>');
-  }
-
-  // Si hay libro elegido se imprime su dato subrayado; si no, la línea en blanco.
-  function campo(valor, corto) {
-    return valor
-      ? '<span class="ruled-line sheet-fill' + (corto ? ' short' : '') + '">' + escapeHTML(String(valor)) + '</span>'
-      : '<span class="ruled-line' + (corto ? ' short' : '') + '"></span>';
-  }
-
-  var PLANTILLAS = {
-    diario: {
-      nombre: 'Diario de lectura',
-      html: function (b) {
-        return '<header class="sheet-head">' +
-          '<p class="sheet-brand">Librería tu mayor tesoro</p>' +
-          '<h1>Diario de lectura</h1>' +
-          '<div class="sheet-meta">' +
-            '<p><span>Libro</span>' + campo(b && b.title) + '<span>Páginas</span>' + campo(b && b.pages, true) + '</p>' +
-            '<p><span>Capítulo</span><span class="ruled-line"></span><span>Fecha</span><span class="ruled-line short"></span></p>' +
-          '</div>' +
-        '</header>' +
-        '<section class="sheet-block"><h2>El pasaje o la cita que me ha marcado</h2>' + linea(4) + '</section>' +
-        '<section class="sheet-block"><h2>Qué me ha dicho a mí</h2>' + linea(5) + '</section>' +
-        '<section class="sheet-block"><h2>Una cosa concreta que quiero cambiar o hacer</h2>' + linea(3) + '</section>' +
-        '<section class="sheet-block"><h2>Mi oración a partir de esta lectura</h2>' + linea(4) + '</section>' +
-        '<footer class="sheet-foot">libreriatumayortesoro.com · Imprime una hoja por capítulo</footer>';
-      }
-    },
-    sintesis: {
-      nombre: 'Ficha de síntesis',
-      html: function (b) {
-        return '<header class="sheet-head">' +
-          '<p class="sheet-brand">Librería tu mayor tesoro</p>' +
-          '<h1>Ficha de síntesis</h1>' +
-          '<div class="sheet-meta">' +
-            '<p><span>Libro</span>' + campo(b && b.title) + '<span>Páginas</span>' + campo(b && b.pages, true) + '</p>' +
-            '<p><span>Autor</span>' + campo(b && b.author) + '<span>Terminado el</span><span class="ruled-line short"></span></p>' +
-          '</div>' +
-        '</header>' +
-        '<section class="sheet-block"><h2>En una frase, de qué va este libro</h2>' + linea(2) + '</section>' +
-        '<section class="sheet-block"><h2>Las tres citas que quiero recordar</h2>' +
-          '<p class="sheet-num">1.</p>' + linea(2) +
-          '<p class="sheet-num">2.</p>' + linea(2) +
-          '<p class="sheet-num">3.</p>' + linea(2) +
-        '</section>' +
-        '<section class="sheet-block"><h2>Qué me llevo para mi vida</h2>' + linea(4) + '</section>' +
-        '<section class="sheet-block sheet-block--split">' +
-          '<div><h2>A quién se lo recomendaría</h2>' + linea(2) + '</div>' +
-          '<div><h2>Lo volvería a leer</h2><p class="sheet-boxes">Sí ☐&nbsp;&nbsp;No ☐&nbsp;&nbsp;Por partes ☐</p></div>' +
-        '</section>' +
-        '<footer class="sheet-foot">libreriatumayortesoro.com · Guárdala con el libro o en tu libreta de notas</footer>';
-      }
-    }
-  };
-
-  var plantillaActual = null;
-
-  // Selector "Rellenar con el libro" dentro de la barra de la vista previa.
-  var bar = printable ? printable.querySelector('.printable-bar') : null;
-  var pickSel = null;
-  if (bar && window.BOOKS) {
-    pickSel = document.createElement('select');
-    pickSel.className = 'printable-pick';
-    pickSel.setAttribute('aria-label', 'Rellenar la ficha con un libro');
-    pickSel.innerHTML = '<option value="">Rellenar con un libro…</option>';
-    var vistos = {};
-    window.BOOKS.forEach(function (b) {
-      if (b.category === 'biblias' || vistos[b.title]) return;
-      vistos[b.title] = true;
-      var o = document.createElement('option');
-      o.value = b.id;
-      o.textContent = b.title + (typeof b.pages === 'number' ? ' (' + b.pages + ' págs.)' : '');
-      pickSel.appendChild(o);
-    });
-    var titleP = bar.querySelector('#printableTitle');
-    if (titleP) titleP.insertAdjacentElement('afterend', pickSel);
-    pickSel.addEventListener('change', function () { pintar(); });
-  }
-
-  function libroElegido() {
-    if (!pickSel || !pickSel.value) return null;
-    return window.BOOKS.filter(function (b) { return b.id === pickSel.value; })[0] || null;
-  }
-
-  function pintar() {
-    var pl = PLANTILLAS[plantillaActual];
-    if (!pl || !sheet) return;
-    sheet.innerHTML = pl.html(libroElegido());
-  }
-
-  // Cruz de cierre, siempre visible arriba a la derecha (también en móvil).
-  var xBtn = null;
-  if (printable) {
-    xBtn = document.createElement('button');
-    xBtn.type = 'button';
-    xBtn.className = 'printable-x';
-    xBtn.setAttribute('aria-label', 'Cerrar la vista previa');
-    xBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-    printable.appendChild(xBtn);
-  }
-
-  function cerrar() {
-    if (printable) printable.hidden = true;
-    document.body.classList.remove('printable-open');
-  }
-
-  Array.prototype.slice.call(document.querySelectorAll('[data-print-template]')).forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var plantilla = PLANTILLAS[btn.dataset.printTemplate];
-      if (!plantilla || !printable || !sheet) return;
-      plantillaActual = btn.dataset.printTemplate;
-      if (pickSel) pickSel.value = '';
-      pintar();
-      if (titleEl) titleEl.textContent = plantilla.nombre + ' — vista previa';
-      printable.hidden = false;
-      printable.scrollTop = 0;
-      document.body.classList.add('printable-open');
-    });
-  });
-
-  if (xBtn) xBtn.addEventListener('click', cerrar);
-  if (printable) {
-    printable.addEventListener('click', function (e) { if (e.target === printable) cerrar(); });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && !printable.hidden) cerrar();
-    });
-  }
-
-  var go = document.getElementById('printableGo');
-  if (go) go.addEventListener('click', function () { window.print(); });
-  var close = document.getElementById('printableClose');
-  if (close) close.addEventListener('click', cerrar);
-})();
-````
-
 ## File: js/pages/seguimiento.js
 ````javascript
 // ==========================================================================
@@ -11323,492 +12608,698 @@ window.CoverCarousel = (function () {
 })();
 ````
 
-## File: js/pages/soul-finder.js
+## File: js/pages/shop.js
 ````javascript
 // ==========================================================================
-// "¿Qué busca tu alma hoy?" — tarjetas de la home
-// --------------------------------------------------------------------------
-// Pinta la sección #soulGrid (index.html) a partir de window.NEEDS
-// (js/data/books-data.js). Cada tarjeta lleva al catálogo ya filtrado por esa
-// necesidad: categoria.html?need=<slug>, donde js/pages/shop.js marca solo el
-// filtro correspondiente y cambia el título de la página.
-//
-// Para añadir, quitar o reordenar opciones NO hay que tocar este archivo ni
-// el HTML: basta con editar window.NEEDS en js/data/books-data.js. Las opciones
-// que no tengan ningún libro etiquetado se omiten solas, para que nunca
-// haya una tarjeta que lleve a una página vacía.
+// Página de listado/categoría: pinta el catálogo desde window.BOOKS y
+// aplica filtros, orden, chips activos, buscador y PAGINACIÓN sobre TODO
+// el catálogo. Solo se ejecuta si existe el grid de resultados (#bookGrid).
 // ==========================================================================
 (function () {
-  var grid = document.getElementById('soulGrid');
-  if (!grid || !window.NEEDS || !window.BOOKS) return;
+  var grid = document.getElementById('bookGrid');
+  if (!grid || !window.BOOKS) return;
 
-  // Un icono por necesidad. Si algún día añades una nueva y no le pones
-  // icono aquí, se usa el de la hoja (DEFAULT_ICON) y no se rompe nada.
-  var DEFAULT_ICON = '<path d="M12 21c-4-3-7-6.5-7-10a7 7 0 0 1 14 0c0 3.5-3 7-7 10z"/>';
-  var ICONS = {
-    'paz-interior': '<path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7a5 5 0 1 0 5 5"/><circle cx="12" cy="12" r="1"/>',
-    'consuelo-y-duelo': '<path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 22l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/>',
-    'empezar-de-nuevo': '<path d="M3 12a9 9 0 1 0 9-9"/><path d="M3 4v5h5"/>',
-    'conocer-a-jesus': '<path d="M12 3v18"/><path d="M6 8h12"/>',
-    'crecer-cada-dia': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>',
-    'familia-y-pareja': '<path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.9"/>',
-    'criar-a-mis-hijos': '<circle cx="12" cy="7" r="4"/><path d="M6 21v-1a6 6 0 0 1 12 0v1"/>',
-    'cuidar-mi-salud': '<path d="M3 12h4l2-5 3 10 2-5h7"/>',
-    'dudas-de-fe': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.6 2.3c-.7.4-1.1 1-1.1 1.8v.4"/><circle cx="12" cy="17" r="0.6"/>',
-    'estudiar-la-biblia': '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
-    'entender-el-futuro': '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16 14"/>',
-    'servir-y-compartir': '<path d="M12 21s-7-4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 12c0 5-7 9-7 9z"/>',
-    'primeros-pasos': '<polyline points="4 12 9 17 20 6"/>'
+  var CATEGORY_LABELS = {
+    biblias: 'Biblias',
+    'elena-white': 'Elena G. White',
+    salud: 'Salud y familia',
+    profecia: 'Profecía',
+    devocionales: 'Devocionales',
+    'vida-cristiana': 'Vida cristiana',
+    infantil: 'Infantil y juvenil',
+    doctrina: 'Doctrina y creencias',
+    regalos: 'Regalos y papelería',
+    'otros-idiomas': 'Otros idiomas'
   };
 
-  function countFor(slug) {
+  var PER_PAGE_STORAGE_KEY = 'fundamento_per_page';
+  var DEFAULT_PAGE_SIZE = 20;
+
+  function fmtPrice(n) {
+    return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  var BINDING_ICON = {
+    'tapa-dura': '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h13a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3V4z"/><path d="M4 4v13a3 3 0 0 0 3 3h13"/><line x1="8" y1="8" x2="15" y2="8"/></svg>',
+    rustica: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5S5 4 12 6c7-2 10-0.5 10-0.5v13S19 17 12 19c-7-2-10-0.5-10-0.5z"/><line x1="12" y1="6" x2="12" y2="19"/></svg>'
+  };
+  var BINDING_LABEL = { 'tapa-dura': 'Tapa dura', rustica: 'Tapa blanda' };
+
+  function bookCardHTML(book) {
+    var bindingIcon = BINDING_ICON[book.formatSlug];
+    // Libros anunciados pero todavía sin precio ("comingSoon" en el
+    // catálogo): se ven igual, con su portada, pero sin importe y sin
+    // botón de compra — solo el aviso de que llegan muy pronto.
+    var comingSoon = window.isComingSoon ? window.isComingSoon(book) : false;
+    var subcatAttr = Array.isArray(book.subcategory) ? book.subcategory.join(' ') : '';
+    var lang = window.idiomaToLang ? window.idiomaToLang(book.idioma) : 'es';
+    var langAttr = lang !== 'es' ? ' lang="' + lang + '"' : '';
+    // Sello de idioma (EN, PT...) sobre la portada de los libros que no están en español.
+    var langTagHTML = lang !== 'es'
+      ? '<span class="lang-tag" title="Edición en ' + escapeHTML((book.idioma || '').toLowerCase()) + '">' + lang.toUpperCase() + '</span>'
+      : '';
+    var stock = window.stockInfo ? window.stockInfo(book) : null;
+    var agotado = !!(stock && stock.estado === 'agotado');
+    var stockBadgeHTML = stock && stock.texto
+      ? '<span class="stock-badge stock-badge--' + stock.estado + '">' + escapeHTML(stock.texto) + '</span>'
+      : '';
+    var addBtnHTML = comingSoon
+      ? (book.avisame
+        ? '<a class="btn btn--outline btn--sm" href="mailto:libreriamayortesoro@gmail.com?subject=' + encodeURIComponent('Consulta sobre: ' + book.title) + '">Consultar</a>'
+        : '<button class="btn btn--outline btn--sm" disabled>Próximamente</button>')
+      : (agotado
+        ? '<button class="btn btn--outline btn--sm" disabled>Agotado</button>'
+        : '<button class="btn btn--primary btn--sm">Añadir</button>');
+    var priceHTML = comingSoon
+      ? (book.avisame
+        ? '<span class="book-price book-price--soon">Consultar<small>Te indicamos dónde conseguirlo</small></span>'
+        : '<span class="book-price book-price--soon">Próximamente<small>Precio por confirmar</small></span>')
+      : '<span class="book-price">' + fmtPrice(book.price) + '&nbsp;€<small>' + escapeHTML(book.priceNote) + '</small></span>';
+    // Colección Elena G. White con tabla de precios de impresión: antes de
+    // entrar a la ficha, dejamos claro que el libro existe en tapa blanda
+    // Y en tapa dura, con un botón para cada una justo debajo de la
+    // portada. Al pulsar, la ficha se abre ya con esa tapa seleccionada
+    // (el resto de opciones —tamaño, papel, acabado— se eligen dentro).
+    var printToggleHTML = '';
+    if (!comingSoon && window.hasEWPrintOptions && window.hasEWPrintOptions(book.id)) {
+      var ewDefault = window.EW_BOOK_DEFAULTS[book.id];
+      printToggleHTML =
+        '<div class="card-binding-toggle" role="group" aria-label="Disponible en tapa blanda y tapa dura">' +
+          '<a href="producto.html?id=' + book.id + '&tipo=blanda" class="cbt-btn' + (ewDefault.tipo === 'blanda' ? ' is-current' : '') + '">Tapa blanda</a>' +
+          '<a href="producto.html?id=' + book.id + '&tipo=dura" class="cbt-btn' + (ewDefault.tipo === 'dura' ? ' is-current' : '') + '">Tapa dura</a>' +
+        '</div>';
+    }
+    return (
+      '<article class="book-card' + (agotado ? ' is-out-of-stock' : '') + (comingSoon ? ' is-coming-soon' : '') +
+      '" data-category="' + book.category + '" data-needs="' + escapeHTML((book.needs || []).join(' ')) +
+      '" data-price="' + (comingSoon ? 0 : book.price) +
+      '" data-format="' + book.formatSlug + '" data-author="' + book.authorSlug + '" data-product-id="' + book.id +
+      '" data-subcategory="' + escapeHTML(subcatAttr) +
+      '" data-idioma="' + escapeHTML(book.idioma || 'Español') +
+      '" data-bible-version="' + escapeHTML(book.bibleVersion || '') +
+      '" data-bible-edition="' + escapeHTML(book.bibleEdition || '') +
+      '" data-bible-closure="' + escapeHTML(book.bibleClosure || '') +
+      '" data-bible-color="' + escapeHTML(book.bibleColor || '') +
+      '" data-bible-size="' + escapeHTML(book.bibleSize || '') + '">' +
+        '<a href="producto.html?id=' + book.id + '" class="book-cover book-cover--photo">' +
+          (book.badge ? '<span class="badge">' + escapeHTML(book.badge) + '</span>' : '') +
+          (bindingIcon ? '<span class="binding-tag binding-tag--' + book.formatSlug + '">' + bindingIcon + '<span>' + BINDING_LABEL[book.formatSlug] + '</span></span>' : '') +
+          stockBadgeHTML +
+          langTagHTML +
+          '<img src="' + toWebp(book.cover) + '" onerror="this.onerror=null;this.src=\'' + book.cover + '\'" alt="Portada de «' + escapeHTML(book.title) + '», de ' + escapeHTML(book.author) + '" width="400" height="600" loading="lazy" decoding="async">' +
+        '</a>' +
+        printToggleHTML +
+        '<button type="button" class="book-fav" data-fav-toggle data-id="' + book.id + '" aria-pressed="false" aria-label="Añadir a mi lista de deseos">' +
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>' +
+        '</button>' +
+        '<div class="book-info">' +
+          '<span class="book-category">' + escapeHTML(book.categoryLabel) + '</span>' +
+          '<h3 class="book-title"' + langAttr + '><a href="producto.html?id=' + book.id + '">' + escapeHTML(book.title) + '</a></h3>' +
+          '<p class="book-author">' + escapeHTML(book.author) + ' · ' + escapeHTML(book.format) + '</p>' +
+          '<div class="book-footer">' +
+            priceHTML +
+            addBtnHTML +
+          '</div>' +
+        '</div>' +
+      '</article>'
+    );
+  }
+
+  grid.innerHTML = window.BOOKS.map(bookCardHTML).join('');
+  if (window.Wishlist) window.Wishlist.refresh();
+  document.addEventListener('wishlist:change', function () { if (window.Wishlist) window.Wishlist.refresh(); });
+
+  // (Los datos estructurados de cada categoría/autor los escribe el servidor: functions/index.js → categoriaMeta.)
+
+  var cards = Array.prototype.slice.call(grid.querySelectorAll('.book-card'));
+
+  // Checkboxes "fijos" (categoría, precio, formato, autor) más los que
+  // shop.js va creando/destruyendo dinámicamente según la categoría activa
+  // (barra de subcategorías/edición + grupos extra de Biblias en el aside).
+  function allFilterInputs() {
+    return Array.prototype.slice.call(
+      document.querySelectorAll('#shopFilters input[type="checkbox"], #subcategoryBar input[type="checkbox"]')
+    );
+  }
+  // ---- Filtro "¿Qué busca tu alma hoy?" ----------------------------------
+  // Se pinta desde window.NEEDS (js/data/books-data.js) para no tener que
+  // mantener la misma lista en el HTML: si añades una necesidad allí,
+  // aparece aquí sola, con el número de libros que la cubren.
+  (function buildNeedFilter() {
+    var wrap = document.getElementById('needFilterGroup');
+    if (!wrap || !window.NEEDS) return;
+    var rows = window.NEEDS.map(function (need) {
+      var count = window.BOOKS.filter(function (b) {
+        return (b.needs || []).indexOf(need.slug) !== -1;
+      }).length;
+      if (!count) return '';
+      return '<label class="filter-check filter-check--need" title="' + escapeHTML(need.desc) + '">' +
+        '<input type="checkbox" name="need" value="' + need.slug + '">' +
+        '<span>' + escapeHTML(need.label) + ' <small class="filter-count">(' + count + ')</small></span>' +
+        '</label>';
+    }).join('');
+    if (!rows) return;
+    wrap.innerHTML = '<div class="filter-group filter-group--need">' +
+      '<h3>¿Qué busca tu alma hoy?</h3>' +
+      '<p class="filter-group-note">Elige el momento que estás viviendo y te mostramos los libros que acompañan en eso.</p>' +
+      rows + '</div>';
+  })();
+
+  // ---- Filtro «Idioma» -----------------------------------------------------
+  // Se pinta solo si el catálogo tiene libros en más de un idioma (hoy:
+  // español e inglés). Si añades uno en portugués, francés...: aparece solo.
+  function languagePairs(catSlug) {
+    var counts = {}, order = [];
+    window.BOOKS.forEach(function (b) {
+      if (catSlug && b.category !== catSlug) return;
+      var id = b.idioma || 'Español';
+      if (!counts[id]) { counts[id] = 0; order.push(id); }
+      counts[id]++;
+    });
+    var known = Object.keys(window.IDIOMA_LANG || {});
+    order.sort(function (a, b) {
+      var ia = known.indexOf(a), ib = known.indexOf(b);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+    return order.map(function (id) { return [id, id, counts[id]]; });
+  }
+  var languageGroupEl = document.getElementById('languageFilterGroup');
+  (function buildLanguageFilter() {
+    if (!languageGroupEl) return;
+    var pairs = languagePairs(null);
+    if (pairs.length < 2) { languageGroupEl.innerHTML = ''; return; }
+    languageGroupEl.innerHTML = checkGroupHTML('Idioma', 'idioma', pairs);
+  })();
+
+  var checkboxes = allFilterInputs();
+  var subcategoryBarEl = document.getElementById('subcategoryBar');
+  var dynamicGroupsEl = document.getElementById('dynamicFilterGroups');
+  var sortSelect = document.getElementById('sortSelect');
+  var perPageSelect = document.getElementById('perPageSelect');
+  var resultsCount = document.getElementById('resultsCount');
+  var emptyResults = document.getElementById('emptyResults');
+  var activeFiltersWrap = document.getElementById('activeFilters');
+  var clearBtn = document.getElementById('filtersClear');
+  var filterToggle = document.getElementById('filterToggle');
+  var filters = document.getElementById('shopFilters');
+  var applyMobileBtn = document.getElementById('filtersApplyMobile');
+  var shopTitle = document.querySelector('[data-shop-title]');
+  var breadcrumbCurrent = document.querySelector('[data-breadcrumb-current]');
+  var searchInput = document.querySelector('.search-form input[name="q"]');
+  var paginationNav = document.getElementById('pagination');
+
+  var currentPage = 1;
+  var soloNovedades = false; // ?cat=novedades: solo los libros de window.NOVEDADES_IDS
+
+  function readStoredPageSize() {
+    try {
+      var stored = parseInt(localStorage.getItem(PER_PAGE_STORAGE_KEY), 10);
+      if ([10, 20, 40, 60, 80, 100].indexOf(stored) !== -1) return stored;
+    } catch (e) {}
+    return DEFAULT_PAGE_SIZE;
+  }
+
+  if (perPageSelect) {
+    perPageSelect.value = String(readStoredPageSize());
+  }
+
+  function pageSize() {
+    return perPageSelect ? parseInt(perPageSelect.value, 10) || DEFAULT_PAGE_SIZE : DEFAULT_PAGE_SIZE;
+  }
+
+  function groupedChecks() {
+    var groups = {};
+    allFilterInputs().forEach(function (cb) {
+      if (!cb.checked) return;
+      groups[cb.name] = groups[cb.name] || [];
+      groups[cb.name].push(cb.value);
+    });
+    return groups;
+  }
+
+  // ---- Filtros dinámicos según la categoría activa -----------------------
+  // "Tema" (subcategoría) para Elena G. White; "Edición" como botones
+  // rápidos + "Versión", "Cierre" y "Color" en el aside para Biblias.
+  function countInCategory(field, value, catSlug) {
     return window.BOOKS.filter(function (b) {
-      return (b.needs || []).indexOf(slug) !== -1;
+      if (b.category !== catSlug) return false;
+      return Array.isArray(b[field]) ? b[field].indexOf(value) !== -1 : b[field] === value;
     }).length;
   }
 
-  grid.innerHTML = window.NEEDS.map(function (need) {
-    var count = countFor(need.slug);
-    if (!count) return '';
-    return (
-      '<a class="soul-card" href="categoria.html?need=' + need.slug + '">' +
-        '<span class="soul-icon" aria-hidden="true">' +
-          '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
-          (ICONS[need.slug] || DEFAULT_ICON) + '</svg>' +
-        '</span>' +
-        '<h3 class="soul-question">' + escapeHTML(need.question) + '</h3>' +
-        '<p class="soul-desc">' + escapeHTML(need.desc) + '</p>' +
-        '<span class="soul-count">' + count + (count === 1 ? ' libro' : ' libros') +
-          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>' +
-        '</span>' +
-      '</a>'
-    );
-  }).join('');
+  function presentPairs(labels, field, catSlug) {
+    return Object.keys(labels || {})
+      .map(function (key) { return [key, labels[key], countInCategory(field, key, catSlug)]; })
+      .filter(function (p) { return p[2] > 0; });
+  }
+
+  function pillsHTML(name, pairs) {
+    return pairs.map(function (p) {
+      return '<label class="subcategory-pill"><input type="checkbox" name="' + name + '" value="' + p[0] + '">' +
+        '<span>' + escapeHTML(p[1]) + ' <small>(' + p[2] + ')</small></span></label>';
+    }).join('');
+  }
+
+  function checkGroupHTML(title, name, pairs) {
+    if (!pairs.length) return '';
+    var html = '<div class="filter-group"><h3>' + escapeHTML(title) + '</h3>';
+    pairs.forEach(function (p) {
+      html += '<label class="filter-check"><input type="checkbox" name="' + name + '" value="' + p[0] + '">' +
+        '<span>' + escapeHTML(p[1]) + ' <small class="filter-count">(' + p[2] + ')</small></span></label>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  var lastDynamicCategory; // undefined al inicio para forzar la primera construcción
+
+  function ensureDynamicFilters(catSlug) {
+    if (catSlug === lastDynamicCategory) return;
+    lastDynamicCategory = catSlug;
+
+    var barHTML = '';
+    var groupsHTML = '';
+
+    if (catSlug === 'elena-white') {
+      var subPairs = presentPairs(window.SUBCATEGORY_LABELS, 'subcategory', catSlug);
+      barHTML = pillsHTML('subcategory', subPairs);
+    } else if (catSlug === 'otros-idiomas') {
+      // Primero el idioma (Inglés, Portugués...) y debajo el tema del libro.
+      var langPairs = languagePairs('otros-idiomas');
+      var topicPairs = presentPairs(window.SUBCATEGORY_LABELS, 'subcategory', catSlug);
+      barHTML = '<div class="subcategory-row" aria-label="Idioma">' + pillsHTML('idioma', langPairs) + '</div>' +
+        '<div class="subcategory-row" aria-label="Tema">' + pillsHTML('subcategory', topicPairs) + '</div>';
+    } else if (catSlug === 'biblias') {
+      var edPairs = presentPairs(window.BIBLE_EDITION_LABELS, 'bibleEdition', catSlug);
+      barHTML = pillsHTML('bibleEdition', edPairs);
+
+      var verPairs = presentPairs(window.BIBLE_VERSION_LABELS, 'bibleVersion', catSlug);
+      var closPairs = presentPairs(window.BIBLE_CLOSURE_LABELS, 'bibleClosure', catSlug);
+      var colorPairs = presentPairs(window.BIBLE_COLOR_LABELS, 'bibleColor', catSlug);
+      if (verPairs.length > 1) groupsHTML += checkGroupHTML('Versión', 'bibleVersion', verPairs);
+      if (closPairs.length > 1) groupsHTML += checkGroupHTML('Cierre', 'bibleClosure', closPairs);
+      groupsHTML += checkGroupHTML('Color de cubierta', 'bibleColor', colorPairs);
+    }
+
+    if (subcategoryBarEl) {
+      subcategoryBarEl.innerHTML = barHTML;
+      subcategoryBarEl.hidden = !barHTML;
+    }
+    if (dynamicGroupsEl) dynamicGroupsEl.innerHTML = groupsHTML;
+    if (languageGroupEl) {
+      var hideAside = catSlug === 'otros-idiomas'; // la barra de arriba ya ofrece el idioma
+      languageGroupEl.hidden = hideAside;
+      if (hideAside) Array.prototype.slice.call(languageGroupEl.querySelectorAll('input')).forEach(function (cb) { cb.checked = false; });
+    }
+
+    // Los checkboxes recién creados necesitan su propio listener de cambio.
+    [subcategoryBarEl, dynamicGroupsEl].forEach(function (wrap) {
+      if (!wrap) return;
+      Array.prototype.slice.call(wrap.querySelectorAll('input[type="checkbox"]')).forEach(function (cb) {
+        cb.addEventListener('change', function () { currentPage = 1; render(); });
+      });
+    });
+  }
+
+  function priceInRange(price, range) {
+    var parts = range.split('-').map(Number);
+    return price >= parts[0] && price <= parts[1];
+  }
+
+  // Texto de título + autor + categoría de una tarjeta, en minúsculas, para buscar por coincidencia simple.
+  function cardText(card) {
+    var titleEl = card.querySelector('.book-title');
+    var authorEl = card.querySelector('.book-author');
+    var catEl = card.querySelector('.book-category');
+    return [
+      titleEl ? titleEl.textContent : '',
+      authorEl ? authorEl.textContent : '',
+      catEl ? catEl.textContent : ''
+    ].join(' ').toLowerCase();
+  }
+
+  function getMatches() {
+    var groups = groupedChecks();
+    var query = (searchInput && searchInput.value ? searchInput.value : '').trim().toLowerCase();
+
+    return cards.filter(function (card) {
+      var cat = card.dataset.category;
+      var price = parseFloat(card.dataset.price);
+      var format = card.dataset.format;
+      var author = card.dataset.author;
+      var subcats = (card.dataset.subcategory || '').split(' ');
+      var cardNeeds = (card.dataset.needs || '').split(' ');
+
+      var matchCategory = !groups.category || groups.category.indexOf(cat) !== -1;
+      var matchPrice = !groups.price || groups.price.some(function (r) { return priceInRange(price, r); });
+      var matchFormat = !groups.format || groups.format.indexOf(format) !== -1;
+      var matchAuthor = !groups.author || groups.author.indexOf(author) !== -1;
+      var matchSubcategory = !groups.subcategory || groups.subcategory.some(function (s) { return subcats.indexOf(s) !== -1; });
+      var matchIdioma = !groups.idioma || groups.idioma.indexOf(card.dataset.idioma) !== -1;
+      var matchNeed = !groups.need || groups.need.some(function (n) { return cardNeeds.indexOf(n) !== -1; });
+      var matchBibleVersion = !groups.bibleVersion || groups.bibleVersion.indexOf(card.dataset.bibleVersion) !== -1;
+      var matchBibleEdition = !groups.bibleEdition || groups.bibleEdition.indexOf(card.dataset.bibleEdition) !== -1;
+      var matchBibleClosure = !groups.bibleClosure || groups.bibleClosure.indexOf(card.dataset.bibleClosure) !== -1;
+      var matchBibleColor = !groups.bibleColor || groups.bibleColor.indexOf(card.dataset.bibleColor) !== -1;
+      var matchQuery = !query || cardText(card).indexOf(query) !== -1;
+      var matchNovedades = !soloNovedades || (window.NOVEDADES_IDS || []).indexOf(card.dataset.productId) !== -1;
+
+      return matchCategory && matchPrice && matchFormat && matchAuthor && matchSubcategory && matchIdioma && matchNeed &&
+        matchBibleVersion && matchBibleEdition && matchBibleClosure && matchBibleColor && matchQuery && matchNovedades;
+    });
+  }
+
+  function sortMatches(matches) {
+    var value = sortSelect ? sortSelect.value : 'relevance';
+    if (value === 'relevance') return matches;
+    return matches.slice().sort(function (a, b) {
+      if (value === 'price-asc') return parseFloat(a.dataset.price) - parseFloat(b.dataset.price);
+      if (value === 'price-desc') return parseFloat(b.dataset.price) - parseFloat(a.dataset.price);
+      if (value === 'title-asc') {
+        var ta = a.querySelector('.book-title').textContent.trim();
+        var tb = b.querySelector('.book-title').textContent.trim();
+        return ta.localeCompare(tb, 'es');
+      }
+      return 0;
+    });
+  }
+
+  function renderActiveChips() {
+    if (!activeFiltersWrap) return;
+    activeFiltersWrap.innerHTML = '';
+    var any = false;
+    allFilterInputs().forEach(function (cb) {
+      if (!cb.checked) return;
+      any = true;
+      var label = cb.nextElementSibling.textContent.replace(/\s*\(\d+\)\s*$/, '');
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'filter-chip';
+      chip.innerHTML = escapeHTML(label) + ' <span aria-hidden="true">×</span>';
+      chip.addEventListener('click', function () {
+        cb.checked = false;
+        currentPage = 1;
+        render();
+      });
+      activeFiltersWrap.appendChild(chip);
+    });
+    activeFiltersWrap.hidden = !any;
+  }
+
+  function updateTitle(activeCategories, query, activeNeeds) {
+    if (!shopTitle) return;
+    var ledeEl = document.querySelector('[data-shop-lede]');
+    if (ledeEl) { ledeEl.textContent = ''; ledeEl.hidden = true; }
+    // Si el cliente ha entrado por "¿Qué busca tu alma hoy?", el título
+    // habla de eso y no de la categoría: es lo que ha pedido de verdad.
+    if (!query && activeNeeds && activeNeeds.length === 1 && window.NEED_BY_SLUG) {
+      var need = window.NEED_BY_SLUG[activeNeeds[0]];
+      if (need) {
+        shopTitle.textContent = need.label;
+        if (breadcrumbCurrent) breadcrumbCurrent.textContent = need.label;
+        if (ledeEl) { ledeEl.textContent = need.desc; ledeEl.hidden = false; }
+        return;
+      }
+    }
+    if (query) {
+      shopTitle.textContent = 'Resultados para «' + query + '»';
+      if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Búsqueda';
+    } else if (soloNovedades && !(activeCategories && activeCategories.length)) {
+      shopTitle.textContent = 'Novedades';
+      if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Novedades';
+      if (ledeEl) { ledeEl.textContent = 'Lo último que hemos incorporado a la librería.'; ledeEl.hidden = false; }
+    } else if (activeCategories && activeCategories.length === 1) {
+      var label = CATEGORY_LABELS[activeCategories[0]] || 'Catálogo';
+      shopTitle.textContent = label;
+      if (breadcrumbCurrent) breadcrumbCurrent.textContent = label;
+      if (activeCategories[0] === 'otros-idiomas' && ledeEl) {
+        ledeEl.textContent = 'Nuestros libros en otros idiomas. Elige tu idioma y el tema que buscas.';
+        ledeEl.hidden = false;
+      }
+    } else if (autoresActivos().length === 1 && !(activeCategories && activeCategories.length)) {
+      // Página de autor (categoria.html?autor=elena-g-white): «Libros de Elena G. White»
+      var autorLabel = 'Libros de ' + autoresActivos()[0];
+      shopTitle.textContent = autorLabel;
+      if (breadcrumbCurrent) breadcrumbCurrent.textContent = autorLabel.replace('Libros de ', '');
+    } else {
+      shopTitle.textContent = 'Todos los libros';
+      if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Catálogo';
+    }
+  }
+
+  // Nombres (tal como se ven en el filtro) de los autores marcados.
+  function autoresActivos() {
+    return allFilterInputs()
+      .filter(function (cb) { return cb.name === 'author' && cb.checked; })
+      .map(function (cb) { var s = cb.parentNode.querySelector('span'); return s ? s.textContent.replace(/\s*\(\d+\)\s*$/, '').trim() : cb.value; });
+  }
+
+  // ---- Paginación --------------------------------------------------------
+  function renderPagination(totalItems, totalPages) {
+    if (!paginationNav) return;
+    paginationNav.innerHTML = '';
+    if (totalPages <= 1) return;
+
+    function makeLink(label, page, opts) {
+      opts = opts || {};
+      var a = document.createElement('a');
+      a.href = '#';
+      a.className = 'page-link' + (opts.active ? ' is-active' : '') + (opts.disabled ? ' is-disabled' : '');
+      if (opts.disabled) a.setAttribute('aria-disabled', 'true');
+      if (opts.active) a.setAttribute('aria-current', 'page');
+      a.textContent = label;
+      if (!opts.disabled) {
+        a.addEventListener('click', function (e) {
+          e.preventDefault();
+          currentPage = page;
+          render();
+          var shopResults = document.querySelector('.shop-results');
+          if (shopResults) shopResults.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+      return a;
+    }
+
+    paginationNav.appendChild(makeLink('‹ Anterior', currentPage - 1, { disabled: currentPage === 1 }));
+
+    // Números de página: si son muchas, se muestran los extremos + un
+    // rango alrededor de la página actual, con "…" para el resto.
+    var pagesToShow = [];
+    var windowSize = 2;
+    for (var p = 1; p <= totalPages; p++) {
+      if (p === 1 || p === totalPages || (p >= currentPage - windowSize && p <= currentPage + windowSize)) {
+        pagesToShow.push(p);
+      }
+    }
+
+    var lastShown = 0;
+    pagesToShow.forEach(function (p) {
+      if (lastShown && p - lastShown > 1) {
+        var ellipsis = document.createElement('span');
+        ellipsis.className = 'page-link is-disabled';
+        ellipsis.textContent = '…';
+        paginationNav.appendChild(ellipsis);
+      }
+      paginationNav.appendChild(makeLink(String(p), p, { active: p === currentPage }));
+      lastShown = p;
+    });
+
+    paginationNav.appendChild(makeLink('Siguiente ›', currentPage + 1, { disabled: currentPage === totalPages }));
+  }
+
+  // ---- Render principal: filtra, ordena, pagina y pinta ------------------
+  function render() {
+    var groups = groupedChecks();
+    var singleCategory = (groups.category && groups.category.length === 1) ? groups.category[0] : null;
+    ensureDynamicFilters(singleCategory);
+    // Vuelve a leer el estado: si la categoría cambió, los checkboxes
+    // dinámicos son otros (o han desaparecido) y hay que reflejarlo.
+    groups = groupedChecks();
+    var query = (searchInput && searchInput.value ? searchInput.value : '').trim().toLowerCase();
+
+    var matches = getMatches();
+    matches = sortMatches(matches);
+
+    var size = pageSize();
+    var totalItems = matches.length;
+    var totalPages = Math.max(1, Math.ceil(totalItems / size));
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    var start = (currentPage - 1) * size;
+    var pageItems = matches.slice(start, start + size);
+    var pageIdSet = {};
+    pageItems.forEach(function (card) { pageIdSet[card.dataset.productId] = true; });
+
+    // Oculta todo, muestra solo lo de esta página, y las reordena en el
+    // DOM según el orden ya calculado (relevancia u orden elegido).
+    cards.forEach(function (card) { card.hidden = !pageIdSet[card.dataset.productId]; });
+    pageItems.forEach(function (card) { grid.appendChild(card); });
+
+    if (resultsCount) {
+      if (totalItems === 0) {
+        resultsCount.textContent = '0 resultados';
+      } else {
+        var desde = start + 1;
+        var hasta = Math.min(start + size, totalItems);
+        resultsCount.textContent = totalItems === 1
+          ? '1 resultado'
+          : (desde + '–' + hasta + ' de ' + totalItems + ' resultados');
+      }
+    }
+    if (emptyResults) emptyResults.hidden = totalItems !== 0;
+
+    renderActiveChips();
+    updateTitle(groups.category, query, groups.need);
+    renderPagination(totalItems, totalPages);
+
+    // Avisa al carrusel de portadas (js/pages/cover-carousel.js) de que hay
+    // tarjetas nuevas en pantalla; las ya preparadas se ignoran.
+    document.dispatchEvent(new CustomEvent('catalog:rendered'));
+  }
+
+  function clearAllFilters() {
+    allFilterInputs().forEach(function (cb) { cb.checked = false; });
+    if (searchInput) searchInput.value = '';
+    soloNovedades = false;
+    currentPage = 1;
+    render();
+  }
+
+  checkboxes.forEach(function (cb) { cb.addEventListener('change', function () { currentPage = 1; render(); }); });
+  if (sortSelect) sortSelect.addEventListener('change', function () { currentPage = 1; render(); });
+  if (searchInput) searchInput.addEventListener('input', function () { currentPage = 1; render(); });
+  if (clearBtn) clearBtn.addEventListener('click', clearAllFilters);
+  if (perPageSelect) {
+    perPageSelect.addEventListener('change', function () {
+      currentPage = 1;
+      try { localStorage.setItem(PER_PAGE_STORAGE_KEY, perPageSelect.value); } catch (e) {}
+      render();
+    });
+  }
+  var emptyResultsClearBtn = document.getElementById('emptyResultsClear');
+  if (emptyResultsClearBtn) emptyResultsClearBtn.addEventListener('click', clearAllFilters);
+
+  if (filterToggle && filters) {
+    filterToggle.addEventListener('click', function () {
+      var isOpen = filters.classList.toggle('is-open');
+      filterToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      document.body.classList.toggle('no-scroll', isOpen);
+    });
+  }
+  if (applyMobileBtn && filters) {
+    applyMobileBtn.addEventListener('click', function () {
+      filters.classList.remove('is-open');
+      if (filterToggle) filterToggle.setAttribute('aria-expanded', 'false');
+      document.body.classList.remove('no-scroll');
+    });
+  }
+
+  // ---- Preselección desde la URL (?cat=biblias, ?q=texto) al llegar desde la Home o el buscador ----
+  var params = new URLSearchParams(window.location.search);
+  var catParam = params.get('cat');
+  var qParam = params.get('q');
+  var autorParam = params.get('autor'); // categoria.html?autor=elena-g-white
+  if (catParam === 'novedades') soloNovedades = true;
+  if (catParam) {
+    var match = checkboxes.filter(function (c) { return c.name === 'category' && c.value === catParam; })[0];
+    if (match) match.checked = true;
+  }
+  if (autorParam) {
+    var autorBox = checkboxes.filter(function (c) { return c.name === 'author' && c.value === autorParam; })[0];
+    if (autorBox) autorBox.checked = true;
+  }
+  if (qParam && searchInput) {
+    searchInput.value = qParam;
+  }
+  // Enlaces de la home: categoria.html?need=paz-interior
+  var needParam = params.get('need');
+  if (needParam) {
+    var needBox = allFilterInputs().filter(function (c) { return c.name === 'need' && c.value === needParam; })[0];
+    if (needBox) needBox.checked = true;
+  }
+
+  render();
 })();
 ````
 
-## File: scripts/plantillas/menu.html
-````html
-<ul class="category-list">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
-        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
-        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
-        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
-        <li><a href="personalizado.html">Personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
-        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
-      </ul>
-````
-
-## File: scripts/plantillas/pie.html
-````html
-<footer class="site-footer">
-  <div class="container footer-top">
-    <div class="footer-brand">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-      </a>
-      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
-      <div class="footer-social">
-        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
-      <ul class="footer-links">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="personalizado.html">Pedidos personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
-      <ul class="footer-links">
-        <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
-        <li><a href="recursos.html">Recursos de lectura</a></li>
-        <li><a href="glosario.html">Glosario de términos</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
-      <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
-        <li><a href="envios.html">Envíos y entregas</a></li>
-        <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
-    </div>
-  </div>
-  <div class="container footer-bottom">
-    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
-      <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
-      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
-    </div>
-  </div>
-</footer>
-````
-
-## File: scripts/anadir-libros.js
+## File: scripts/comprobar-web.js
 ````javascript
 // ============================================================================
-// anadir-libros.js — añade 9 libros nuevos a la tienda.
-// Ejecutar UNA vez desde la carpeta raíz del proyecto:   node scripts/anadir-libros.js
-// Es seguro repetirlo: si un libro ya está añadido, lo salta.
-//
-// Qué hace, por cada libro con páginas:
-//  1) js/data/ew-pricing.js y functions/ew-pricing.js → tabla de precios de fábrica
-//     (misma fórmula lineal del proveedor, validada contra los 99 títulos del PDF)
-//     y precio final = fábrica + 5 € de recargo (surcharge: 5), como El Buey Adventista.
-//  2) js/data/books-data.js → ficha del libro, «¿Qué busca tu alma hoy?» y Novedades.
-//  3) sitemap.xml → URL del producto.
-//  4) img/ → copia las portadas (.jpg y .webp, 800x1200) desde libros-nuevos/img.
-// El servidor (functions/index.js → CATALOGO) lo sincroniza solo verificar-catalogo.js
-// al hacer «firebase deploy».
-// Para activar un libro pendiente: pon su número de páginas en "pages" y repite.
+// comprobar-web.js — revisa que la web no tenga enlaces rotos.   npm run comprobar
+//   · Cada <script src>, <link href> y <a href> local de los .html apunta a un
+//     archivo que existe (ignora URLs externas, #anclas, mailto: y tel:).
+//   · Cada URL de sitemap.xml corresponde a una página que existe.
+//   · Cada archivo de js/ y css/ está usado por alguna página (avisa de huérfanos).
+//   · Cada .js de js/ y functions/ tiene la sintaxis correcta.
+//   · El menú y el pie de cada página son iguales que scripts/plantillas/ (si no: npm run sincronizar).
+// Solo LEE: no modifica nada. Sale con error (código 1) si encuentra algo roto.
+// Las imágenes solo se comprueban si existe la carpeta img/.
 // ============================================================================
-const fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..'); // raíz del proyecto (este archivo vive en scripts/)
-const R = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const W = (f, t) => fs.writeFileSync(path.join(ROOT, f), t);
-const LIBROS = [{"id": "cristo-justicia-nuestra", "pages": 154, "title": "Cristo, justicia nuestra", "author": "Arthur G. Daniells", "authorSlug": "arthur-g-daniells", "category": "doctrina", "idioma": "Español", "sub": ["doctrina-y-fe", "vida-cristiana"], "needs": ["empezar-de-nuevo", "dudas-de-fe"], "desc": "Arthur G. Daniells recorre el mensaje de la justicia de Cristo y de la justificación por la fe: qué significa que Cristo sea nuestra justicia y cómo ese mensaje cambia la vida cotidiana del creyente.", "table": {"bolsillo": {"pages": 154, "mate_crema": 4.87, "mate_offset": 4.74, "mate_semi": 5.46, "brillo_crema": 4.89, "brillo_offset": 4.76, "brillo_semi": 5.48}, "a5": {"pages": 154, "mate_crema": 6.46, "mate_offset": 6.27, "mate_semi": 7.16, "brillo_crema": 6.26, "brillo_offset": 6.15, "brillo_semi": 7.13}, "mediano_blanda": {"pages": 154, "mate_crema": 6.72, "mate_offset": 6.52, "mate_semi": 7.44, "brillo_crema": 6.48, "brillo_offset": 6.38, "brillo_semi": 7.4}, "mediano_dura": {"pages": 154, "crema": 13.05, "offset": 12.85, "semi": 13.77}, "grande_dura": {"pages": 154, "crema": 17.26, "offset": 17.0, "semi": 18.84}}, "price": 11.15}, {"id": "cristo-y-su-justicia", "pages": 60, "title": "Cristo y Su justicia", "author": "E. J. Waggoner", "authorSlug": "e-j-waggoner", "category": "doctrina", "idioma": "Español", "sub": ["doctrina-y-fe"], "needs": ["empezar-de-nuevo", "dudas-de-fe"], "desc": "Un texto breve y directo de E. J. Waggoner sobre la justicia que viene por la fe en Cristo. Una lectura corta, pensada para detenerse en cada página y volver sobre ella.", "table": {"bolsillo": {"pages": 60, "mate_crema": 4.08, "mate_offset": 3.95, "mate_semi": 4.67, "brillo_crema": 4.1, "brillo_offset": 3.97, "brillo_semi": 4.69}, "a5": {"pages": 60, "mate_crema": 5.67, "mate_offset": 5.48, "mate_semi": 6.37, "brillo_crema": 5.46, "brillo_offset": 5.36, "brillo_semi": 6.34}, "mediano_blanda": {"pages": 60, "mate_crema": 5.93, "mate_offset": 5.73, "mate_semi": 6.65, "brillo_crema": 5.69, "brillo_offset": 5.59, "brillo_semi": 6.61}, "mediano_dura": {"pages": 60, "crema": 12.16, "offset": 11.96, "semi": 12.88}, "grande_dura": {"pages": 60, "crema": 16.37, "offset": 16.11, "semi": 17.95}}, "price": 10.36}, {"id": "el-progreso-del-peregrino", "pages": 180, "title": "El progreso del peregrino", "author": "Juan Bunyan", "authorSlug": "juan-bunyan", "category": "doctrina", "idioma": "Español", "sub": ["vida-cristiana"], "needs": ["crecer-cada-dia", "primeros-pasos"], "desc": "La gran alegoría de Juan Bunyan: el viaje de Cristiano desde la Ciudad de Destrucción hasta la Ciudad Celestial, con sus tentaciones, sus amigos y sus pruebas. Un clásico de la fe que se lee como una aventura.", "table": {"bolsillo": {"pages": 180, "mate_crema": 5.09, "mate_offset": 4.96, "mate_semi": 5.68, "brillo_crema": 5.11, "brillo_offset": 4.98, "brillo_semi": 5.7}, "a5": {"pages": 180, "mate_crema": 6.68, "mate_offset": 6.49, "mate_semi": 7.38, "brillo_crema": 6.48, "brillo_offset": 6.37, "brillo_semi": 7.35}, "mediano_blanda": {"pages": 180, "mate_crema": 6.94, "mate_offset": 6.74, "mate_semi": 7.66, "brillo_crema": 6.7, "brillo_offset": 6.6, "brillo_semi": 7.62}, "mediano_dura": {"pages": 180, "crema": 13.3, "offset": 13.1, "semi": 14.02}, "grande_dura": {"pages": 180, "crema": 17.51, "offset": 17.25, "semi": 19.09}}, "price": 11.37}, {"id": "el-tesoro-de-david", "pages": 748, "title": "El tesoro de David: Devocional sobre los Salmos", "author": "Charles Spurgeon", "authorSlug": "charles-spurgeon", "category": "doctrina", "idioma": "Español", "sub": ["devocionales"], "needs": ["paz-interior", "crecer-cada-dia", "consuelo-y-duelo"], "desc": "Charles Spurgeon acompaña al lector por los Salmos con reflexiones devocionales que consuelan, animan y llevan a la oración. Una obra para leer con calma, salmo a salmo.", "table": {"bolsillo": {"pages": 748, "mate_crema": 9.9, "mate_offset": 9.77, "mate_semi": 10.49, "brillo_crema": 9.92, "brillo_offset": 9.79, "brillo_semi": 10.51}, "a5": {"pages": 748, "mate_crema": 11.49, "mate_offset": 11.3, "mate_semi": 12.19, "brillo_crema": 11.28, "brillo_offset": 11.18, "brillo_semi": 12.16}, "mediano_blanda": {"pages": 748, "mate_crema": 11.75, "mate_offset": 11.55, "mate_semi": 12.47, "brillo_crema": 11.51, "brillo_offset": 11.41, "brillo_semi": 12.43}, "mediano_dura": {"pages": 748, "crema": 18.67, "offset": 18.47, "semi": 19.39}, "grande_dura": {"pages": 748, "crema": 22.88, "offset": 22.62, "semi": 24.46}}, "price": 16.18}, {"id": "el-libro-de-los-martires", "pages": 278, "title": "El libro de los mártires", "author": "Juan Fox", "authorSlug": "juan-fox", "category": "doctrina", "idioma": "Español", "sub": ["vida-cristiana"], "needs": ["dudas-de-fe", "crecer-cada-dia"], "desc": "El clásico de Juan Fox sobre la fe y el valor de los cristianos que atravesaron la persecución a lo largo de los siglos. Historias reales que sacuden y animan a mantenerse firme.", "table": {"bolsillo": {"pages": 278, "mate_crema": 5.92, "mate_offset": 5.79, "mate_semi": 6.51, "brillo_crema": 5.94, "brillo_offset": 5.81, "brillo_semi": 6.53}, "a5": {"pages": 278, "mate_crema": 7.51, "mate_offset": 7.32, "mate_semi": 8.21, "brillo_crema": 7.31, "brillo_offset": 7.2, "brillo_semi": 8.18}, "mediano_blanda": {"pages": 278, "mate_crema": 7.77, "mate_offset": 7.57, "mate_semi": 8.49, "brillo_crema": 7.53, "brillo_offset": 7.43, "brillo_semi": 8.45}, "mediano_dura": {"pages": 278, "crema": 14.22, "offset": 14.02, "semi": 14.94}, "grande_dura": {"pages": 278, "crema": 18.43, "offset": 18.17, "semi": 20.01}}, "price": 12.2}, {"id": "daniel-y-el-apocalipsis", "pages": 469, "title": "Daniel y el Apocalipsis", "author": "Urías Smith", "authorSlug": "urias-smith", "category": "doctrina", "idioma": "Español", "sub": ["profecia-y-ultimos-tiempos", "doctrina-y-fe"], "needs": ["entender-el-futuro", "estudiar-la-biblia"], "desc": "La obra clásica de Urías Smith que recorre las profecías de Daniel y del Apocalipsis, explicadas con detalle y con el texto bíblico siempre delante. Para quien quiere estudiar la profecía a fondo.", "table": {"bolsillo": {"pages": 469, "mate_crema": 7.54, "mate_offset": 7.41, "mate_semi": 8.13, "brillo_crema": 7.56, "brillo_offset": 7.43, "brillo_semi": 8.15}, "a5": {"pages": 469, "mate_crema": 9.13, "mate_offset": 8.94, "mate_semi": 9.83, "brillo_crema": 8.92, "brillo_offset": 8.82, "brillo_semi": 9.8}, "mediano_blanda": {"pages": 469, "mate_crema": 9.39, "mate_offset": 9.19, "mate_semi": 10.11, "brillo_crema": 9.15, "brillo_offset": 9.05, "brillo_semi": 10.07}, "mediano_dura": {"pages": 469, "crema": 16.03, "offset": 15.83, "semi": 16.75}, "grande_dura": {"pages": 469, "crema": 20.24, "offset": 19.98, "semi": 21.82}}, "price": 13.82}, {"id": "el-santuario-y-su-servicio", "pages": 272, "title": "El Santuario y su servicio", "author": "M. L. Andreasen", "authorSlug": "m-l-andreasen", "category": "doctrina", "idioma": "Español", "sub": ["doctrina-y-fe", "profecia-y-ultimos-tiempos"], "needs": ["estudiar-la-biblia", "dudas-de-fe"], "desc": "M. L. Andreasen explica el santuario del Antiguo Testamento, sus servicios y su significado, y cómo todo ello señala a la obra de Cristo. Una guía clara para entender uno de los temas centrales de la Biblia.", "table": {"bolsillo": {"pages": 272, "mate_crema": 5.87, "mate_offset": 5.74, "mate_semi": 6.46, "brillo_crema": 5.89, "brillo_offset": 5.76, "brillo_semi": 6.48}, "a5": {"pages": 272, "mate_crema": 7.46, "mate_offset": 7.27, "mate_semi": 8.16, "brillo_crema": 7.26, "brillo_offset": 7.15, "brillo_semi": 8.13}, "mediano_blanda": {"pages": 272, "mate_crema": 7.72, "mate_offset": 7.52, "mate_semi": 8.44, "brillo_crema": 7.48, "brillo_offset": 7.38, "brillo_semi": 8.4}, "mediano_dura": {"pages": 272, "crema": 14.17, "offset": 13.97, "semi": 14.89}, "grande_dura": {"pages": 272, "crema": 18.38, "offset": 18.12, "semi": 19.96}}, "price": 12.15}, {"id": "imitacion-de-cristo", "pages": 113, "title": "Imitación de Cristo", "author": "Tomás de Kempis", "authorSlug": "tomas-de-kempis", "category": "doctrina", "idioma": "Español", "sub": ["vida-cristiana", "devocionales"], "needs": ["paz-interior", "crecer-cada-dia"], "desc": "El clásico devocional de Tomás de Kempis: pensamientos breves y sencillos para una vida interior humilde, tranquila y centrada en seguir a Jesús.", "table": {"bolsillo": {"pages": 113, "mate_crema": 4.53, "mate_offset": 4.4, "mate_semi": 5.12, "brillo_crema": 4.55, "brillo_offset": 4.42, "brillo_semi": 5.14}, "a5": {"pages": 113, "mate_crema": 6.11, "mate_offset": 5.92, "mate_semi": 6.81, "brillo_crema": 5.91, "brillo_offset": 5.81, "brillo_semi": 6.78}, "mediano_blanda": {"pages": 113, "mate_crema": 6.38, "mate_offset": 6.18, "mate_semi": 7.1, "brillo_crema": 6.14, "brillo_offset": 6.04, "brillo_semi": 7.06}, "mediano_dura": {"pages": 113, "crema": 12.66, "offset": 12.46, "semi": 13.38}, "grande_dura": {"pages": 113, "crema": 16.87, "offset": 16.61, "semi": 18.45}}, "price": 10.81}, {"id": "en-morning-and-evening-readings", "pages": 538, "title": "Morning and Evening Readings", "author": "Charles Haddon Spurgeon", "authorSlug": "charles-spurgeon", "category": "otros-idiomas", "idioma": "Inglés", "sub": ["devocionales"], "needs": ["crecer-cada-dia", "paz-interior"], "desc": "Charles Haddon Spurgeon's classic devotional: a short reading for the morning and another for the evening, to start and end each day in the company of the Bible.", "table": {"bolsillo": {"pages": 538, "mate_crema": 8.12, "mate_offset": 7.99, "mate_semi": 8.71, "brillo_crema": 8.14, "brillo_offset": 8.01, "brillo_semi": 8.73}, "a5": {"pages": 538, "mate_crema": 9.71, "mate_offset": 9.52, "mate_semi": 10.41, "brillo_crema": 9.51, "brillo_offset": 9.4, "brillo_semi": 10.38}, "mediano_blanda": {"pages": 538, "mate_crema": 9.97, "mate_offset": 9.77, "mate_semi": 10.69, "brillo_crema": 9.73, "brillo_offset": 9.63, "brillo_semi": 10.65}, "mediano_dura": {"pages": 538, "crema": 16.68, "offset": 16.48, "semi": 17.4}, "grande_dura": {"pages": 538, "crema": 20.89, "offset": 20.63, "semi": 22.47}}, "price": 14.4}];
-const HOY = new Date().toISOString().slice(0, 10);
-const q = (s) => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
-const hechos = [], saltados = [];
-
-let ewWeb = R('js/data/ew-pricing.js'), ewSrv = R('functions/ew-pricing.js');
-let bd = R('js/data/books-data.js'), sm = R('sitemap.xml');
-const nuevosIds = [];
-
-LIBROS.forEach((b) => {
-  if (!b.pages) { saltados.push(b.title + ' → falta el número de páginas (ponlo en "pages" y repite)'); return; }
-  if (ewWeb.includes('"' + b.id + '":{"title"') || bd.includes("id: '" + b.id + "'")) { saltados.push(b.title + ' → ya estaba añadido'); return; }
-  const tabla = {}; tabla[b.title] = b.table;
-  const defs = {}; defs[b.id] = { title: b.title, price: b.price, surcharge: 5, tipo: 'blanda', tamano: 'a5', acabado: 'brillo', papel: 'offset', pdfTitle: b.title };
-  const cab = '\n// AÑADIDO — «' + b.title + '» (' + b.pages + ' pág.), ' + HOY + '. Precio de fábrica por la fórmula lineal del proveedor + 5,00 € (surcharge).\n';
-  ewWeb = ewWeb.replace('\n// Tamaños disponibles según el tipo de tapa', cab + 'Object.assign(window.EW_PRICE_TABLE, ' + JSON.stringify(tabla) + ');\nObject.assign(window.EW_BOOK_DEFAULTS, ' + JSON.stringify(defs) + ');\n\n// Tamaños disponibles según el tipo de tapa');
-  ewSrv = ewSrv.replace('\nconst EW_SIZES_BY_TIPO = {', cab + 'Object.assign(EW_PRICE_TABLE, ' + JSON.stringify(tabla) + ');\nObject.assign(EW_BOOK_DEFAULTS, ' + JSON.stringify(defs) + ');\n\nconst EW_SIZES_BY_TIPO = {');
-  const ficha = '  {\n    id: ' + q(b.id) + ',\n    pages: ' + b.pages + ',\n    title: ' + q(b.title) + ',\n    author: ' + q(b.author) + ',\n    authorSlug: ' + q(b.authorSlug) + ',\n' +
-    '    category: ' + q(b.category) + ',\n    categoryLabel: ' + q(b.category === 'otros-idiomas' ? 'Otros idiomas' : 'Doctrina y creencias') + ',\n    price: ' + b.price.toFixed(2) + ',\n' +
-    "    format: 'Tapa blanda, 148 x 210 mm',\n    formatSlug: 'rustica',\n    priceNote: 'IVA incluido',\n    finish: 'Brillo',\n    paper: 'Blanco offset',\n" +
-    '    cover: ' + q('img/' + b.id + '.jpg') + ',\n' +
-    (b.category === 'otros-idiomas' ? '' : '    covers: [\n      { style: \'ilustrada\', file: ' + q('img/' + b.id + '.jpg') + ' }\n    ],\n') +
-    "    badge: 'Nuevo',\n    description: " + q(b.desc) + ',\n    idioma: ' + q(b.idioma) + ',\n    subcategory: [' + b.sub.map(q).join(', ') + '],\n  },\n';
-  const ancla = "  {\n    id: 'un-viaje-a-lo-sobrenatural',";
-  if (!bd.includes(ancla)) throw new Error('No encuentro el punto de inserción en js/data/books-data.js');
-  bd = bd.replace(ancla, ficha + ancla);
-  bd = bd.replace("window.BOOK_NEEDS = {\n", "window.BOOK_NEEDS = {\n  " + q(b.id) + ': [' + b.needs.map(q).join(', ') + '],\n');
-  sm = sm.replace('</urlset>', '  <url><loc>https://libreriatumayortesoro.com/producto.html?id=' + b.id + '</loc><lastmod>' + HOY + '</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>\n</urlset>');
-  nuevosIds.push(b.id);
-  hechos.push(b.title + ' · ' + b.pages + ' pág. · ' + b.price.toFixed(2).replace('.', ',') + ' € (A5, brillo, offset)');
-});
-if (nuevosIds.length) {
-  bd = bd.replace('window.NOVEDADES_IDS = [\n', 'window.NOVEDADES_IDS = [\n' + nuevosIds.map((i) => '  "' + i + '",\n').join(''));
-  W('js/data/ew-pricing.js', ewWeb); W('functions/ew-pricing.js', ewSrv); W('js/data/books-data.js', bd); W('sitemap.xml', sm);
-}
-// Portadas
-const origen = path.join(ROOT, 'libros-nuevos', 'img');
-if (fs.existsSync(origen)) {
-  fs.mkdirSync(path.join(ROOT, 'img'), { recursive: true });
-  fs.readdirSync(origen).forEach((f) => { const d = path.join(ROOT, 'img', f); if (!fs.existsSync(d)) fs.copyFileSync(path.join(origen, f), d); });
-  console.log('Portadas copiadas a img/ (las que ya existían no se tocan).');
-}
-hechos.forEach((h) => console.log('AÑADIDO: ' + h));
-saltados.forEach((s) => console.log('SALTADO: ' + s));
-console.log('\nSiguiente paso: node scripts/verificar-catalogo.js  (debe acabar en «TODO CORRECTO»)');
-````
-
-## File: scripts/anadir-portadas.js
-````javascript
-// ============================================================================
-// anadir-portadas.js — añade las portadas «clásica» que faltaban a sus libros.
-// Ejecutar desde la raíz del proyecto:   node scripts/anadir-portadas.js
-// (con la carpeta «portadas-clasicas» al lado de js/ e img/).
-//  · Declara la portada «clasica» en js/data/books-data.js, al final del array
-//    «covers» del libro (orden correcto: ilustrada, clara, oscura, clásica).
-//  · Copia los .jpg y .webp a img/. Si un fichero ya existe NO lo pisa;
-//    para sustituirlo por el nuevo:  node scripts/anadir-portadas.js --sobrescribir
-// Es seguro repetirlo.
-// ============================================================================
-const fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..'); // raíz del proyecto (este archivo vive en scripts/)
-const SOBRE = process.argv.includes('--sobrescribir');
-const LIBROS = {
-  'el-conflicto-de-los-siglos': 'el-conflicto-de-los-siglos-clasica',
-  'el-conflicto-inminente': 'el-conflicto-inminente-clasica',
-  'el-evangelismo': 'el-evangelismo-clasica',
-  'el-ministerio-de-curacion': 'el-ministerio-de-curacion-clasica',
-  'el-ministerio-de-publicaciones': 'el-ministerio-de-publicaciones-clasica',
-  'el-ministerio-pastoral': 'el-ministerio-pastoral-clasica',
-  'el-otro-poder': 'el-otro-poder-clasica',
-  'en-los-lugares-celestiales': 'en-los-lugares-celestiales-clasica',
-  'eventos-de-los-ultimos-dias': 'eventos-de-los-ultimos-dias-clasica',
-  'exaltad-a-jesus': 'exaltad-a-jesus-clasica',
-  'fe-y-obras': 'fe-y-obras-clasica',
-  'hijas-de-dios': 'hijas-de-dios-clasica',
-  'hijos-e-hijas-de-dios': 'hijos-e-hijas-de-dios-clasica',
-  'a-fin-de-conocerle': 'a-fin-de-conocerle-clasica',
-  'coleccion-kress': 'coleccion-kress-clasica',
-  'maranatha-el-senor-viene': 'maranata-el-senor-viene-clasica'   // el nombre del fichero ya estaba así en books-data.js
-};
-const f = path.join(ROOT, 'js/data/books-data.js');
-let t = fs.readFileSync(f, 'utf8');
-const hecho = [], igual = [], error = [];
-Object.keys(LIBROS).forEach((id) => {
-  const fichero = 'img/' + LIBROS[id] + '.jpg';
-  const i = t.indexOf("\n    id: '" + id + "',");
-  if (i < 0) { error.push(id + ' → no encuentro el libro en books-data.js'); return; }
-  const a = t.indexOf('covers: [', i), siguiente = t.indexOf("\n  {\n    id: '", i + 5);
-  if (a < 0 || (siguiente > 0 && a > siguiente)) { error.push(id + ' → el libro no tiene «covers»'); return; }
-  const b = t.indexOf('\n    ],', a);
-  const bloque = t.slice(a, b);
-  if (bloque.includes("style: 'clasica'")) { igual.push(id); return; }
-  const nueva = "{ style: 'clasica', file: '" + fichero + "' }";
-  const t2 = bloque.trimEnd();
-  const nuevoBloque = t2.endsWith(',') ? t2 + '\n      ' + nueva + ',' : t2 + ',\n      ' + nueva;
-  t = t.slice(0, a) + nuevoBloque + t.slice(b);
-  hecho.push(id);
-});
-if (hecho.length) fs.writeFileSync(f, t);
-// Imágenes
-const origen = path.join(ROOT, 'portadas-clasicas', 'img');
-let copiadas = 0, existentes = 0;
-if (fs.existsSync(origen)) {
-  fs.mkdirSync(path.join(ROOT, 'img'), { recursive: true });
-  fs.readdirSync(origen).forEach((n) => {
-    const d = path.join(ROOT, 'img', n);
-    if (fs.existsSync(d) && !SOBRE) { existentes++; return; }
-    fs.copyFileSync(path.join(origen, n), d); copiadas++;
-  });
-}
-hecho.forEach((h) => console.log('PORTADA CLÁSICA DECLARADA: ' + h));
-igual.forEach((h) => console.log('Ya tenía la clásica declarada: ' + h));
-error.forEach((h) => console.log('ERROR: ' + h));
-console.log('Imágenes copiadas: ' + copiadas + ' | ya existían (no tocadas): ' + existentes);
-console.log('\nSiguiente paso: node scripts/verificar-catalogo.js');
-````
-
-## File: scripts/generar-seo.js
-````javascript
-// ============================================================================
-// generar-seo.js — genera SOLO el sitemap y el feed de Google Shopping.
-//   · sitemap.xml          Lista para Google de TODAS las páginas que deben salir
-//                          en el buscador: inicio, guías, categorías, autores y
-//                          cada libro a la venta (con su portada, para Google Imágenes).
-//   · google-merchant.xml  Catálogo para Google Merchant Center: los libros pueden
-//                          aparecer GRATIS en la pestaña Shopping de Google.
-// Se ejecuta solo antes de cada «firebase deploy» (firebase.json → predeploy) y
-// también a mano:  npm run seo
-//
-// Cuándo sale un libro en el sitemap: está en js/data/books-data.js, no es
-// «próximamente» y no está en NO_DISPONIBLES (functions/index.js).
-// «lastmod» (última modificación) es real: se guarda en scripts/sitemap-fechas.json
-// y solo cambia cuando cambia de verdad el contenido de esa página/libro.
-// ============================================================================
-const fs = require('fs');
-const path = require('path');
-const crypto = require('crypto');
+const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
-const R = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const SITE = 'https://libreriatumayortesoro.com';
-global.window = {};
-eval(R('js/data/ew-pricing.js')); eval(R('js/data/books-data.js'));
-const { CATEGORIAS_SEO, AUTORES_SEO } = require(ROOT + '/functions/seo.js');
-const Envios = require(ROOT + '/functions/shipping-rates.js');
-const avisos = [];
+const existe = (p) => fs.existsSync(path.join(ROOT, p));
+const errores = [], avisos = [];
+const htmls = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
+const usados = new Set();
+const HAY_IMG = existe('img');
+// producto.html y categoria.html los sirven Cloud Functions (ver firebase.json → rewrites): los archivos reales son producto-app.html y categoria-app.html
+const PAGINA_VIRTUAL = new Set(['producto.html', 'categoria.html']);
 
-// ---- libros a la venta -----------------------------------------------------
-const nd = R('functions/index.js').match(/const NO_DISPONIBLES = new Set\(\[([\s\S]*?)\]\)/);
-const NO_DISPONIBLES = new Set(nd ? [...nd[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]) : []);
-if (!nd) avisos.push('No encontré NO_DISPONIBLES en functions/index.js: se tratarán todos los libros con precio como disponibles.');
-const vistos = new Set();
-const LIBROS = window.BOOKS.filter((b) => { if (vistos.has(b.id)) return false; vistos.add(b.id); return true; });
-function precio(b) {
-  if (window.hasEWPrintOptions(b.id)) {
-    const d = window.EW_BOOK_DEFAULTS[b.id];
-    const p = window.getEWPrice(b.id, d.tipo, d.tamano, d.acabado, d.papel);
-    if (typeof p === 'number') return p;
+htmls.forEach((h) => {
+  const t = fs.readFileSync(path.join(ROOT, h), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  const re = /(?:src|href)\s*=\s*"([^"]+)"/g; let m;
+  while ((m = re.exec(t))) {
+    let u = m[1].trim();
+    if (!u || /^(https?:|\/\/|mailto:|tel:|data:|#|javascript:)/i.test(u)) continue;
+    u = u.split('#')[0].split('?')[0];
+    if (!u || u === '/' || u.endsWith('/')) continue;
+    u = u.replace(/^\//, '');
+    usados.add(u);
+    if (/^img\//.test(u) && !HAY_IMG) continue;
+    if (/\.(html|js|css|webmanifest|xml|txt)$/.test(u) || /^img\//.test(u)) {
+      if (!existe(u) && !PAGINA_VIRTUAL.has(u)) errores.push(h + ' → enlaza a «' + u + '» y no existe');
+    }
   }
-  return typeof b.price === 'number' ? b.price : null;
+});
+
+if (existe('sitemap.xml')) {
+  const sm = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
+  const re = /<loc>https?:\/\/[^/]+\/([^<?#]*)(?:\?[^<]*)?<\/loc>/g; let m;
+  while ((m = re.exec(sm))) {
+    const u = m[1]; if (!u || !u.endsWith('.html')) continue;
+    if (!existe(u) && !PAGINA_VIRTUAL.has(u)) errores.push('sitemap.xml → «' + u + '» no existe');
+  }
 }
-const VENDIBLES = LIBROS.filter((b) => !window.isComingSoon(b) && !NO_DISPONIBLES.has(b.id) && precio(b) !== null);
 
-// ---- fechas «lastmod» reales -----------------------------------------------
-const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
-const FICHERO_FECHAS = path.join(__dirname, 'sitemap-fechas.json');
-let fechas = {};
-try { fechas = JSON.parse(fs.readFileSync(FICHERO_FECHAS, 'utf8')); } catch (e) { /* primera vez */ }
-const previo = {};
-try { for (const m of R('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g)) previo[m[1]] = m[2]; } catch (e) { /* sin sitemap previo */ }
-const huella = (txt) => crypto.createHash('sha1').update(txt).digest('hex').slice(0, 12);
-function lastmod(url, contenido) {
-  const h = huella(contenido); const e = fechas[url];
-  if (!e) fechas[url] = { hash: h, fecha: previo[url] || hoy };          // se respeta la fecha del sitemap anterior
-  else if (e.hash !== h) fechas[url] = { hash: h, fecha: hoy };           // cambió de verdad → hoy
-  return fechas[url].fecha;
+// Menú y pie iguales a la plantilla
+(function () {
+  const plantilla = (f) => fs.readFileSync(path.join(__dirname, 'plantillas', f), 'utf8').replace(/\s+$/, '');
+  const menu = plantilla('menu.html'), pie = plantilla('pie.html');
+  htmls.filter((h) => h !== 'admin.html').forEach((h) => {
+    const t = fs.readFileSync(path.join(ROOT, h), 'utf8');
+    const m = t.match(/[ \t]*<ul class="category-list">[\s\S]*?<\/ul>/), f = t.match(/<footer class="site-footer">[\s\S]*?<\/footer>/);
+    if (!m || m[0] !== menu) errores.push(h + ' → el menú no coincide con scripts/plantillas/menu.html (npm run sincronizar)');
+    if (!f || f[0] !== pie) errores.push(h + ' → el pie no coincide con scripts/plantillas/pie.html (npm run sincronizar)');
+  });
+})();
+
+function recorrer(dir) {
+  return fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? recorrer(dir + '/' + e.name) : [dir + '/' + e.name]);
 }
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+['js', 'css'].forEach((d) => existe(d) && recorrer(d).forEach((f) => {
+  if (!usados.has(f) && !/\.bak/.test(f)) avisos.push('«' + f + '» no lo usa ninguna página (¿sobra?)');
+}));
 
-// ---- páginas sueltas (.html de la raíz) ------------------------------------
-const EXCLUIDAS = new Set(['admin.html', '404.html', 'carrito.html', 'cuenta.html', 'seguimiento.html']);
-const PRIORIDAD = { 'index.html': 1.0, 'blog.html': 0.7, 'asistente.html': 0.7, 'consejo.html': 0.6, 'preguntas-frecuentes.html': 0.6,
-  'personalizado.html': 0.5, 'confeccion-manual.html': 0.5, 'quienes-somos.html': 0.5, 'envios.html': 0.5, 'devoluciones.html': 0.5,
-  'trabaja-con-nosotros.html': 0.3, 'terminos.html': 0.3, 'privacidad.html': 0.3 };
-const quitarCabecera = (h) => h.replace(/<ul class="category-list">[\s\S]*?<\/ul>/, '').replace(/<footer class="site-footer">[\s\S]*?<\/footer>/, '');
-const urls = [];
-fs.readdirSync(ROOT).filter((f) => f.endsWith('.html')).sort().forEach((f) => {
-  if (EXCLUIDAS.has(f) || /-app\.html$/.test(f) || f === 'producto.html' || f === 'categoria.html') return;
-  const html = R(f);
-  if (/<meta name="robots" content="[^"]*noindex/i.test(html)) return;
-  const loc = f === 'index.html' ? SITE + '/' : SITE + '/' + f;
-  urls.push({ loc, lastmod: lastmod(loc, quitarCabecera(html)), prio: PRIORIDAD[f] !== undefined ? PRIORIDAD[f] : 0.6, freq: 'monthly' });
-});
+['js', 'functions'].forEach((d) => existe(d) && recorrer(d).filter((f) => /\.js$/.test(f) && !/node_modules/.test(f)).forEach((f) => {
+  try { new vm.Script(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f }); }
+  catch (e) { errores.push(f + ' → error de sintaxis: ' + e.message); }
+}));
 
-// ---- catálogo, categorías, autores y libros --------------------------------
-const catalogoLoc = SITE + '/categoria.html';
-urls.push({ loc: catalogoLoc, lastmod: lastmod(catalogoLoc, VENDIBLES.map((b) => b.id + precio(b)).join('|')), prio: 0.9, freq: 'weekly' });
-Object.keys(CATEGORIAS_SEO).forEach((cat) => {
-  const ids = cat === 'novedades' ? (window.NOVEDADES_IDS || []).filter((id) => VENDIBLES.some((b) => b.id === id))
-    : VENDIBLES.filter((b) => b.category === cat).map((b) => b.id);
-  if (!ids.length) return;
-  const loc = SITE + '/categoria.html?cat=' + cat;
-  urls.push({ loc, lastmod: lastmod(loc, ids.join('|') + JSON.stringify(CATEGORIAS_SEO[cat])), prio: 0.85, freq: 'weekly' });
-});
-Object.keys(AUTORES_SEO).forEach((slug) => {
-  const ids = VENDIBLES.filter((b) => AUTORES_SEO[slug].nombres.includes(b.author)).map((b) => b.id);
-  if (ids.length < 2) return;
-  const loc = SITE + '/categoria.html?autor=' + slug;
-  urls.push({ loc, lastmod: lastmod(loc, ids.join('|') + JSON.stringify(AUTORES_SEO[slug])), prio: 0.8, freq: 'weekly' });
-});
-VENDIBLES.forEach((b) => {
-  const loc = SITE + '/producto.html?id=' + encodeURIComponent(b.id);
-  const lm = lastmod(loc, JSON.stringify([b.title, b.author, b.format, precio(b), b.description, b.cover]));
-  urls.push({ loc, lastmod: lm, prio: b.category === 'biblias' || b.category === 'elena-white' ? 0.8 : 0.7, freq: 'weekly',
-    img: SITE + '/' + b.cover, imgTitulo: b.title + ' — ' + b.author });
-  if (fs.existsSync(path.join(ROOT, 'img')) && !fs.existsSync(path.join(ROOT, b.cover))) avisos.push('Falta la portada de «' + b.id + '»: ' + b.cover);
-});
-
-// páginas que apuntan a un .html que no existe
-urls.forEach((u) => {
-  const f = u.loc.replace(SITE + '/', '').split('?')[0] || 'index.html';
-  if (/\.html$/.test(f) && !/^(producto|categoria)\.html$/.test(f) && !fs.existsSync(path.join(ROOT, f))) avisos.push('El sitemap incluye ' + f + ' y ese archivo no existe.');
-});
-
-const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
-  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' +
-  urls.map((u) => '  <url><loc>' + esc(u.loc) + '</loc><lastmod>' + u.lastmod + '</lastmod><changefreq>' + u.freq + '</changefreq><priority>' + u.prio.toFixed(2) + '</priority>' +
-    (u.img ? '<image:image><image:loc>' + esc(u.img) + '</image:loc><image:title>' + esc(u.imgTitulo) + '</image:title></image:image>' : '') + '</url>').join('\n') +
-  '\n</urlset>\n';
-fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), xml);
-fs.writeFileSync(FICHERO_FECHAS, JSON.stringify(fechas, null, 1) + '\n');
-
-// ---- feed de Google Merchant Center ----------------------------------------
-const limpio = (s, max) => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
-const items = VENDIBLES.map((b) => {
-  const envio = b.freeShipping ? 0 : Envios.costeEnvio('ES', 1);
-  return '    <item>\n' +
-    '      <g:id>' + esc(b.id) + '</g:id>\n' +
-    '      <title>' + esc(limpio(b.title + (b.author ? ' — ' + b.author : ''), 150)) + '</title>\n' +
-    '      <description>' + esc(limpio(b.description || b.title, 4900)) + '</description>\n' +
-    '      <link>' + esc(SITE + '/producto.html?id=' + encodeURIComponent(b.id)) + '</link>\n' +
-    '      <g:image_link>' + esc(SITE + '/' + b.cover) + '</g:image_link>\n' +
-    '      <g:availability>in_stock</g:availability>\n' +
-    '      <g:price>' + precio(b).toFixed(2) + ' EUR</g:price>\n' +
-    '      <g:condition>new</g:condition>\n' +
-    '      <g:brand>' + esc(limpio(b.author || 'Librería tu mayor tesoro', 70)) + '</g:brand>\n' +
-    '      <g:identifier_exists>no</g:identifier_exists>\n' +
-    '      <g:google_product_category>784</g:google_product_category>\n' +
-    '      <g:product_type>' + esc(limpio(b.categoryLabel || b.category, 100)) + '</g:product_type>\n' +
-    '      <g:shipping><g:country>ES</g:country><g:service>Estándar</g:service><g:price>' + envio.toFixed(2) + ' EUR</g:price></g:shipping>\n' +
-    '    </item>';
-});
-const feed = '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">\n  <channel>\n' +
-  '    <title>Librería tu mayor tesoro</title>\n    <link>' + SITE + '</link>\n    <description>Biblias, libros de Elena G. White y literatura cristiana</description>\n' +
-  items.join('\n') + '\n  </channel>\n</rss>\n';
-fs.writeFileSync(path.join(ROOT, 'google-merchant.xml'), feed);
-
-console.log('✔ SEO generado: sitemap.xml (' + urls.length + ' URLs, ' + VENDIBLES.length + ' libros) y google-merchant.xml (' + items.length + ' productos).');
 avisos.forEach((a) => console.log('⚠️  ' + a));
-````
-
-## File: scripts/sincronizar-cabecera-pie.js
-````javascript
-// ============================================================================
-// sincronizar-cabecera-pie.js — un solo sitio para el MENÚ y el PIE de página.
-//   npm run sincronizar
-// El menú de categorías y el pie están escritos en el HTML de cada página (así
-// salen al instante y también sin JavaScript). Para no editar 30 archivos a
-// mano, edita las plantillas y ejecuta este script:
-//     scripts/plantillas/menu.html   → <ul class="category-list"> del menú
-//     scripts/plantillas/pie.html    → <footer class="site-footer"> entero
-// Lo copia en todas las páginas .html de la raíz (menos admin.html). Es seguro
-// repetirlo: si ya está igual, no toca nada. La pestaña «activa» del menú la
-// marca solo js/core/main.js según la página en la que estés.
-// ============================================================================
-const fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..');
-const leer = (f) => fs.readFileSync(f, 'utf8');
-const menu = leer(path.join(__dirname, 'plantillas', 'menu.html')).replace(/\s+$/, '');
-const pie = leer(path.join(__dirname, 'plantillas', 'pie.html')).replace(/\s+$/, '');
-const RE_MENU = /[ \t]*<ul class="category-list">[\s\S]*?<\/ul>/;
-const RE_PIE = /<footer class="site-footer">[\s\S]*?<\/footer>/;
-let cambiadas = 0, sinBloque = [];
-fs.readdirSync(ROOT).filter((f) => f.endsWith('.html') && f !== 'admin.html').sort().forEach((f) => {
-  const p = path.join(ROOT, f); const orig = leer(p); let t = orig;
-  if (RE_MENU.test(t)) t = t.replace(RE_MENU, () => menu); else sinBloque.push(f + ' (menú)');
-  if (RE_PIE.test(t)) t = t.replace(RE_PIE, () => pie); else sinBloque.push(f + ' (pie)');
-  if (t !== orig) { fs.writeFileSync(p, t); cambiadas++; console.log('actualizada: ' + f); }
-});
-console.log(cambiadas ? '\n' + cambiadas + ' página(s) actualizadas.' : 'Todo estaba ya sincronizado.');
-if (sinBloque.length) console.log('⚠️  Sin bloque que sustituir: ' + sinBloque.join(', '));
+if (errores.length) { errores.forEach((e) => console.error('✖ ' + e)); console.error('\n' + errores.length + ' problema(s). Corrígelos antes de desplegar.'); process.exit(1); }
+console.log('✔ Web comprobada: ' + htmls.length + ' páginas, sin enlaces rotos ni errores de sintaxis.');
 ````
 
 ## File: scripts/sitemap-fechas.json
@@ -12297,380 +13788,254 @@ if (sinBloque.length) console.log('⚠️  Sin bloque que sustituir: ' + sinBloq
 }
 ````
 
-## File: .editorconfig
-````
-root = true
+## File: scripts/verificar-catalogo.js
+````javascript
+// ============================================================================
+// verificar-catalogo.js — se ejecuta SOLO antes de cada «firebase deploy»
+// (está enlazado en firebase.json → "predeploy"). No tienes que acordarte.
+//
+// 1) SINCRONIZA: si has añadido un libro nuevo a js/data/books-data.js, lo copia
+//    él mismo al catálogo del servidor (functions/index.js); y si has cambiado
+//    el precio de un libro de precio fijo, actualiza también el del servidor.
+// 2) COMPRUEBA que web y servidor coinciden (precios, portadas, envío...).
+//    Si encuentra algo que no puede arreglar solo, PARA el despliegue y
+//    explica qué pasa. Si todo va bien, el despliegue continúa.
+// También puedes ejecutarlo a mano:  node scripts/verificar-catalogo.js
+// ============================================================================
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..'); // raíz del proyecto (este archivo vive en scripts/)
+const R = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+global.window = {};
+eval(R('js/data/ew-pricing.js')); eval(R('js/data/books-data.js'));
+const server = require(ROOT + '/functions/ew-pricing.js');
 
-[*]
-charset = utf-8
-indent_style = space
-indent_size = 2
-insert_final_newline = true
-````
-
-## File: .firebaserc
-````
-{
-  "projects": {
-    "default": "libreria-tu-mayor-tesoro"
-  },
-  "targets": {},
-  "etags": {}
-}
-````
-
-## File: categoria-app.html
-````html
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<script src="js/core/cookies.js" defer></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Catálogo — Librería tu mayor tesoro</title>
-<meta name="description" content="Explora el catálogo de Librería tu mayor tesoro: Biblias, obras de Elena G. White, salud y familia y profecía. Filtra por categoría, precio, formato y autor.">
-<link rel="canonical" href="https://libreriatumayortesoro.com/categoria.html">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Librería tu mayor tesoro">
-<meta property="og:title" content="Catálogo — Librería tu mayor tesoro">
-<meta property="og:description" content="Explora el catálogo de Librería tu mayor tesoro: Biblias, obras de Elena G. White, salud y familia y profecía. Filtra por categoría, precio, formato y autor.">
-<meta property="og:url" content="https://libreriatumayortesoro.com/categoria.html">
-<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Catálogo — Librería tu mayor tesoro">
-<meta name="twitter:description" content="Explora el catálogo de Librería tu mayor tesoro: Biblias, obras de Elena G. White, salud y familia y profecía. Filtra por categoría, precio, formato y autor.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#20304f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    { "@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://libreriatumayortesoro.com/" },
-    { "@type": "ListItem", "position": 2, "name": "Catálogo", "item": "https://libreriatumayortesoro.com/categoria.html" }
-  ]
-}
-</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
-</head>
-<body>
-
-<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-<header class="site-header">
-  <div class="container header-top">
-    <a href="index.html" class="brand">
-      <span class="brand-mark">L</span>
-      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-    </a>
-
-    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
-      <button type="submit">Buscar</button>
-    </form>
-
-    <div class="header-actions">
-      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </a>
-      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        <span class="cart-count" data-cart-count hidden>0</span>
-      </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
-    <div class="container">
-      <ul class="category-list">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
-        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
-        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
-        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
-        <li><a href="personalizado.html">Personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
-        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
-      </ul>
-    </div>
-  </nav>
-</header>
-
-<main id="main-content">
-  <div class="shop-page container">
-    <nav class="breadcrumb" aria-label="Ruta de navegación">
-      <a href="index.html">Inicio</a>
-      <span>/</span>
-      <span class="breadcrumb-current" data-breadcrumb-current>Catálogo</span>
-    </nav>
-
-    <div class="shop-head">
-      <div>
-        <span class="eyebrow">Catálogo</span>
-        <h1 class="section-title" data-shop-title>Todos los libros</h1>
-        <p class="shop-lede" data-shop-lede hidden></p>
-        <p class="shop-count" id="resultsCount">4 resultados</p>
-      </div>
-      <button class="btn btn--outline filter-toggle" id="filterToggle" type="button" aria-expanded="false" aria-controls="shopFilters">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="9" y2="18"/></svg>
-        Filtros
-      </button>
-    </div>
-
-    <div class="subcategory-bar" id="subcategoryBar" hidden></div>
-
-    <div class="shop-layout">
-      <aside class="shop-filters" id="shopFilters">
-        <div class="filters-head">
-          <h2>Filtros</h2>
-          <button class="filters-clear" id="filtersClear" type="button">Limpiar todo</button>
-        </div>
-
-        <!-- Filtro "¿Qué busca tu alma hoy?": lo pinta js/pages/shop.js a partir
-             de window.NEEDS (js/data/books-data.js). -->
-        <div id="needFilterGroup"></div>
-
-        <div class="filter-group">
-          <h3>Categoría</h3>
-          <label class="filter-check"><input type="checkbox" name="category" value="biblias"><span>Biblias</span></label>
-          <label class="filter-check"><input type="checkbox" name="category" value="elena-white"><span>Elena G. White</span></label>
-          <label class="filter-check"><input type="checkbox" name="category" value="salud"><span>Salud y familia</span></label>
-          <label class="filter-check"><input type="checkbox" name="category" value="profecia"><span>Profecía</span></label>
-          <label class="filter-check"><input type="checkbox" name="category" value="devocionales"><span>Devocionales</span></label>
-          <label class="filter-check"><input type="checkbox" name="category" value="vida-cristiana"><span>Vida cristiana</span></label>
-          <label class="filter-check"><input type="checkbox" name="category" value="infantil"><span>Infantil y juvenil</span></label>
-          <label class="filter-check"><input type="checkbox" name="category" value="doctrina"><span>Doctrina y creencias</span></label>
-          <label class="filter-check"><input type="checkbox" name="category" value="regalos"><span>Regalos y papelería</span></label>
-          <label class="filter-check"><input type="checkbox" name="category" value="otros-idiomas"><span>Otros idiomas</span></label>
-        </div>
-
-        <div class="filter-group">
-          <h3>Precio</h3>
-          <label class="filter-check"><input type="checkbox" name="price" value="0-10"><span>Menos de 10&nbsp;€</span></label>
-          <label class="filter-check"><input type="checkbox" name="price" value="10-25"><span>10&nbsp;€ – 25&nbsp;€</span></label>
-          <label class="filter-check"><input type="checkbox" name="price" value="25-50"><span>25&nbsp;€ – 50&nbsp;€</span></label>
-          <label class="filter-check"><input type="checkbox" name="price" value="50-999"><span>Más de 50&nbsp;€</span></label>
-        </div>
-
-        <div class="filter-group">
-          <h3>Formato</h3>
-          <label class="filter-check"><input type="checkbox" name="format" value="tapa-dura"><span>Tapa dura</span></label>
-          <label class="filter-check"><input type="checkbox" name="format" value="bolsillo"><span>Bolsillo</span></label>
-          <label class="filter-check"><input type="checkbox" name="format" value="rustica"><span>Rústica</span></label>
-        </div>
-
-        <div class="filter-group">
-          <h3>Autor</h3>
-          <label class="filter-check"><input type="checkbox" name="author" value="elena-g-white"><span>Elena G. White</span></label>
-          <label class="filter-check"><input type="checkbox" name="author" value="sociedades-biblicas-unidas"><span>Sociedades Bíblicas Unidas</span></label>
-          <label class="filter-check"><input type="checkbox" name="author" value="andrews-university"><span>Andrews University</span></label>
-          <label class="filter-check"><input type="checkbox" name="author" value="arthur-s-maxwell"><span>Arthur S. Maxwell</span></label>
-          <label class="filter-check"><input type="checkbox" name="author" value="varios-autores"><span>Varios autores</span></label>
-          <label class="filter-check"><input type="checkbox" name="author" value="iglesia-adventista-del-septimo-dia"><span>Iglesia Adventista del Séptimo Día</span></label>
-        </div>
-
-        <!-- Filtro «Idioma»: lo pinta js/pages/shop.js (solo si hay libros en más de un idioma). -->
-        <div id="languageFilterGroup"></div>
-
-        <div id="dynamicFilterGroups"></div>
-
-        <button class="btn btn--primary btn--block filters-apply-mobile" id="filtersApplyMobile" type="button">Ver resultados</button>
-      </aside>
-
-      <div class="shop-results">
-        <div class="shop-toolbar">
-          <div class="active-filters" id="activeFilters" hidden></div>
-          <div class="shop-sort">
-            <label for="perPageSelect">Ver</label>
-            <select id="perPageSelect">
-              <option value="10">10 por página</option>
-              <option value="20" selected>20 por página</option>
-              <option value="40">40 por página</option>
-              <option value="60">60 por página</option>
-              <option value="80">80 por página</option>
-              <option value="100">100 por página</option>
-            </select>
-          </div>
-          <div class="shop-sort">
-            <label for="sortSelect">Ordenar por</label>
-            <select id="sortSelect">
-              <option value="relevance">Relevancia</option>
-              <option value="price-asc">Precio: menor a mayor</option>
-              <option value="price-desc">Precio: mayor a menor</option>
-              <option value="title-asc">Título: A–Z</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="empty-results" id="emptyResults" hidden>
-          <p>Ahora mismo no tenemos ningún libro que coincida con esos filtros. Seguimos ampliando el catálogo poco a poco.</p>
-          <p class="empty-results-actions">
-            <button type="button" class="btn btn--outline btn--sm" id="emptyResultsClear">Quitar filtros</button>
-            <a href="mailto:libreriamayortesoro@gmail.com" class="btn btn--gold btn--sm">¿Buscas algo en concreto? Escríbenos</a>
-          </p>
-        </div>
-
-        <div class="book-grid" id="bookGrid">
-        <!-- shop.js rellena este grid con el catálogo de js/data/books-data.js -->
-        </div>  
-
-        <nav class="pagination" id="pagination" aria-label="Paginación">
-          <!-- shop.js genera aquí los enlaces de página según el nº de resultados y el "por página" elegido -->
-        </nav>
-      </div>
-    </div>
-  </div>
-</main>
-
-<footer class="site-footer">
-  <div class="container footer-top">
-    <div class="footer-brand">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-      </a>
-      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
-      <div class="footer-social">
-        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
-      <ul class="footer-links">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="personalizado.html">Pedidos personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
-      <ul class="footer-links">
-        <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
-        <li><a href="recursos.html">Recursos de lectura</a></li>
-        <li><a href="glosario.html">Glosario de términos</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
-      <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
-        <li><a href="envios.html">Envíos y entregas</a></li>
-        <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
-    </div>
-  </div>
-  <div class="container footer-bottom">
-    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
-      <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
-      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
-    </div>
-  </div>
-</footer>
-
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-<script src="js/core/config.js"></script>
-<script src="js/core/auth.js"></script>
-<script src="js/core/cart.js"></script>
-<script src="js/core/gift-options.js"></script>
-<script src="js/data/books-data.js"></script>
-<script src="js/data/ew-pricing.js"></script>
-<script src="js/core/wishlist.js"></script>
-<script src="js/pages/shop.js"></script>
-<script src="js/pages/cover-carousel.js"></script>
-<script src="js/core/search.js"></script>
-<script src="js/core/main.js"></script>
-</body>
-</html>
-````
-
-## File: firestore.indexes.json
-````json
-{
-  "indexes": [
-    {
-      "collectionGroup": "pedidos",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "uid", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "resenas",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "estado", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
-      ]
+// ---- 1) Sincronización automática web → servidor ---------------------------
+function sincronizar() {
+  const fsx = require('fs'); const f = path.join(ROOT, 'functions/index.js');
+  let txt = fsx.readFileSync(f, 'utf8'); const hechos = [];
+  const cuerpo = () => txt.slice(txt.indexOf('const CATALOGO = {'));
+  const tiene = (id) => new RegExp('^  "' + id.replace(/[-]/g, '\\-') + '": \\{', 'm').test(cuerpo());
+  const nuevos = [];
+  window.BOOKS.forEach((b) => {
+    if (nuevos.indexOf(b.id) !== -1) return;
+    if (!tiene(b.id)) {
+      const e = { title: b.title, format: b.format || '', price: b.price, author: b.author || '', category: b.category || '', categoryLabel: b.categoryLabel || '', cover: b.cover || '', description: b.description || '' };
+      if (b.freeShipping) e.freeShipping = true;
+      const bloque = '  ' + JSON.stringify(b.id) + ': ' + JSON.stringify(e, null, 4).replace(/\n/g, '\n  ') + ',\n';
+      txt = txt.replace('const CATALOGO = {\n', 'const CATALOGO = {\n' + bloque);
+      nuevos.push(b.id); hechos.push('Libro nuevo añadido al servidor: ' + b.id);
+    } else if (!window.hasEWPrintOptions(b.id)) {
+      const ini = txt.indexOf('\n  "' + b.id + '": {'); const fin = txt.indexOf('\n  },', ini);
+      const trozo = txt.slice(ini, fin); const m = trozo.match(/"?price"?: ([\d.]+),/);
+      if (m && Math.abs(parseFloat(m[1]) - b.price) > 0.005) {
+        txt = txt.slice(0, ini) + trozo.replace(/("?price"?: )[\d.]+,/, '$1' + b.price + ',') + txt.slice(fin);
+        hechos.push('Precio actualizado en el servidor: ' + b.id + ' (' + m[1] + ' → ' + b.price + ')');
+      }
     }
-  ],
-  "fieldOverrides": []
+  });
+  if (hechos.length) fsx.writeFileSync(f, txt);
+  return hechos;
 }
+const hechos = sincronizar();
+hechos.forEach((h) => console.log('SINCRONIZADO: ' + h));
+
+const src = R('functions/index.js');
+
+const i0 = src.indexOf('const CATALOGO = {'); let d = 0, j = src.indexOf('{', i0), end = j;
+for (let k = j; k < src.length; k++) { if (src[k] === '{') d++; if (src[k] === '}') { d--; if (d === 0) { end = k + 1; break; } } }
+const CAT = eval('(' + src.slice(j, end) + ')');
+const pv = src.match(/PORTADAS_VALIDAS = \{([\s\S]*?)\};/)[1];
+const validas = [...pv.matchAll(/"?([a-z-]+)"?\s*:/g)].map((m) => m[1]);
+
+const errores = [], avisos = [];
+
+// ---- Tarifas de envío: web y servidor deben ser IDÉNTICAS -------------------
+// (js/data/shipping-rates.js y functions/shipping-rates.js). Si cambias una, copia
+// el archivo entero encima de la otra.
+(function comprobarEnvios() {
+  const web = R('js/data/shipping-rates.js').replace(/\r\n/g, '\n');
+  const srv = R('functions/shipping-rates.js').replace(/\r\n/g, '\n');
+  if (web !== srv) errores.push('Las tarifas de envío de js/data/shipping-rates.js y functions/shipping-rates.js NO son iguales: copia el archivo entero de uno sobre el otro.');
+  const SR = require(ROOT + '/functions/shipping-rates.js');
+  SR.ORDEN.forEach((c) => {
+    if (SR.PAISES[c].costes.length !== SR.TRAMOS.length) errores.push('Envío ' + c + ': hay ' + SR.PAISES[c].costes.length + ' precios y ' + SR.TRAMOS.length + ' tramos.');
+  });
+  if (!/require\(\s*["']\.\/shipping-rates["']\s*\)/.test(src)) errores.push('functions/index.js no usa shipping-rates.js: el servidor cobraría un envío distinto al de la web.');
+})();
+const B = window.BOOKS;
+const vistos = {}; B.forEach((b) => { vistos[b.id] = (vistos[b.id] || 0) + 1; });
+Object.entries(vistos).filter((x) => x[1] > 1).forEach((x) => avisos.push('ID repetido en books-data.js (se usa solo el primero): ' + x[0]));
+
+// Redirecciones de fichas fusionadas: la web (JS) y el servidor (301 para Google) deben coincidir.
+if (JSON.stringify(window.EW_MERGED_REDIRECTS || {}) !== JSON.stringify(server.EW_MERGED_REDIRECTS || {})) {
+  errores.push('EW_MERGED_REDIRECTS de js/data/ew-pricing.js y de functions/ew-pricing.js no coinciden: cópialo igual en los dos.');
+}
+
+B.forEach((b) => {
+  const c = CAT[b.id];
+  if (!c) { errores.push('«' + b.id + '» está en la web pero NO en CATALOGO (functions/index.js): el pedido fallaría.'); return; }
+  const ew = window.hasEWPrintOptions(b.id);
+  if (!ew && Math.abs(c.price - b.price) > 0.005) errores.push('«' + b.id + '»: precio web ' + b.price + ' ≠ servidor ' + c.price);
+  if (!!b.freeShipping !== !!c.freeShipping) errores.push('«' + b.id + '»: envío gratis distinto entre web y servidor.');
+  if (ew) {
+    const dft = window.EW_BOOK_DEFAULTS[b.id];
+    const p = window.getEWPrice(b.id, dft.tipo, dft.tamano, dft.acabado, dft.papel);
+    if (Math.abs(p - b.price) > 0.005) avisos.push('«' + b.id + '»: en la ficha se cobra ' + p + ' € por defecto, pero la tarjeta muestra ' + b.price + ' €.');
+  }
+  window.bookCovers(b).forEach((cv) => {
+    if (!validas.includes(cv.style)) errores.push('«' + b.id + '»: la portada "' + cv.style + '" no está en PORTADAS_VALIDAS del servidor.');
+  });
+});
+
+// ---- 3) Ficha COMPLETA: avisa si a un libro le falta algún campo --------------
+// (no para el despliegue: solo te dice qué falta, para que no se te olvide
+// nada al subir un libro nuevo).
+const ORDEN_PORTADAS = ['ilustrada', 'tipografica-clara', 'tipografica-oscura', 'clasica'];
+const CON_TEMA = ['elena-white', 'infantil', 'doctrina', 'otros-idiomas'];
+const HAY_IMG = fs.existsSync(path.join(ROOT, 'img')); // si no está la carpeta img (p. ej. un zip parcial), no se comprueban ficheros
+const faltas = {};
+const falta = (b, txt) => { (faltas[b.id] = faltas[b.id] || []).push(txt); };
+B.forEach((b) => {
+  if (!b.description || b.description.length < 40) falta(b, 'descripción (muy corta o vacía)');
+  if (!b.idioma) falta(b, 'idioma');
+  if (!b.cover) falta(b, 'portada principal («cover»)');
+  if (!(window.BOOK_NEEDS[b.id] || []).length) falta(b, '«¿Qué busca tu alma hoy?» (BOOK_NEEDS)');
+  if (CON_TEMA.includes(b.category) && !(b.subcategory || []).length) falta(b, 'tema («subcategory»)');
+  const cv = window.bookCovers(b);
+  if (b.covers) {
+    const estilos = cv.map((c) => c.style).filter((x) => ORDEN_PORTADAS.includes(x));
+    const esperado = ORDEN_PORTADAS.filter((x) => estilos.includes(x));
+    if (estilos.join() !== esperado.join()) falta(b, 'orden de portadas (debe ser: ilustrada, tipográfica clara, tipográfica oscura, clásica)');
+    if (cv[0] && b.cover && cv[0].file !== b.cover) falta(b, 'la primera portada no coincide con «cover»');
+    if (b.category === 'otros-idiomas' && estilos.length < 4) falta(b, 'las 4 portadas (ilustrada, clara, oscura y clásica)');
+  }
+  cv.forEach((c) => {
+    ['', '.webp'].forEach((ext) => {
+      const fichero = ext ? c.file.replace(/\.jpg$/i, ext) : c.file;
+      if (HAY_IMG && !fs.existsSync(path.join(ROOT, fichero))) falta(b, 'fichero de imagen que no existe: ' + fichero);
+    });
+  });
+  if ((b.comingSoon || b.badge === 'Nuevo') && !(window.NOVEDADES_IDS || []).includes(b.id) && b.category === 'otros-idiomas') falta(b, 'aparecer en «Novedades» (NOVEDADES_IDS)');
+  if (b.category === 'otros-idiomas' && (!b.idioma || b.idioma === 'Español')) falta(b, 'idioma distinto de español (está en «Otros idiomas»)');
+  if (b.idioma && b.idioma !== 'Español' && b.category !== 'otros-idiomas') falta(b, 'categoría «otros-idiomas» (no está en español)');
+});
+const conFaltas = Object.keys(faltas);
+if (conFaltas.length) {
+  console.log('\nFICHAS INCOMPLETAS (' + conFaltas.length + ' libros) — no bloquea el despliegue:');
+  conFaltas.slice(0, 25).forEach((id) => console.log('  · ' + id + ' → falta: ' + faltas[id].join('; ')));
+  if (conFaltas.length > 25) console.log('  … y ' + (conFaltas.length - 25) + ' más.');
+} else {
+  console.log('\nFICHAS COMPLETAS: todos los libros tienen descripción, idioma, tema, necesidades y portadas.');
+}
+
+// Cliente y servidor deben dar el mismo precio en TODAS las combinaciones.
+let comb = 0;
+B.filter((b) => window.hasEWPrintOptions(b.id)).forEach((b) => {
+  ['blanda', 'dura'].forEach((t) => (window.EW_SIZES_BY_TIPO[t] || []).forEach((z) => ['mate', 'brillo'].forEach((a) => ['offset', 'crema', 'semi'].forEach((p) => {
+    comb++;
+    const x = window.getEWPrice(b.id, t, z.slug, a, p), y = server.getEWPrice(b.id, t, z.slug, a, p);
+    if (x !== y) errores.push('«' + b.id + '» ' + [t, z.slug, a, p].join('/') + ': navegador ' + x + ' ≠ servidor ' + y);
+  }))));
+});
+(window.EW_COLLECTIONS ? Object.keys(window.EW_COLLECTIONS) : []).forEach((id) => {
+  if (!server.hasEWPrintOptions(id)) errores.push('La colección «' + id + '» no está configurada en el servidor (functions/ew-pricing.js).');
+});
+
+console.log('Libros revisados: ' + B.length + ' | combinaciones de precio comparadas: ' + comb);
+avisos.forEach((a) => console.log('AVISO: ' + a));
+if (errores.length) { errores.forEach((e) => console.log('ERROR: ' + e)); console.log('\n' + errores.length + ' ERROR(ES). No despliegues todavía.'); process.exit(1); }
+console.log('\nTODO CORRECTO: web y servidor están de acuerdo.');
+````
+
+## File: .gitignore
+````
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+firebase-debug.log*
+firebase-debug.*.log*
+
+# Firebase cache
+.firebase/
+
+# Firebase config
+
+# Uncomment this if you'd like others to create their own Firebase project.
+# For a team working on the same Firebase project(s), it is recommended to leave
+# it commented so all members can deploy to the same project(s) in .firebaserc.
+# .firebaserc
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Directory for instrumented libs generated by jscoverage/JSCover
+lib-cov
+
+# Coverage directory used by tools like istanbul
+coverage
+
+# nyc test coverage
+.nyc_output
+
+# Grunt intermediate storage (http://gruntjs.com/creating-plugins#storing-task-files)
+.grunt
+
+# Bower dependency directory (https://bower.io/)
+bower_components
+
+# node-waf configuration
+.lock-wscript
+
+# Compiled binary addons (http://nodejs.org/api/addons.html)
+build/Release
+
+# Dependency directories
+node_modules/
+
+# Optional npm cache directory
+.npm
+
+# Optional eslint cache
+.eslintcache
+
+# Optional REPL history
+.node_repl_history
+
+# Output of 'npm pack'
+*.tgz
+
+# Yarn Integrity file
+.yarn-integrity
+
+# dotenv environment variables file
+.env
+
+# dataconnect generated files
+.dataconnect
+
+# Temporales de Office
+~$*
+
+# Copias de seguridad y restos
+*.bak
+*.bak-*
+_archivo/
+
+# Salida de repomix y ficheros de sistema
+repomix-output.md
+.DS_Store
+Thumbs.db
+
+# Material de entrada de los scripts (se copia a img/ al ejecutarlos)
+libros-nuevos/
+portadas-clasicas/
 ````
 
 ## File: google-merchant.xml
@@ -14005,329 +15370,86 @@ insert_final_newline = true
 </rss>
 ````
 
-## File: repomix.config.json
+## File: package.json
 ````json
 {
-  "output": {
-    "filePath": "repomix-output.md",
-    "style": "markdown"
-  },
-  "ignore": {
-    "customPatterns": [
-      "node_modules/**",
-      ".git/**",
-      ".firebase/**",
-      "img/**",
-      "*.png",
-      "*.ico",
-      "*.svg",
-      "*.webp",
-      "package-lock.json",
-      "skills-lock.json"
-    ]
+  "name": "libreria-tu-mayor-tesoro",
+  "private": true,
+  "description": "Web de Librería tu mayor tesoro (Firebase Hosting + Functions). HTML/CSS/JS sin build.",
+  "scripts": {
+    "verificar": "node scripts/verificar-catalogo.js",
+    "comprobar": "node scripts/comprobar-web.js",
+    "seo": "node scripts/generar-seo.js",
+    "sincronizar": "node scripts/sincronizar-cabecera-pie.js",
+    "libros:anadir": "node scripts/anadir-libros.js",
+    "portadas:anadir": "node scripts/anadir-portadas.js",
+    "servir": "firebase emulators:start --only hosting",
+    "deploy": "firebase deploy",
+    "deploy:web": "firebase deploy --only hosting",
+    "deploy:functions": "firebase deploy --only functions"
   }
 }
 ````
 
-## File: security.txt
+## File: storage.rules
 ````
-# Cómo avisarnos de un fallo de seguridad en libreriatumayortesoro.com
-Contact: mailto:libreriamayortesoro@gmail.com
-Expires: 2027-11-20T00:00:00.000Z
-Preferred-Languages: es, en
-Canonical: https://libreriatumayortesoro.com/security.txt
-````
+rules_version = '2';
 
-## File: functions/shipping-rates.js
-````javascript
 // ==========================================================================
-// Tarifas de envío por país y nº de ejemplares — Librería tu mayor tesoro
-//
-// 👉 ESTE ARCHIVO ES IDÉNTICO EN DOS SITIOS (js/data/shipping-rates.js para la web
-//    y functions/shipping-rates.js para el servidor). Si cambias algo, cámbialo
-//    en los dos (copia y pega el archivo entero). «node verificar-catalogo.js»
-//    —que se ejecuta solo antes de cada «firebase deploy»— PARA el despliegue
-//    si no son idénticos.
-//
-// Cómo se calcula lo que paga el cliente:
-//    precio al cliente = lo que te cuesta a ti (tabla COSTES) + RECARGO (1,10 €)
-//    Sin redondeos a números "bonitos": justo tu coste + 1,10 €.
-//
-// Los costes son los de tu tabla del transportista, por tramo de ejemplares
-// (cada colección cuenta como los libros que lleva; los extras de regalo no).
-// El Reino Unido te lo cobran en LIBRAS: se pasa a euros con TASA_GBP_EUR
-// (mira «TASA_GBP_EUR» abajo) y luego se suma el recargo en euros.
-// ==========================================================================
-(function (root) {
-  'use strict';
-
-  var RECARGO = 1.10;       // € que se suman a tu coste (exactos)
-  var TASA_GBP_EUR = 1.20;  // 1 £ = 1,20 € → revísala de vez en cuando (solo afecta al Reino Unido)
-
-  // Tramos de ejemplares: "hasta" es el máximo de cada tramo.
-  var TRAMOS = [
-    { hasta: 2,        etiqueta: '1 – 2' },
-    { hasta: 9,        etiqueta: '3 – 9' },
-    { hasta: 49,       etiqueta: '10 – 49' },
-    { hasta: 99,       etiqueta: '50 – 99' },
-    { hasta: 249,      etiqueta: '100 – 249' },
-    { hasta: 499,      etiqueta: '250 – 499' },
-    { hasta: Infinity, etiqueta: '500 +' }
-  ];
-
-  // Lo que te cuesta a ti, por país y tramo (mismo orden que TRAMOS).
-  var PAISES = {
-    ES: { nombre: 'España',       moneda: 'EUR', costes: [5.91, 5.59, 5.01, 4.48, 4.08, 3.73, 3.73] },
-    PT: { nombre: 'Portugal',     moneda: 'EUR', costes: [5.91, 5.59, 5.01, 4.48, 4.08, 3.73, 3.73] },
-    FR: { nombre: 'Francia',      moneda: 'EUR', costes: [7.72, 7.12, 6.78, 6.51, 6.25, 6.00, 5.50] },
-    DE: { nombre: 'Alemania',     moneda: 'EUR', costes: [7.42, 6.43, 5.99, 5.82, 5.72, 5.71, 5.71] },
-    NL: { nombre: 'Países Bajos', moneda: 'EUR', costes: [8.89, 8.52, 8.21, 7.30, 6.18, 5.07, 4.33] },
-    GB: { nombre: 'Reino Unido',  moneda: 'GBP', costes: [7.50, 6.85, 6.32, 6.04, 5.79, 5.55, 5.55] }
-  };
-  var ORDEN = ['ES', 'PT', 'FR', 'DE', 'NL', 'GB'];
-
-  function indiceTramo(numLibros) {
-    var n = Math.max(1, Math.floor(Number(numLibros) || 1));
-    for (var i = 0; i < TRAMOS.length; i++) if (n <= TRAMOS[i].hasta) return i;
-    return TRAMOS.length - 1;
-  }
-
-  // Céntimos que paga el cliente (número entero → sin errores de decimales).
-  function centimosTramo(pais, i) {
-    var p = PAISES[pais];
-    if (!p) return null;
-    var coste = p.costes[i];
-    var centimosCoste = p.moneda === 'GBP' ? Math.round(coste * 100 * TASA_GBP_EUR) : Math.round(coste * 100);
-    return centimosCoste + Math.round(RECARGO * 100);
-  }
-
-  // Euros de envío para un país y un nº de ejemplares.
-  function costeEnvio(pais, numLibros) {
-    var c = centimosTramo(pais, indiceTramo(numLibros));
-    return c === null ? null : c / 100;
-  }
-
-  function paisValido(pais) { return Object.prototype.hasOwnProperty.call(PAISES, pais); }
-
-  // Valida y normaliza el código postal de cada país.
-  // Devuelve { ok: true, cp: '...' } o { ok: false, mensaje: '...' }.
-  function validarCP(pais, cpBruto) {
-    var cp = String(cpBruto == null ? '' : cpBruto).trim();
-    var m;
-    switch (pais) {
-      case 'ES':
-        cp = cp.replace(/\s+/g, '');
-        if (!/^\d{5}$/.test(cp) || Number(cp.slice(0, 2)) < 1 || Number(cp.slice(0, 2)) > 52) {
-          return { ok: false, mensaje: 'El código postal no es válido (5 cifras).' };
-        }
-        if (['35', '38', '51', '52'].indexOf(cp.slice(0, 2)) !== -1) {
-          return { ok: false, mensaje: 'Ahora mismo solo enviamos a la península y Baleares. Escríbenos a libreriamayortesoro@gmail.com y lo miramos.' };
-        }
-        return { ok: true, cp: cp };
-      case 'PT':
-        m = cp.replace(/\s+/g, '').match(/^(\d{4})-?(\d{3})$/);
-        if (!m) return { ok: false, mensaje: 'El código postal de Portugal no es válido (formato 1234-567).' };
-        if (m[1].charAt(0) === '9') {
-          return { ok: false, mensaje: 'Ahora mismo solo enviamos a Portugal continental (no a Azores ni Madeira). Escríbenos a libreriamayortesoro@gmail.com y lo miramos.' };
-        }
-        return { ok: true, cp: m[1] + '-' + m[2] };
-      case 'FR':
-        cp = cp.replace(/\s+/g, '');
-        if (!/^\d{5}$/.test(cp) || Number(cp.slice(0, 2)) < 1 || Number(cp.slice(0, 2)) > 98) {
-          return { ok: false, mensaje: 'El código postal de Francia no es válido (5 cifras).' };
-        }
-        if (Number(cp.slice(0, 2)) > 95) {
-          return { ok: false, mensaje: 'Ahora mismo solo enviamos a Francia metropolitana. Escríbenos a libreriamayortesoro@gmail.com y lo miramos.' };
-        }
-        return { ok: true, cp: cp };
-      case 'DE':
-        cp = cp.replace(/\s+/g, '');
-        if (!/^\d{5}$/.test(cp)) return { ok: false, mensaje: 'El código postal de Alemania no es válido (5 cifras).' };
-        return { ok: true, cp: cp };
-      case 'NL':
-        m = cp.replace(/\s+/g, '').match(/^(\d{4})([A-Za-z]{2})$/);
-        if (!m) return { ok: false, mensaje: 'El código postal de Países Bajos no es válido (formato 1234 AB).' };
-        return { ok: true, cp: m[1] + ' ' + m[2].toUpperCase() };
-      case 'GB':
-        m = cp.replace(/\s+/g, '').toUpperCase().match(/^([A-Z]{1,2}\d[A-Z\d]?)(\d[A-Z]{2})$/);
-        if (!m) return { ok: false, mensaje: 'El código postal del Reino Unido no es válido (por ejemplo SW1A 1AA).' };
-        if (/^(GY|JE|IM)/.test(m[1])) {
-          return { ok: false, mensaje: 'Ahora mismo no enviamos a las Islas del Canal ni a la Isla de Man. Escríbenos a libreriamayortesoro@gmail.com y lo miramos.' };
-        }
-        return { ok: true, cp: m[1] + ' ' + m[2] };
-      default:
-        return { ok: false, mensaje: 'País de envío no válido.' };
-    }
-  }
-
-  var API = {
-    RECARGO: RECARGO,
-    TASA_GBP_EUR: TASA_GBP_EUR,
-    TRAMOS: TRAMOS,
-    PAISES: PAISES,
-    ORDEN: ORDEN,
-    indiceTramo: indiceTramo,
-    centimosTramo: centimosTramo,
-    costeEnvio: costeEnvio,
-    paisValido: paisValido,
-    validarCP: validarCP
-  };
-
-  if (typeof module !== 'undefined' && module.exports) module.exports = API;
-  else root.ShippingRates = API;
-})(typeof window !== 'undefined' ? window : this);
-````
-
-## File: js/admin/admin-encargos.js
-````javascript
-// ==========================================================================
-// Encargos personalizados en el panel de administración (admin.html)
+// Reglas de Firebase Storage
 // --------------------------------------------------------------------------
-// Muestra las solicitudes de la colección "encargos": quién la ha pedido,
-// cómo quiere el libro, la imagen que ha subido para la portada, y permite
-// cambiar el estado y anotar el precio final que le has enviado por correo.
-// Va en un archivo aparte para no tocar js/admin/admin.js.
+// Aquí solo se guardan las imágenes que los clientes suben para la portada
+// de sus pedidos personalizados (personalizado.html). Cada cliente escribe
+// únicamente dentro de su propia carpeta, con un límite de tamaño y solo
+// imágenes, para que nadie pueda usar el almacenamiento como disco gratis.
 // ==========================================================================
-(function () {
-  var wrap = document.getElementById('adminEncargos');
-  if (!wrap) return;
+service firebase.storage {
+  match /b/{bucket}/o {
 
-  var lista = document.getElementById('adminEncargosList');
-  var vacio = document.getElementById('adminEncargosEmpty');
-
-  var ESTADOS = ['en-revision', 'presupuestado', 'aceptado', 'en-produccion', 'enviado', 'cancelado'];
-  var ETIQUETAS = {
-    'en-revision': 'En revisión',
-    presupuestado: 'Presupuesto enviado',
-    aceptado: 'Aceptado',
-    'en-produccion': 'En producción',
-    enviado: 'Enviado',
-    cancelado: 'Cancelado'
-  };
-
-  function esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-  // Solo enlaces https a Firebase Storage (ver firestore.rules): nada de «javascript:» ni webs externas.
-  function urlSegura(u) { return typeof u === 'string' && u.indexOf('https://firebasestorage.googleapis.com/') === 0; }
-  function fmtEUR(n) { return (n || 0).toFixed(2).replace('.', ',') + '\u00A0€'; }
-
-  function encargoHTML(e) {
-    var fecha = e.createdAt && e.createdAt.toDate
-      ? e.createdAt.toDate().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-      : 'Procesando…';
-
-    var opciones = ESTADOS.map(function (v) {
-      return '<option value="' + v + '"' + (e.estado === v ? ' selected' : '') + '>' + ETIQUETAS[v] + '</option>';
-    }).join('');
-
-    return '<details class="admin-order-card" data-id="' + esc(e._id) + '">' +
-      '<summary>' +
-        '<span class="admin-order-cliente">' + esc(e.libroTitulo || 'Encargo') +
-          '<small>' + esc(e.clienteNombre || '') + ' · ' + esc(e.clienteEmail || '') + '</small></span>' +
-        '<span class="admin-order-fecha">' + fecha + '</span>' +
-        '<span class="order-status">' + esc(ETIQUETAS[e.estado] || 'En revisión') + '</span>' +
-      '</summary>' +
-      '<div class="admin-order-body">' +
-        '<div class="admin-order-col">' +
-          '<h4>Cómo lo quiere</h4>' +
-          '<p class="admin-order-line">' + esc(e.cantidad || 1) + ' ejemplar(es)</p>' +
-          '<p class="admin-order-line">' + esc(e.encuadernacion || '') + ' · ' + esc(e.tamano || '') + '</p>' +
-          '<p class="admin-order-line">Cubierta ' + esc(e.acabado || '') + ' · Papel ' + esc(e.papel || '') + '</p>' +
-          (e.textoPortada ? '<p class="admin-order-line">Texto en portada: «' + esc(e.textoPortada) + '»</p>' : '') +
-          (e.notas ? '<p class="admin-order-line">Notas: ' + esc(e.notas) + '</p>' : '') +
-          (e.clienteTelefono ? '<p class="admin-order-line">Tel: ' + esc(e.clienteTelefono) + '</p>' : '') +
-        '</div>' +
-        '<div class="admin-order-col">' +
-          '<h4>Imagen para la portada</h4>' +
-          (urlSegura(e.portadaUrl)
-            ? '<a href="' + esc(e.portadaUrl) + '" target="_blank" rel="noopener noreferrer">' +
-                '<img src="' + esc(e.portadaUrl) + '" alt="Imagen enviada por el cliente" class="admin-encargo-img">' +
-              '</a>' +
-              '<p class="admin-order-line"><a href="' + esc(e.portadaUrl) + '" target="_blank" rel="noopener noreferrer">Abrir / descargar</a></p>'
-            : '<p class="admin-order-line">Sin imagen.</p>') +
-        '</div>' +
-        '<div class="admin-order-col admin-order-actions">' +
-          '<label>Estado' +
-            '<select data-encargo-estado>' + opciones + '</select>' +
-          '</label>' +
-          '<label>Precio final (€)' +
-            '<input type="number" step="0.01" min="0" data-encargo-precio value="' +
-              (typeof e.precioFinal === 'number' ? e.precioFinal : '') + '">' +
-          '</label>' +
-          '<button type="button" class="btn btn--primary btn--sm" data-encargo-guardar>Guardar</button>' +
-          '<p class="admin-order-line" data-encargo-msg hidden></p>' +
-          (typeof e.precioFinal === 'number' ? '<p class="admin-order-line">Guardado: ' + fmtEUR(e.precioFinal) + '</p>' : '') +
-          '<p class="admin-order-line"><a href="mailto:' + esc(e.clienteEmail || '') +
-            '?subject=' + encodeURIComponent('Tu pedido personalizado — Librería tu mayor tesoro') +
-            '">Escribir al cliente</a></p>' +
-        '</div>' +
-      '</div>' +
-    '</details>';
-  }
-
-  function cargar() {
-    if (!window.fbDb) return;
-    window.fbDb.collection('encargos').get().then(function (snap) {
-      var docs = [];
-      snap.forEach(function (d) {
-        var data = d.data();
-        data._id = d.id;
-        docs.push(data);
-      });
-      docs.sort(function (a, b) {
-        var fa = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
-        var fb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
-        return fb - fa;
-      });
-      vacio.hidden = docs.length > 0;
-      lista.innerHTML = docs.map(encargoHTML).join('');
-    }).catch(function (err) {
-      console.error('No se han podido cargar los encargos', err);
-    });
-  }
-
-  lista.addEventListener('click', function (e) {
-    var btn = e.target.closest('[data-encargo-guardar]');
-    if (!btn) return;
-    var card = btn.closest('[data-id]');
-    var id = card.getAttribute('data-id');
-    var estado = card.querySelector('[data-encargo-estado]').value;
-    var precioRaw = card.querySelector('[data-encargo-precio]').value;
-    var msg = card.querySelector('[data-encargo-msg]');
-
-    var cambios = { estado: estado };
-    if (precioRaw !== '') cambios.precioFinal = parseFloat(precioRaw);
-
-    btn.disabled = true;
-    window.fbDb.collection('encargos').doc(id).update(cambios).then(function () {
-      msg.textContent = 'Guardado.';
-      msg.hidden = false;
-    }).catch(function (err) {
-      console.error('No se ha podido guardar el encargo', err);
-      msg.textContent = 'No se ha podido guardar.';
-      msg.hidden = false;
-    }).finally(function () {
-      btn.disabled = false;
-    });
-  });
-
-  // Se carga cuando admin.js ya ha comprobado que eres administrador:
-  // esperamos a que el panel deje de estar oculto.
-  var dashboard = document.getElementById('adminDashboard');
-  var observer = new MutationObserver(function () {
-    if (!dashboard.hidden) {
-      observer.disconnect();
-      cargar();
+    function isAdmin() {
+      // 👉 Los mismos UID que en firestore.rules y en js/config.js
+      return request.auth != null && request.auth.uid in [
+        'EPkK3ItKBRhA5bNeqs9PKbM0svB3',
+        'RnQM0DI9orPiC66aB1ScrtyBYtA2'
+      ];
     }
-  });
-  if (dashboard) {
-    if (!dashboard.hidden) cargar();
-    else observer.observe(dashboard, { attributes: true, attributeFilter: ['hidden'] });
+
+    match /encargos/{uid}/{archivo} {
+      allow read: if request.auth != null &&
+        (request.auth.uid == uid || isAdmin());
+
+      allow create: if request.auth != null &&
+        request.auth.uid == uid &&
+        request.resource.size < 8 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|png|webp)');
+
+      // Una vez subida, la imagen no se modifica ni se borra desde la web
+      // (así queda constancia de lo que pidió el cliente).
+      allow update, delete: if false;
+    }
+
+    // Fotos que los clientes añaden a sus opiniones sobre un libro
+    // (producto.html, pestaña "Opiniones"). Cada persona escribe solo
+    // dentro de su propia carpeta; una vez subida no se puede modificar,
+    // solo se sube una nueva si borra la opinión y deja otra. Son públicas
+    // de lectura porque se muestran a cualquiera en la ficha del libro.
+    match /resenas/{productId}/{uid}/{archivo} {
+      allow read: if true;
+
+      allow create: if request.auth != null &&
+        request.auth.uid == uid &&
+        request.resource.size < 8 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|png|webp)');
+
+      allow update, delete: if false;
+    }
+
+    // Todo lo demás, cerrado.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
   }
-})();
+}
 ````
 
 ## File: js/admin/admin.js
@@ -14676,1124 +15798,6 @@ Canonical: https://libreriatumayortesoro.com/security.txt
     }
   });
 })();
-````
-
-## File: js/core/config.js
-````javascript
-// ==========================================================================
-// CONFIGURACIÓN — sustituye estos valores por los de TU propio proyecto
-// ==========================================================================
-// No pasa nada por dejar esta información en el código: son claves públicas
-// pensadas para usarse en el navegador (la seguridad real la dan las reglas
-// de Firestore y la verificación de dominio, no el secreto de esta clave).
-
-// 1) Firebase → Configuración del proyecto → Tus apps → SDK de Firebase
-var firebaseConfig = {
-  apiKey: "AIzaSyDGOeVoojBP6LHv3prtvuC2c8N_vy3uVRA",
-  // IMPORTANTE (inicio de sesión con Google y otros proveedores): el dominio
-  // de autenticación debe ser el MISMO que el de la web. Si es otro (como
-  // "...firebaseapp.com" mientras la web está en libreriatumayortesoro.com),
-  // los navegadores actuales (Chrome, Safari, Firefox) bloquean el almacenamiento
-  // que comparte con la web y el inicio de sesión "vuelve" sin haberse hecho,
-  // sin dar ningún error. Por eso aquí se usa el dominio desde el que se visita
-  // la web. Para que funcione hay que dar de alta una vez, en Google Cloud,
-  // https://TU-DOMINIO/__/auth/handler (ver las instrucciones que te di).
-  // En local, en web.app o en firebaseapp.com se sigue usando el de siempre.
-  authDomain: /(^|\.)libreriatumayortesoro\.com$/.test(window.location.hostname)
-    ? window.location.hostname
-    : "libreria-tu-mayor-tesoro.firebaseapp.com",
-  projectId: "libreria-tu-mayor-tesoro",
-  storageBucket: "libreria-tu-mayor-tesoro.firebasestorage.app",
-  messagingSenderId: "405006984944",
-  appId: "1:405006984944:web:5529e946c4984932520435"
-};
-
-// 2) EmailJS → Account → General (Public Key) y Email Services / Email Templates
-var emailjsConfig = {
-  publicKey: "Z8d0FXpZong8v6zMg",
-  serviceId: "service_35rkith",
-  customerTemplateId: "template_q9dhnch",
-  ownerTemplateId: "template_iai6flh",
-  ownerEmail: "libreriamayortesoro@gmail.com"
-};
-
-// 3) App Check (opcional, pero muy recomendable) — protege tus funciones y
-// tu base de datos de bots y scripts automáticos que intenten llamarlas
-// sin pasar por tu web de verdad (spam de pedidos, fuerza bruta, etc.).
-// Pasos para activarlo:
-//   a) Firebase Console → Compilación → App Check → Apps → tu app web →
-//      "Registrar" → proveedor "reCAPTCHA Enterprise" → te da una clave de sitio.
-//   b) Pega esa clave aquí abajo, entre las comillas.
-//   c) Sube los cambios y espera a ver tráfico verificado en el panel de
-//      App Check (columna "Solicitudes verificadas") durante uno o dos días.
-//   d) SOLO cuando veas que la mayoría del tráfico ya llega verificado,
-//      activa la aplicación forzosa ("Enforce") en App Check para
-//      Firestore, Storage y Functions. Hazlo en ese orden y no antes,
-//      o corres el riesgo de bloquear a clientes reales por error.
-// Mientras esta clave esté vacía, App Check simplemente no se activa y la
-// web sigue funcionando exactamente igual que ahora.
-var APPCHECK_SITE_KEY = "6LdUPcotAAAAAETPbh8wVT_FdklB1r_xCkNkQfSh";
-
-// 4) Panel de administración (admin.html) — UID(s) de Firebase Authentication
-// que pueden entrar a gestionar los pedidos. Consíguelo en:
-// Firebase Console → Authentication → Users → columna "User UID" (copia el
-// de la cuenta con la que quieras administrar la tienda) y pégalo aquí.
-// Puedes añadir varios UIDs separados por comas si más de una persona
-// gestiona los pedidos.
-var ADMIN_UIDS = [
-  "EPkK3ItKBRhA5bNeqs9PKbM0svB3",
-  "RnQM0DI9orPiC66aB1ScrtyBYtA2"
-];
-
-// 4) Formas de iniciar sesión que se muestran en "Mi cuenta".
-// Además del correo con contraseña, que siempre está. Pon "true" solo en las que
-// ya hayas activado en Firebase → Authentication → Método de acceso:
-//   google     → ya activado
-//   emailLink  → "Enlace por correo": entrar sin contraseña. Se activa en Firebase
-//                → Authentication → Método de acceso → Correo electrónico/contraseña
-//                → marca "Vínculo de correo electrónico (acceso sin contraseña)".
-//   facebook   → requiere crear una app en developers.facebook.com
-//   apple      → requiere cuenta de Apple Developer (99 $/año)
-//   microsoft  → requiere registrar una app en Microsoft Entra (gratis)
-var metodosAcceso = {
-  google: true,
-  emailLink: true,
-  facebook: false,
-  apple: false,
-  microsoft: false
-};
-
-// 5) Verificación del correo con código. Las cuentas con correo y contraseña
-// creadas a partir de esta fecha deben verificar su correo (código de 6 dígitos)
-// antes de comprar. Las anteriores no se bloquean. Debe coincidir con
-// VERIFICACION_OBLIGATORIA_DESDE en functions/index.js.
-var VERIFICACION_OBLIGATORIA_DESDE = Date.parse('2026-09-21T00:00:00Z');
-````
-
-## File: js/pages/shop.js
-````javascript
-// ==========================================================================
-// Página de listado/categoría: pinta el catálogo desde window.BOOKS y
-// aplica filtros, orden, chips activos, buscador y PAGINACIÓN sobre TODO
-// el catálogo. Solo se ejecuta si existe el grid de resultados (#bookGrid).
-// ==========================================================================
-(function () {
-  var grid = document.getElementById('bookGrid');
-  if (!grid || !window.BOOKS) return;
-
-  var CATEGORY_LABELS = {
-    biblias: 'Biblias',
-    'elena-white': 'Elena G. White',
-    salud: 'Salud y familia',
-    profecia: 'Profecía',
-    devocionales: 'Devocionales',
-    'vida-cristiana': 'Vida cristiana',
-    infantil: 'Infantil y juvenil',
-    doctrina: 'Doctrina y creencias',
-    regalos: 'Regalos y papelería',
-    'otros-idiomas': 'Otros idiomas'
-  };
-
-  var PER_PAGE_STORAGE_KEY = 'fundamento_per_page';
-  var DEFAULT_PAGE_SIZE = 20;
-
-  function fmtPrice(n) {
-    return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-
-  var BINDING_ICON = {
-    'tapa-dura': '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h13a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3V4z"/><path d="M4 4v13a3 3 0 0 0 3 3h13"/><line x1="8" y1="8" x2="15" y2="8"/></svg>',
-    rustica: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5S5 4 12 6c7-2 10-0.5 10-0.5v13S19 17 12 19c-7-2-10-0.5-10-0.5z"/><line x1="12" y1="6" x2="12" y2="19"/></svg>'
-  };
-  var BINDING_LABEL = { 'tapa-dura': 'Tapa dura', rustica: 'Tapa blanda' };
-
-  function bookCardHTML(book) {
-    var bindingIcon = BINDING_ICON[book.formatSlug];
-    // Libros anunciados pero todavía sin precio ("comingSoon" en el
-    // catálogo): se ven igual, con su portada, pero sin importe y sin
-    // botón de compra — solo el aviso de que llegan muy pronto.
-    var comingSoon = window.isComingSoon ? window.isComingSoon(book) : false;
-    var subcatAttr = Array.isArray(book.subcategory) ? book.subcategory.join(' ') : '';
-    var lang = window.idiomaToLang ? window.idiomaToLang(book.idioma) : 'es';
-    var langAttr = lang !== 'es' ? ' lang="' + lang + '"' : '';
-    // Sello de idioma (EN, PT...) sobre la portada de los libros que no están en español.
-    var langTagHTML = lang !== 'es'
-      ? '<span class="lang-tag" title="Edición en ' + escapeHTML((book.idioma || '').toLowerCase()) + '">' + lang.toUpperCase() + '</span>'
-      : '';
-    var stock = window.stockInfo ? window.stockInfo(book) : null;
-    var agotado = !!(stock && stock.estado === 'agotado');
-    var stockBadgeHTML = stock && stock.texto
-      ? '<span class="stock-badge stock-badge--' + stock.estado + '">' + escapeHTML(stock.texto) + '</span>'
-      : '';
-    var addBtnHTML = comingSoon
-      ? (book.avisame
-        ? '<a class="btn btn--outline btn--sm" href="mailto:libreriamayortesoro@gmail.com?subject=' + encodeURIComponent('Consulta sobre: ' + book.title) + '">Consultar</a>'
-        : '<button class="btn btn--outline btn--sm" disabled>Próximamente</button>')
-      : (agotado
-        ? '<button class="btn btn--outline btn--sm" disabled>Agotado</button>'
-        : '<button class="btn btn--primary btn--sm">Añadir</button>');
-    var priceHTML = comingSoon
-      ? (book.avisame
-        ? '<span class="book-price book-price--soon">Consultar<small>Te indicamos dónde conseguirlo</small></span>'
-        : '<span class="book-price book-price--soon">Próximamente<small>Precio por confirmar</small></span>')
-      : '<span class="book-price">' + fmtPrice(book.price) + '&nbsp;€<small>' + escapeHTML(book.priceNote) + '</small></span>';
-    // Colección Elena G. White con tabla de precios de impresión: antes de
-    // entrar a la ficha, dejamos claro que el libro existe en tapa blanda
-    // Y en tapa dura, con un botón para cada una justo debajo de la
-    // portada. Al pulsar, la ficha se abre ya con esa tapa seleccionada
-    // (el resto de opciones —tamaño, papel, acabado— se eligen dentro).
-    var printToggleHTML = '';
-    if (!comingSoon && window.hasEWPrintOptions && window.hasEWPrintOptions(book.id)) {
-      var ewDefault = window.EW_BOOK_DEFAULTS[book.id];
-      printToggleHTML =
-        '<div class="card-binding-toggle" role="group" aria-label="Disponible en tapa blanda y tapa dura">' +
-          '<a href="producto.html?id=' + book.id + '&tipo=blanda" class="cbt-btn' + (ewDefault.tipo === 'blanda' ? ' is-current' : '') + '">Tapa blanda</a>' +
-          '<a href="producto.html?id=' + book.id + '&tipo=dura" class="cbt-btn' + (ewDefault.tipo === 'dura' ? ' is-current' : '') + '">Tapa dura</a>' +
-        '</div>';
-    }
-    return (
-      '<article class="book-card' + (agotado ? ' is-out-of-stock' : '') + (comingSoon ? ' is-coming-soon' : '') +
-      '" data-category="' + book.category + '" data-needs="' + escapeHTML((book.needs || []).join(' ')) +
-      '" data-price="' + (comingSoon ? 0 : book.price) +
-      '" data-format="' + book.formatSlug + '" data-author="' + book.authorSlug + '" data-product-id="' + book.id +
-      '" data-subcategory="' + escapeHTML(subcatAttr) +
-      '" data-idioma="' + escapeHTML(book.idioma || 'Español') +
-      '" data-bible-version="' + escapeHTML(book.bibleVersion || '') +
-      '" data-bible-edition="' + escapeHTML(book.bibleEdition || '') +
-      '" data-bible-closure="' + escapeHTML(book.bibleClosure || '') +
-      '" data-bible-color="' + escapeHTML(book.bibleColor || '') +
-      '" data-bible-size="' + escapeHTML(book.bibleSize || '') + '">' +
-        '<a href="producto.html?id=' + book.id + '" class="book-cover book-cover--photo">' +
-          (book.badge ? '<span class="badge">' + escapeHTML(book.badge) + '</span>' : '') +
-          (bindingIcon ? '<span class="binding-tag binding-tag--' + book.formatSlug + '">' + bindingIcon + '<span>' + BINDING_LABEL[book.formatSlug] + '</span></span>' : '') +
-          stockBadgeHTML +
-          langTagHTML +
-          '<img src="' + toWebp(book.cover) + '" onerror="this.onerror=null;this.src=\'' + book.cover + '\'" alt="Portada de «' + escapeHTML(book.title) + '», de ' + escapeHTML(book.author) + '" width="400" height="600" loading="lazy" decoding="async">' +
-        '</a>' +
-        printToggleHTML +
-        '<button type="button" class="book-fav" data-fav-toggle data-id="' + book.id + '" aria-pressed="false" aria-label="Añadir a mi lista de deseos">' +
-          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>' +
-        '</button>' +
-        '<div class="book-info">' +
-          '<span class="book-category">' + escapeHTML(book.categoryLabel) + '</span>' +
-          '<h3 class="book-title"' + langAttr + '><a href="producto.html?id=' + book.id + '">' + escapeHTML(book.title) + '</a></h3>' +
-          '<p class="book-author">' + escapeHTML(book.author) + ' · ' + escapeHTML(book.format) + '</p>' +
-          '<div class="book-footer">' +
-            priceHTML +
-            addBtnHTML +
-          '</div>' +
-        '</div>' +
-      '</article>'
-    );
-  }
-
-  grid.innerHTML = window.BOOKS.map(bookCardHTML).join('');
-  if (window.Wishlist) window.Wishlist.refresh();
-  document.addEventListener('wishlist:change', function () { if (window.Wishlist) window.Wishlist.refresh(); });
-
-  // (Los datos estructurados de cada categoría/autor los escribe el servidor: functions/index.js → categoriaMeta.)
-
-  var cards = Array.prototype.slice.call(grid.querySelectorAll('.book-card'));
-
-  // Checkboxes "fijos" (categoría, precio, formato, autor) más los que
-  // shop.js va creando/destruyendo dinámicamente según la categoría activa
-  // (barra de subcategorías/edición + grupos extra de Biblias en el aside).
-  function allFilterInputs() {
-    return Array.prototype.slice.call(
-      document.querySelectorAll('#shopFilters input[type="checkbox"], #subcategoryBar input[type="checkbox"]')
-    );
-  }
-  // ---- Filtro "¿Qué busca tu alma hoy?" ----------------------------------
-  // Se pinta desde window.NEEDS (js/data/books-data.js) para no tener que
-  // mantener la misma lista en el HTML: si añades una necesidad allí,
-  // aparece aquí sola, con el número de libros que la cubren.
-  (function buildNeedFilter() {
-    var wrap = document.getElementById('needFilterGroup');
-    if (!wrap || !window.NEEDS) return;
-    var rows = window.NEEDS.map(function (need) {
-      var count = window.BOOKS.filter(function (b) {
-        return (b.needs || []).indexOf(need.slug) !== -1;
-      }).length;
-      if (!count) return '';
-      return '<label class="filter-check filter-check--need" title="' + escapeHTML(need.desc) + '">' +
-        '<input type="checkbox" name="need" value="' + need.slug + '">' +
-        '<span>' + escapeHTML(need.label) + ' <small class="filter-count">(' + count + ')</small></span>' +
-        '</label>';
-    }).join('');
-    if (!rows) return;
-    wrap.innerHTML = '<div class="filter-group filter-group--need">' +
-      '<h3>¿Qué busca tu alma hoy?</h3>' +
-      '<p class="filter-group-note">Elige el momento que estás viviendo y te mostramos los libros que acompañan en eso.</p>' +
-      rows + '</div>';
-  })();
-
-  // ---- Filtro «Idioma» -----------------------------------------------------
-  // Se pinta solo si el catálogo tiene libros en más de un idioma (hoy:
-  // español e inglés). Si añades uno en portugués, francés...: aparece solo.
-  function languagePairs(catSlug) {
-    var counts = {}, order = [];
-    window.BOOKS.forEach(function (b) {
-      if (catSlug && b.category !== catSlug) return;
-      var id = b.idioma || 'Español';
-      if (!counts[id]) { counts[id] = 0; order.push(id); }
-      counts[id]++;
-    });
-    var known = Object.keys(window.IDIOMA_LANG || {});
-    order.sort(function (a, b) {
-      var ia = known.indexOf(a), ib = known.indexOf(b);
-      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-    });
-    return order.map(function (id) { return [id, id, counts[id]]; });
-  }
-  var languageGroupEl = document.getElementById('languageFilterGroup');
-  (function buildLanguageFilter() {
-    if (!languageGroupEl) return;
-    var pairs = languagePairs(null);
-    if (pairs.length < 2) { languageGroupEl.innerHTML = ''; return; }
-    languageGroupEl.innerHTML = checkGroupHTML('Idioma', 'idioma', pairs);
-  })();
-
-  var checkboxes = allFilterInputs();
-  var subcategoryBarEl = document.getElementById('subcategoryBar');
-  var dynamicGroupsEl = document.getElementById('dynamicFilterGroups');
-  var sortSelect = document.getElementById('sortSelect');
-  var perPageSelect = document.getElementById('perPageSelect');
-  var resultsCount = document.getElementById('resultsCount');
-  var emptyResults = document.getElementById('emptyResults');
-  var activeFiltersWrap = document.getElementById('activeFilters');
-  var clearBtn = document.getElementById('filtersClear');
-  var filterToggle = document.getElementById('filterToggle');
-  var filters = document.getElementById('shopFilters');
-  var applyMobileBtn = document.getElementById('filtersApplyMobile');
-  var shopTitle = document.querySelector('[data-shop-title]');
-  var breadcrumbCurrent = document.querySelector('[data-breadcrumb-current]');
-  var searchInput = document.querySelector('.search-form input[name="q"]');
-  var paginationNav = document.getElementById('pagination');
-
-  var currentPage = 1;
-  var soloNovedades = false; // ?cat=novedades: solo los libros de window.NOVEDADES_IDS
-
-  function readStoredPageSize() {
-    try {
-      var stored = parseInt(localStorage.getItem(PER_PAGE_STORAGE_KEY), 10);
-      if ([10, 20, 40, 60, 80, 100].indexOf(stored) !== -1) return stored;
-    } catch (e) {}
-    return DEFAULT_PAGE_SIZE;
-  }
-
-  if (perPageSelect) {
-    perPageSelect.value = String(readStoredPageSize());
-  }
-
-  function pageSize() {
-    return perPageSelect ? parseInt(perPageSelect.value, 10) || DEFAULT_PAGE_SIZE : DEFAULT_PAGE_SIZE;
-  }
-
-  function groupedChecks() {
-    var groups = {};
-    allFilterInputs().forEach(function (cb) {
-      if (!cb.checked) return;
-      groups[cb.name] = groups[cb.name] || [];
-      groups[cb.name].push(cb.value);
-    });
-    return groups;
-  }
-
-  // ---- Filtros dinámicos según la categoría activa -----------------------
-  // "Tema" (subcategoría) para Elena G. White; "Edición" como botones
-  // rápidos + "Versión", "Cierre" y "Color" en el aside para Biblias.
-  function countInCategory(field, value, catSlug) {
-    return window.BOOKS.filter(function (b) {
-      if (b.category !== catSlug) return false;
-      return Array.isArray(b[field]) ? b[field].indexOf(value) !== -1 : b[field] === value;
-    }).length;
-  }
-
-  function presentPairs(labels, field, catSlug) {
-    return Object.keys(labels || {})
-      .map(function (key) { return [key, labels[key], countInCategory(field, key, catSlug)]; })
-      .filter(function (p) { return p[2] > 0; });
-  }
-
-  function pillsHTML(name, pairs) {
-    return pairs.map(function (p) {
-      return '<label class="subcategory-pill"><input type="checkbox" name="' + name + '" value="' + p[0] + '">' +
-        '<span>' + escapeHTML(p[1]) + ' <small>(' + p[2] + ')</small></span></label>';
-    }).join('');
-  }
-
-  function checkGroupHTML(title, name, pairs) {
-    if (!pairs.length) return '';
-    var html = '<div class="filter-group"><h3>' + escapeHTML(title) + '</h3>';
-    pairs.forEach(function (p) {
-      html += '<label class="filter-check"><input type="checkbox" name="' + name + '" value="' + p[0] + '">' +
-        '<span>' + escapeHTML(p[1]) + ' <small class="filter-count">(' + p[2] + ')</small></span></label>';
-    });
-    html += '</div>';
-    return html;
-  }
-
-  var lastDynamicCategory; // undefined al inicio para forzar la primera construcción
-
-  function ensureDynamicFilters(catSlug) {
-    if (catSlug === lastDynamicCategory) return;
-    lastDynamicCategory = catSlug;
-
-    var barHTML = '';
-    var groupsHTML = '';
-
-    if (catSlug === 'elena-white') {
-      var subPairs = presentPairs(window.SUBCATEGORY_LABELS, 'subcategory', catSlug);
-      barHTML = pillsHTML('subcategory', subPairs);
-    } else if (catSlug === 'otros-idiomas') {
-      // Primero el idioma (Inglés, Portugués...) y debajo el tema del libro.
-      var langPairs = languagePairs('otros-idiomas');
-      var topicPairs = presentPairs(window.SUBCATEGORY_LABELS, 'subcategory', catSlug);
-      barHTML = '<div class="subcategory-row" aria-label="Idioma">' + pillsHTML('idioma', langPairs) + '</div>' +
-        '<div class="subcategory-row" aria-label="Tema">' + pillsHTML('subcategory', topicPairs) + '</div>';
-    } else if (catSlug === 'biblias') {
-      var edPairs = presentPairs(window.BIBLE_EDITION_LABELS, 'bibleEdition', catSlug);
-      barHTML = pillsHTML('bibleEdition', edPairs);
-
-      var verPairs = presentPairs(window.BIBLE_VERSION_LABELS, 'bibleVersion', catSlug);
-      var closPairs = presentPairs(window.BIBLE_CLOSURE_LABELS, 'bibleClosure', catSlug);
-      var colorPairs = presentPairs(window.BIBLE_COLOR_LABELS, 'bibleColor', catSlug);
-      if (verPairs.length > 1) groupsHTML += checkGroupHTML('Versión', 'bibleVersion', verPairs);
-      if (closPairs.length > 1) groupsHTML += checkGroupHTML('Cierre', 'bibleClosure', closPairs);
-      groupsHTML += checkGroupHTML('Color de cubierta', 'bibleColor', colorPairs);
-    }
-
-    if (subcategoryBarEl) {
-      subcategoryBarEl.innerHTML = barHTML;
-      subcategoryBarEl.hidden = !barHTML;
-    }
-    if (dynamicGroupsEl) dynamicGroupsEl.innerHTML = groupsHTML;
-    if (languageGroupEl) {
-      var hideAside = catSlug === 'otros-idiomas'; // la barra de arriba ya ofrece el idioma
-      languageGroupEl.hidden = hideAside;
-      if (hideAside) Array.prototype.slice.call(languageGroupEl.querySelectorAll('input')).forEach(function (cb) { cb.checked = false; });
-    }
-
-    // Los checkboxes recién creados necesitan su propio listener de cambio.
-    [subcategoryBarEl, dynamicGroupsEl].forEach(function (wrap) {
-      if (!wrap) return;
-      Array.prototype.slice.call(wrap.querySelectorAll('input[type="checkbox"]')).forEach(function (cb) {
-        cb.addEventListener('change', function () { currentPage = 1; render(); });
-      });
-    });
-  }
-
-  function priceInRange(price, range) {
-    var parts = range.split('-').map(Number);
-    return price >= parts[0] && price <= parts[1];
-  }
-
-  // Texto de título + autor + categoría de una tarjeta, en minúsculas, para buscar por coincidencia simple.
-  function cardText(card) {
-    var titleEl = card.querySelector('.book-title');
-    var authorEl = card.querySelector('.book-author');
-    var catEl = card.querySelector('.book-category');
-    return [
-      titleEl ? titleEl.textContent : '',
-      authorEl ? authorEl.textContent : '',
-      catEl ? catEl.textContent : ''
-    ].join(' ').toLowerCase();
-  }
-
-  function getMatches() {
-    var groups = groupedChecks();
-    var query = (searchInput && searchInput.value ? searchInput.value : '').trim().toLowerCase();
-
-    return cards.filter(function (card) {
-      var cat = card.dataset.category;
-      var price = parseFloat(card.dataset.price);
-      var format = card.dataset.format;
-      var author = card.dataset.author;
-      var subcats = (card.dataset.subcategory || '').split(' ');
-      var cardNeeds = (card.dataset.needs || '').split(' ');
-
-      var matchCategory = !groups.category || groups.category.indexOf(cat) !== -1;
-      var matchPrice = !groups.price || groups.price.some(function (r) { return priceInRange(price, r); });
-      var matchFormat = !groups.format || groups.format.indexOf(format) !== -1;
-      var matchAuthor = !groups.author || groups.author.indexOf(author) !== -1;
-      var matchSubcategory = !groups.subcategory || groups.subcategory.some(function (s) { return subcats.indexOf(s) !== -1; });
-      var matchIdioma = !groups.idioma || groups.idioma.indexOf(card.dataset.idioma) !== -1;
-      var matchNeed = !groups.need || groups.need.some(function (n) { return cardNeeds.indexOf(n) !== -1; });
-      var matchBibleVersion = !groups.bibleVersion || groups.bibleVersion.indexOf(card.dataset.bibleVersion) !== -1;
-      var matchBibleEdition = !groups.bibleEdition || groups.bibleEdition.indexOf(card.dataset.bibleEdition) !== -1;
-      var matchBibleClosure = !groups.bibleClosure || groups.bibleClosure.indexOf(card.dataset.bibleClosure) !== -1;
-      var matchBibleColor = !groups.bibleColor || groups.bibleColor.indexOf(card.dataset.bibleColor) !== -1;
-      var matchQuery = !query || cardText(card).indexOf(query) !== -1;
-      var matchNovedades = !soloNovedades || (window.NOVEDADES_IDS || []).indexOf(card.dataset.productId) !== -1;
-
-      return matchCategory && matchPrice && matchFormat && matchAuthor && matchSubcategory && matchIdioma && matchNeed &&
-        matchBibleVersion && matchBibleEdition && matchBibleClosure && matchBibleColor && matchQuery && matchNovedades;
-    });
-  }
-
-  function sortMatches(matches) {
-    var value = sortSelect ? sortSelect.value : 'relevance';
-    if (value === 'relevance') return matches;
-    return matches.slice().sort(function (a, b) {
-      if (value === 'price-asc') return parseFloat(a.dataset.price) - parseFloat(b.dataset.price);
-      if (value === 'price-desc') return parseFloat(b.dataset.price) - parseFloat(a.dataset.price);
-      if (value === 'title-asc') {
-        var ta = a.querySelector('.book-title').textContent.trim();
-        var tb = b.querySelector('.book-title').textContent.trim();
-        return ta.localeCompare(tb, 'es');
-      }
-      return 0;
-    });
-  }
-
-  function renderActiveChips() {
-    if (!activeFiltersWrap) return;
-    activeFiltersWrap.innerHTML = '';
-    var any = false;
-    allFilterInputs().forEach(function (cb) {
-      if (!cb.checked) return;
-      any = true;
-      var label = cb.nextElementSibling.textContent.replace(/\s*\(\d+\)\s*$/, '');
-      var chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'filter-chip';
-      chip.innerHTML = escapeHTML(label) + ' <span aria-hidden="true">×</span>';
-      chip.addEventListener('click', function () {
-        cb.checked = false;
-        currentPage = 1;
-        render();
-      });
-      activeFiltersWrap.appendChild(chip);
-    });
-    activeFiltersWrap.hidden = !any;
-  }
-
-  function updateTitle(activeCategories, query, activeNeeds) {
-    if (!shopTitle) return;
-    var ledeEl = document.querySelector('[data-shop-lede]');
-    if (ledeEl) { ledeEl.textContent = ''; ledeEl.hidden = true; }
-    // Si el cliente ha entrado por "¿Qué busca tu alma hoy?", el título
-    // habla de eso y no de la categoría: es lo que ha pedido de verdad.
-    if (!query && activeNeeds && activeNeeds.length === 1 && window.NEED_BY_SLUG) {
-      var need = window.NEED_BY_SLUG[activeNeeds[0]];
-      if (need) {
-        shopTitle.textContent = need.label;
-        if (breadcrumbCurrent) breadcrumbCurrent.textContent = need.label;
-        if (ledeEl) { ledeEl.textContent = need.desc; ledeEl.hidden = false; }
-        return;
-      }
-    }
-    if (query) {
-      shopTitle.textContent = 'Resultados para «' + query + '»';
-      if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Búsqueda';
-    } else if (soloNovedades && !(activeCategories && activeCategories.length)) {
-      shopTitle.textContent = 'Novedades';
-      if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Novedades';
-      if (ledeEl) { ledeEl.textContent = 'Lo último que hemos incorporado a la librería.'; ledeEl.hidden = false; }
-    } else if (activeCategories && activeCategories.length === 1) {
-      var label = CATEGORY_LABELS[activeCategories[0]] || 'Catálogo';
-      shopTitle.textContent = label;
-      if (breadcrumbCurrent) breadcrumbCurrent.textContent = label;
-      if (activeCategories[0] === 'otros-idiomas' && ledeEl) {
-        ledeEl.textContent = 'Nuestros libros en otros idiomas. Elige tu idioma y el tema que buscas.';
-        ledeEl.hidden = false;
-      }
-    } else if (autoresActivos().length === 1 && !(activeCategories && activeCategories.length)) {
-      // Página de autor (categoria.html?autor=elena-g-white): «Libros de Elena G. White»
-      var autorLabel = 'Libros de ' + autoresActivos()[0];
-      shopTitle.textContent = autorLabel;
-      if (breadcrumbCurrent) breadcrumbCurrent.textContent = autorLabel.replace('Libros de ', '');
-    } else {
-      shopTitle.textContent = 'Todos los libros';
-      if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Catálogo';
-    }
-  }
-
-  // Nombres (tal como se ven en el filtro) de los autores marcados.
-  function autoresActivos() {
-    return allFilterInputs()
-      .filter(function (cb) { return cb.name === 'author' && cb.checked; })
-      .map(function (cb) { var s = cb.parentNode.querySelector('span'); return s ? s.textContent.replace(/\s*\(\d+\)\s*$/, '').trim() : cb.value; });
-  }
-
-  // ---- Paginación --------------------------------------------------------
-  function renderPagination(totalItems, totalPages) {
-    if (!paginationNav) return;
-    paginationNav.innerHTML = '';
-    if (totalPages <= 1) return;
-
-    function makeLink(label, page, opts) {
-      opts = opts || {};
-      var a = document.createElement('a');
-      a.href = '#';
-      a.className = 'page-link' + (opts.active ? ' is-active' : '') + (opts.disabled ? ' is-disabled' : '');
-      if (opts.disabled) a.setAttribute('aria-disabled', 'true');
-      if (opts.active) a.setAttribute('aria-current', 'page');
-      a.textContent = label;
-      if (!opts.disabled) {
-        a.addEventListener('click', function (e) {
-          e.preventDefault();
-          currentPage = page;
-          render();
-          var shopResults = document.querySelector('.shop-results');
-          if (shopResults) shopResults.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-      }
-      return a;
-    }
-
-    paginationNav.appendChild(makeLink('‹ Anterior', currentPage - 1, { disabled: currentPage === 1 }));
-
-    // Números de página: si son muchas, se muestran los extremos + un
-    // rango alrededor de la página actual, con "…" para el resto.
-    var pagesToShow = [];
-    var windowSize = 2;
-    for (var p = 1; p <= totalPages; p++) {
-      if (p === 1 || p === totalPages || (p >= currentPage - windowSize && p <= currentPage + windowSize)) {
-        pagesToShow.push(p);
-      }
-    }
-
-    var lastShown = 0;
-    pagesToShow.forEach(function (p) {
-      if (lastShown && p - lastShown > 1) {
-        var ellipsis = document.createElement('span');
-        ellipsis.className = 'page-link is-disabled';
-        ellipsis.textContent = '…';
-        paginationNav.appendChild(ellipsis);
-      }
-      paginationNav.appendChild(makeLink(String(p), p, { active: p === currentPage }));
-      lastShown = p;
-    });
-
-    paginationNav.appendChild(makeLink('Siguiente ›', currentPage + 1, { disabled: currentPage === totalPages }));
-  }
-
-  // ---- Render principal: filtra, ordena, pagina y pinta ------------------
-  function render() {
-    var groups = groupedChecks();
-    var singleCategory = (groups.category && groups.category.length === 1) ? groups.category[0] : null;
-    ensureDynamicFilters(singleCategory);
-    // Vuelve a leer el estado: si la categoría cambió, los checkboxes
-    // dinámicos son otros (o han desaparecido) y hay que reflejarlo.
-    groups = groupedChecks();
-    var query = (searchInput && searchInput.value ? searchInput.value : '').trim().toLowerCase();
-
-    var matches = getMatches();
-    matches = sortMatches(matches);
-
-    var size = pageSize();
-    var totalItems = matches.length;
-    var totalPages = Math.max(1, Math.ceil(totalItems / size));
-    if (currentPage > totalPages) currentPage = totalPages;
-    if (currentPage < 1) currentPage = 1;
-
-    var start = (currentPage - 1) * size;
-    var pageItems = matches.slice(start, start + size);
-    var pageIdSet = {};
-    pageItems.forEach(function (card) { pageIdSet[card.dataset.productId] = true; });
-
-    // Oculta todo, muestra solo lo de esta página, y las reordena en el
-    // DOM según el orden ya calculado (relevancia u orden elegido).
-    cards.forEach(function (card) { card.hidden = !pageIdSet[card.dataset.productId]; });
-    pageItems.forEach(function (card) { grid.appendChild(card); });
-
-    if (resultsCount) {
-      if (totalItems === 0) {
-        resultsCount.textContent = '0 resultados';
-      } else {
-        var desde = start + 1;
-        var hasta = Math.min(start + size, totalItems);
-        resultsCount.textContent = totalItems === 1
-          ? '1 resultado'
-          : (desde + '–' + hasta + ' de ' + totalItems + ' resultados');
-      }
-    }
-    if (emptyResults) emptyResults.hidden = totalItems !== 0;
-
-    renderActiveChips();
-    updateTitle(groups.category, query, groups.need);
-    renderPagination(totalItems, totalPages);
-
-    // Avisa al carrusel de portadas (js/pages/cover-carousel.js) de que hay
-    // tarjetas nuevas en pantalla; las ya preparadas se ignoran.
-    document.dispatchEvent(new CustomEvent('catalog:rendered'));
-  }
-
-  function clearAllFilters() {
-    allFilterInputs().forEach(function (cb) { cb.checked = false; });
-    if (searchInput) searchInput.value = '';
-    soloNovedades = false;
-    currentPage = 1;
-    render();
-  }
-
-  checkboxes.forEach(function (cb) { cb.addEventListener('change', function () { currentPage = 1; render(); }); });
-  if (sortSelect) sortSelect.addEventListener('change', function () { currentPage = 1; render(); });
-  if (searchInput) searchInput.addEventListener('input', function () { currentPage = 1; render(); });
-  if (clearBtn) clearBtn.addEventListener('click', clearAllFilters);
-  if (perPageSelect) {
-    perPageSelect.addEventListener('change', function () {
-      currentPage = 1;
-      try { localStorage.setItem(PER_PAGE_STORAGE_KEY, perPageSelect.value); } catch (e) {}
-      render();
-    });
-  }
-  var emptyResultsClearBtn = document.getElementById('emptyResultsClear');
-  if (emptyResultsClearBtn) emptyResultsClearBtn.addEventListener('click', clearAllFilters);
-
-  if (filterToggle && filters) {
-    filterToggle.addEventListener('click', function () {
-      var isOpen = filters.classList.toggle('is-open');
-      filterToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-      document.body.classList.toggle('no-scroll', isOpen);
-    });
-  }
-  if (applyMobileBtn && filters) {
-    applyMobileBtn.addEventListener('click', function () {
-      filters.classList.remove('is-open');
-      if (filterToggle) filterToggle.setAttribute('aria-expanded', 'false');
-      document.body.classList.remove('no-scroll');
-    });
-  }
-
-  // ---- Preselección desde la URL (?cat=biblias, ?q=texto) al llegar desde la Home o el buscador ----
-  var params = new URLSearchParams(window.location.search);
-  var catParam = params.get('cat');
-  var qParam = params.get('q');
-  var autorParam = params.get('autor'); // categoria.html?autor=elena-g-white
-  if (catParam === 'novedades') soloNovedades = true;
-  if (catParam) {
-    var match = checkboxes.filter(function (c) { return c.name === 'category' && c.value === catParam; })[0];
-    if (match) match.checked = true;
-  }
-  if (autorParam) {
-    var autorBox = checkboxes.filter(function (c) { return c.name === 'author' && c.value === autorParam; })[0];
-    if (autorBox) autorBox.checked = true;
-  }
-  if (qParam && searchInput) {
-    searchInput.value = qParam;
-  }
-  // Enlaces de la home: categoria.html?need=paz-interior
-  var needParam = params.get('need');
-  if (needParam) {
-    var needBox = allFilterInputs().filter(function (c) { return c.name === 'need' && c.value === needParam; })[0];
-    if (needBox) needBox.checked = true;
-  }
-
-  render();
-})();
-````
-
-## File: scripts/comprobar-web.js
-````javascript
-// ============================================================================
-// comprobar-web.js — revisa que la web no tenga enlaces rotos.   npm run comprobar
-//   · Cada <script src>, <link href> y <a href> local de los .html apunta a un
-//     archivo que existe (ignora URLs externas, #anclas, mailto: y tel:).
-//   · Cada URL de sitemap.xml corresponde a una página que existe.
-//   · Cada archivo de js/ y css/ está usado por alguna página (avisa de huérfanos).
-//   · Cada .js de js/ y functions/ tiene la sintaxis correcta.
-//   · El menú y el pie de cada página son iguales que scripts/plantillas/ (si no: npm run sincronizar).
-// Solo LEE: no modifica nada. Sale con error (código 1) si encuentra algo roto.
-// Las imágenes solo se comprueban si existe la carpeta img/.
-// ============================================================================
-const fs = require('fs'), path = require('path'), vm = require('vm');
-const ROOT = path.join(__dirname, '..');
-const existe = (p) => fs.existsSync(path.join(ROOT, p));
-const errores = [], avisos = [];
-const htmls = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html'));
-const usados = new Set();
-const HAY_IMG = existe('img');
-// producto.html y categoria.html los sirven Cloud Functions (ver firebase.json → rewrites): los archivos reales son producto-app.html y categoria-app.html
-const PAGINA_VIRTUAL = new Set(['producto.html', 'categoria.html']);
-
-htmls.forEach((h) => {
-  const t = fs.readFileSync(path.join(ROOT, h), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
-  const re = /(?:src|href)\s*=\s*"([^"]+)"/g; let m;
-  while ((m = re.exec(t))) {
-    let u = m[1].trim();
-    if (!u || /^(https?:|\/\/|mailto:|tel:|data:|#|javascript:)/i.test(u)) continue;
-    u = u.split('#')[0].split('?')[0];
-    if (!u || u === '/' || u.endsWith('/')) continue;
-    u = u.replace(/^\//, '');
-    usados.add(u);
-    if (/^img\//.test(u) && !HAY_IMG) continue;
-    if (/\.(html|js|css|webmanifest|xml|txt)$/.test(u) || /^img\//.test(u)) {
-      if (!existe(u) && !PAGINA_VIRTUAL.has(u)) errores.push(h + ' → enlaza a «' + u + '» y no existe');
-    }
-  }
-});
-
-if (existe('sitemap.xml')) {
-  const sm = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
-  const re = /<loc>https?:\/\/[^/]+\/([^<?#]*)(?:\?[^<]*)?<\/loc>/g; let m;
-  while ((m = re.exec(sm))) {
-    const u = m[1]; if (!u || !u.endsWith('.html')) continue;
-    if (!existe(u) && !PAGINA_VIRTUAL.has(u)) errores.push('sitemap.xml → «' + u + '» no existe');
-  }
-}
-
-// Menú y pie iguales a la plantilla
-(function () {
-  const plantilla = (f) => fs.readFileSync(path.join(__dirname, 'plantillas', f), 'utf8').replace(/\s+$/, '');
-  const menu = plantilla('menu.html'), pie = plantilla('pie.html');
-  htmls.filter((h) => h !== 'admin.html').forEach((h) => {
-    const t = fs.readFileSync(path.join(ROOT, h), 'utf8');
-    const m = t.match(/[ \t]*<ul class="category-list">[\s\S]*?<\/ul>/), f = t.match(/<footer class="site-footer">[\s\S]*?<\/footer>/);
-    if (!m || m[0] !== menu) errores.push(h + ' → el menú no coincide con scripts/plantillas/menu.html (npm run sincronizar)');
-    if (!f || f[0] !== pie) errores.push(h + ' → el pie no coincide con scripts/plantillas/pie.html (npm run sincronizar)');
-  });
-})();
-
-function recorrer(dir) {
-  return fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory() ? recorrer(dir + '/' + e.name) : [dir + '/' + e.name]);
-}
-['js', 'css'].forEach((d) => existe(d) && recorrer(d).forEach((f) => {
-  if (!usados.has(f) && !/\.bak/.test(f)) avisos.push('«' + f + '» no lo usa ninguna página (¿sobra?)');
-}));
-
-['js', 'functions'].forEach((d) => existe(d) && recorrer(d).filter((f) => /\.js$/.test(f) && !/node_modules/.test(f)).forEach((f) => {
-  try { new vm.Script(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f }); }
-  catch (e) { errores.push(f + ' → error de sintaxis: ' + e.message); }
-}));
-
-avisos.forEach((a) => console.log('⚠️  ' + a));
-if (errores.length) { errores.forEach((e) => console.error('✖ ' + e)); console.error('\n' + errores.length + ' problema(s). Corrígelos antes de desplegar.'); process.exit(1); }
-console.log('✔ Web comprobada: ' + htmls.length + ' páginas, sin enlaces rotos ni errores de sintaxis.');
-````
-
-## File: scripts/verificar-catalogo.js
-````javascript
-// ============================================================================
-// verificar-catalogo.js — se ejecuta SOLO antes de cada «firebase deploy»
-// (está enlazado en firebase.json → "predeploy"). No tienes que acordarte.
-//
-// 1) SINCRONIZA: si has añadido un libro nuevo a js/data/books-data.js, lo copia
-//    él mismo al catálogo del servidor (functions/index.js); y si has cambiado
-//    el precio de un libro de precio fijo, actualiza también el del servidor.
-// 2) COMPRUEBA que web y servidor coinciden (precios, portadas, envío...).
-//    Si encuentra algo que no puede arreglar solo, PARA el despliegue y
-//    explica qué pasa. Si todo va bien, el despliegue continúa.
-// También puedes ejecutarlo a mano:  node scripts/verificar-catalogo.js
-// ============================================================================
-const fs = require('fs');
-const path = require('path');
-const ROOT = path.join(__dirname, '..'); // raíz del proyecto (este archivo vive en scripts/)
-const R = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-global.window = {};
-eval(R('js/data/ew-pricing.js')); eval(R('js/data/books-data.js'));
-const server = require(ROOT + '/functions/ew-pricing.js');
-
-// ---- 1) Sincronización automática web → servidor ---------------------------
-function sincronizar() {
-  const fsx = require('fs'); const f = path.join(ROOT, 'functions/index.js');
-  let txt = fsx.readFileSync(f, 'utf8'); const hechos = [];
-  const cuerpo = () => txt.slice(txt.indexOf('const CATALOGO = {'));
-  const tiene = (id) => new RegExp('^  "' + id.replace(/[-]/g, '\\-') + '": \\{', 'm').test(cuerpo());
-  const nuevos = [];
-  window.BOOKS.forEach((b) => {
-    if (nuevos.indexOf(b.id) !== -1) return;
-    if (!tiene(b.id)) {
-      const e = { title: b.title, format: b.format || '', price: b.price, author: b.author || '', category: b.category || '', categoryLabel: b.categoryLabel || '', cover: b.cover || '', description: b.description || '' };
-      if (b.freeShipping) e.freeShipping = true;
-      const bloque = '  ' + JSON.stringify(b.id) + ': ' + JSON.stringify(e, null, 4).replace(/\n/g, '\n  ') + ',\n';
-      txt = txt.replace('const CATALOGO = {\n', 'const CATALOGO = {\n' + bloque);
-      nuevos.push(b.id); hechos.push('Libro nuevo añadido al servidor: ' + b.id);
-    } else if (!window.hasEWPrintOptions(b.id)) {
-      const ini = txt.indexOf('\n  "' + b.id + '": {'); const fin = txt.indexOf('\n  },', ini);
-      const trozo = txt.slice(ini, fin); const m = trozo.match(/"?price"?: ([\d.]+),/);
-      if (m && Math.abs(parseFloat(m[1]) - b.price) > 0.005) {
-        txt = txt.slice(0, ini) + trozo.replace(/("?price"?: )[\d.]+,/, '$1' + b.price + ',') + txt.slice(fin);
-        hechos.push('Precio actualizado en el servidor: ' + b.id + ' (' + m[1] + ' → ' + b.price + ')');
-      }
-    }
-  });
-  if (hechos.length) fsx.writeFileSync(f, txt);
-  return hechos;
-}
-const hechos = sincronizar();
-hechos.forEach((h) => console.log('SINCRONIZADO: ' + h));
-
-const src = R('functions/index.js');
-
-const i0 = src.indexOf('const CATALOGO = {'); let d = 0, j = src.indexOf('{', i0), end = j;
-for (let k = j; k < src.length; k++) { if (src[k] === '{') d++; if (src[k] === '}') { d--; if (d === 0) { end = k + 1; break; } } }
-const CAT = eval('(' + src.slice(j, end) + ')');
-const pv = src.match(/PORTADAS_VALIDAS = \{([\s\S]*?)\};/)[1];
-const validas = [...pv.matchAll(/"?([a-z-]+)"?\s*:/g)].map((m) => m[1]);
-
-const errores = [], avisos = [];
-
-// ---- Tarifas de envío: web y servidor deben ser IDÉNTICAS -------------------
-// (js/data/shipping-rates.js y functions/shipping-rates.js). Si cambias una, copia
-// el archivo entero encima de la otra.
-(function comprobarEnvios() {
-  const web = R('js/data/shipping-rates.js').replace(/\r\n/g, '\n');
-  const srv = R('functions/shipping-rates.js').replace(/\r\n/g, '\n');
-  if (web !== srv) errores.push('Las tarifas de envío de js/data/shipping-rates.js y functions/shipping-rates.js NO son iguales: copia el archivo entero de uno sobre el otro.');
-  const SR = require(ROOT + '/functions/shipping-rates.js');
-  SR.ORDEN.forEach((c) => {
-    if (SR.PAISES[c].costes.length !== SR.TRAMOS.length) errores.push('Envío ' + c + ': hay ' + SR.PAISES[c].costes.length + ' precios y ' + SR.TRAMOS.length + ' tramos.');
-  });
-  if (!/require\(\s*["']\.\/shipping-rates["']\s*\)/.test(src)) errores.push('functions/index.js no usa shipping-rates.js: el servidor cobraría un envío distinto al de la web.');
-})();
-const B = window.BOOKS;
-const vistos = {}; B.forEach((b) => { vistos[b.id] = (vistos[b.id] || 0) + 1; });
-Object.entries(vistos).filter((x) => x[1] > 1).forEach((x) => avisos.push('ID repetido en books-data.js (se usa solo el primero): ' + x[0]));
-
-// Redirecciones de fichas fusionadas: la web (JS) y el servidor (301 para Google) deben coincidir.
-if (JSON.stringify(window.EW_MERGED_REDIRECTS || {}) !== JSON.stringify(server.EW_MERGED_REDIRECTS || {})) {
-  errores.push('EW_MERGED_REDIRECTS de js/data/ew-pricing.js y de functions/ew-pricing.js no coinciden: cópialo igual en los dos.');
-}
-
-B.forEach((b) => {
-  const c = CAT[b.id];
-  if (!c) { errores.push('«' + b.id + '» está en la web pero NO en CATALOGO (functions/index.js): el pedido fallaría.'); return; }
-  const ew = window.hasEWPrintOptions(b.id);
-  if (!ew && Math.abs(c.price - b.price) > 0.005) errores.push('«' + b.id + '»: precio web ' + b.price + ' ≠ servidor ' + c.price);
-  if (!!b.freeShipping !== !!c.freeShipping) errores.push('«' + b.id + '»: envío gratis distinto entre web y servidor.');
-  if (ew) {
-    const dft = window.EW_BOOK_DEFAULTS[b.id];
-    const p = window.getEWPrice(b.id, dft.tipo, dft.tamano, dft.acabado, dft.papel);
-    if (Math.abs(p - b.price) > 0.005) avisos.push('«' + b.id + '»: en la ficha se cobra ' + p + ' € por defecto, pero la tarjeta muestra ' + b.price + ' €.');
-  }
-  window.bookCovers(b).forEach((cv) => {
-    if (!validas.includes(cv.style)) errores.push('«' + b.id + '»: la portada "' + cv.style + '" no está en PORTADAS_VALIDAS del servidor.');
-  });
-});
-
-// ---- 3) Ficha COMPLETA: avisa si a un libro le falta algún campo --------------
-// (no para el despliegue: solo te dice qué falta, para que no se te olvide
-// nada al subir un libro nuevo).
-const ORDEN_PORTADAS = ['ilustrada', 'tipografica-clara', 'tipografica-oscura', 'clasica'];
-const CON_TEMA = ['elena-white', 'infantil', 'doctrina', 'otros-idiomas'];
-const HAY_IMG = fs.existsSync(path.join(ROOT, 'img')); // si no está la carpeta img (p. ej. un zip parcial), no se comprueban ficheros
-const faltas = {};
-const falta = (b, txt) => { (faltas[b.id] = faltas[b.id] || []).push(txt); };
-B.forEach((b) => {
-  if (!b.description || b.description.length < 40) falta(b, 'descripción (muy corta o vacía)');
-  if (!b.idioma) falta(b, 'idioma');
-  if (!b.cover) falta(b, 'portada principal («cover»)');
-  if (!(window.BOOK_NEEDS[b.id] || []).length) falta(b, '«¿Qué busca tu alma hoy?» (BOOK_NEEDS)');
-  if (CON_TEMA.includes(b.category) && !(b.subcategory || []).length) falta(b, 'tema («subcategory»)');
-  const cv = window.bookCovers(b);
-  if (b.covers) {
-    const estilos = cv.map((c) => c.style).filter((x) => ORDEN_PORTADAS.includes(x));
-    const esperado = ORDEN_PORTADAS.filter((x) => estilos.includes(x));
-    if (estilos.join() !== esperado.join()) falta(b, 'orden de portadas (debe ser: ilustrada, tipográfica clara, tipográfica oscura, clásica)');
-    if (cv[0] && b.cover && cv[0].file !== b.cover) falta(b, 'la primera portada no coincide con «cover»');
-    if (b.category === 'otros-idiomas' && estilos.length < 4) falta(b, 'las 4 portadas (ilustrada, clara, oscura y clásica)');
-  }
-  cv.forEach((c) => {
-    ['', '.webp'].forEach((ext) => {
-      const fichero = ext ? c.file.replace(/\.jpg$/i, ext) : c.file;
-      if (HAY_IMG && !fs.existsSync(path.join(ROOT, fichero))) falta(b, 'fichero de imagen que no existe: ' + fichero);
-    });
-  });
-  if ((b.comingSoon || b.badge === 'Nuevo') && !(window.NOVEDADES_IDS || []).includes(b.id) && b.category === 'otros-idiomas') falta(b, 'aparecer en «Novedades» (NOVEDADES_IDS)');
-  if (b.category === 'otros-idiomas' && (!b.idioma || b.idioma === 'Español')) falta(b, 'idioma distinto de español (está en «Otros idiomas»)');
-  if (b.idioma && b.idioma !== 'Español' && b.category !== 'otros-idiomas') falta(b, 'categoría «otros-idiomas» (no está en español)');
-});
-const conFaltas = Object.keys(faltas);
-if (conFaltas.length) {
-  console.log('\nFICHAS INCOMPLETAS (' + conFaltas.length + ' libros) — no bloquea el despliegue:');
-  conFaltas.slice(0, 25).forEach((id) => console.log('  · ' + id + ' → falta: ' + faltas[id].join('; ')));
-  if (conFaltas.length > 25) console.log('  … y ' + (conFaltas.length - 25) + ' más.');
-} else {
-  console.log('\nFICHAS COMPLETAS: todos los libros tienen descripción, idioma, tema, necesidades y portadas.');
-}
-
-// Cliente y servidor deben dar el mismo precio en TODAS las combinaciones.
-let comb = 0;
-B.filter((b) => window.hasEWPrintOptions(b.id)).forEach((b) => {
-  ['blanda', 'dura'].forEach((t) => (window.EW_SIZES_BY_TIPO[t] || []).forEach((z) => ['mate', 'brillo'].forEach((a) => ['offset', 'crema', 'semi'].forEach((p) => {
-    comb++;
-    const x = window.getEWPrice(b.id, t, z.slug, a, p), y = server.getEWPrice(b.id, t, z.slug, a, p);
-    if (x !== y) errores.push('«' + b.id + '» ' + [t, z.slug, a, p].join('/') + ': navegador ' + x + ' ≠ servidor ' + y);
-  }))));
-});
-(window.EW_COLLECTIONS ? Object.keys(window.EW_COLLECTIONS) : []).forEach((id) => {
-  if (!server.hasEWPrintOptions(id)) errores.push('La colección «' + id + '» no está configurada en el servidor (functions/ew-pricing.js).');
-});
-
-console.log('Libros revisados: ' + B.length + ' | combinaciones de precio comparadas: ' + comb);
-avisos.forEach((a) => console.log('AVISO: ' + a));
-if (errores.length) { errores.forEach((e) => console.log('ERROR: ' + e)); console.log('\n' + errores.length + ' ERROR(ES). No despliegues todavía.'); process.exit(1); }
-console.log('\nTODO CORRECTO: web y servidor están de acuerdo.');
-````
-
-## File: .gitignore
-````
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-firebase-debug.log*
-firebase-debug.*.log*
-
-# Firebase cache
-.firebase/
-
-# Firebase config
-
-# Uncomment this if you'd like others to create their own Firebase project.
-# For a team working on the same Firebase project(s), it is recommended to leave
-# it commented so all members can deploy to the same project(s) in .firebaserc.
-# .firebaserc
-
-# Runtime data
-pids
-*.pid
-*.seed
-*.pid.lock
-
-# Directory for instrumented libs generated by jscoverage/JSCover
-lib-cov
-
-# Coverage directory used by tools like istanbul
-coverage
-
-# nyc test coverage
-.nyc_output
-
-# Grunt intermediate storage (http://gruntjs.com/creating-plugins#storing-task-files)
-.grunt
-
-# Bower dependency directory (https://bower.io/)
-bower_components
-
-# node-waf configuration
-.lock-wscript
-
-# Compiled binary addons (http://nodejs.org/api/addons.html)
-build/Release
-
-# Dependency directories
-node_modules/
-
-# Optional npm cache directory
-.npm
-
-# Optional eslint cache
-.eslintcache
-
-# Optional REPL history
-.node_repl_history
-
-# Output of 'npm pack'
-*.tgz
-
-# Yarn Integrity file
-.yarn-integrity
-
-# dotenv environment variables file
-.env
-
-# dataconnect generated files
-.dataconnect
-
-# Temporales de Office
-~$*
-
-# Copias de seguridad y restos
-*.bak
-*.bak-*
-_archivo/
-
-# Salida de repomix y ficheros de sistema
-repomix-output.md
-.DS_Store
-Thumbs.db
-
-# Material de entrada de los scripts (se copia a img/ al ejecutarlos)
-libros-nuevos/
-portadas-clasicas/
-````
-
-## File: package.json
-````json
-{
-  "name": "libreria-tu-mayor-tesoro",
-  "private": true,
-  "description": "Web de Librería tu mayor tesoro (Firebase Hosting + Functions). HTML/CSS/JS sin build.",
-  "scripts": {
-    "verificar": "node scripts/verificar-catalogo.js",
-    "comprobar": "node scripts/comprobar-web.js",
-    "seo": "node scripts/generar-seo.js",
-    "sincronizar": "node scripts/sincronizar-cabecera-pie.js",
-    "libros:anadir": "node scripts/anadir-libros.js",
-    "portadas:anadir": "node scripts/anadir-portadas.js",
-    "servir": "firebase emulators:start --only hosting",
-    "deploy": "firebase deploy",
-    "deploy:web": "firebase deploy --only hosting",
-    "deploy:functions": "firebase deploy --only functions"
-  }
-}
-````
-
-## File: storage.rules
-````
-rules_version = '2';
-
-// ==========================================================================
-// Reglas de Firebase Storage
-// --------------------------------------------------------------------------
-// Aquí solo se guardan las imágenes que los clientes suben para la portada
-// de sus pedidos personalizados (personalizado.html). Cada cliente escribe
-// únicamente dentro de su propia carpeta, con un límite de tamaño y solo
-// imágenes, para que nadie pueda usar el almacenamiento como disco gratis.
-// ==========================================================================
-service firebase.storage {
-  match /b/{bucket}/o {
-
-    function isAdmin() {
-      // 👉 Los mismos UID que en firestore.rules y en js/config.js
-      return request.auth != null && request.auth.uid in [
-        'EPkK3ItKBRhA5bNeqs9PKbM0svB3',
-        'RnQM0DI9orPiC66aB1ScrtyBYtA2'
-      ];
-    }
-
-    match /encargos/{uid}/{archivo} {
-      allow read: if request.auth != null &&
-        (request.auth.uid == uid || isAdmin());
-
-      allow create: if request.auth != null &&
-        request.auth.uid == uid &&
-        request.resource.size < 8 * 1024 * 1024 &&
-        request.resource.contentType.matches('image/(jpeg|png|webp)');
-
-      // Una vez subida, la imagen no se modifica ni se borra desde la web
-      // (así queda constancia de lo que pidió el cliente).
-      allow update, delete: if false;
-    }
-
-    // Fotos que los clientes añaden a sus opiniones sobre un libro
-    // (producto.html, pestaña "Opiniones"). Cada persona escribe solo
-    // dentro de su propia carpeta; una vez subida no se puede modificar,
-    // solo se sube una nueva si borra la opinión y deja otra. Son públicas
-    // de lectura porque se muestran a cualquiera en la ficha del libro.
-    match /resenas/{productId}/{uid}/{archivo} {
-      allow read: if true;
-
-      allow create: if request.auth != null &&
-        request.auth.uid == uid &&
-        request.resource.size < 8 * 1024 * 1024 &&
-        request.resource.contentType.matches('image/(jpeg|png|webp)');
-
-      allow update, delete: if false;
-    }
-
-    // Todo lo demás, cerrado.
-    match /{allPaths=**} {
-      allow read, write: if false;
-    }
-  }
-}
 ````
 
 ## File: js/pages/product.js
@@ -17303,6 +17307,23 @@ Sitemaps → `sitemap.xml`; Merchant Center → Productos → Feed → fichero p
 `https://libreriatumayortesoro.com/google-merchant.xml` (diaria) y configurar ahí los envíos y devoluciones.
 ````
 
+## File: robots.txt
+````
+User-agent: *
+Allow: /
+
+Disallow: /admin.html
+Disallow: /carrito.html
+Disallow: /cuenta.html
+Disallow: /seguimiento.html
+Disallow: /producto-app.html
+Disallow: /categoria-app.html
+Disallow: /*?q=
+Disallow: /*&q=
+
+Sitemap: https://libreriatumayortesoro.com/sitemap.xml
+````
+
 ## File: firestore.rules
 ````
 rules_version = '2';
@@ -17627,23 +17648,6 @@ service cloud.firestore {
     }
   }
 }
-````
-
-## File: robots.txt
-````
-User-agent: *
-Allow: /
-
-Disallow: /admin.html
-Disallow: /carrito.html
-Disallow: /cuenta.html
-Disallow: /seguimiento.html
-Disallow: /producto-app.html
-Disallow: /categoria-app.html
-Disallow: /*?q=
-Disallow: /*&q=
-
-Sitemap: https://libreriatumayortesoro.com/sitemap.xml
 ````
 
 ## File: que-es-el-camino-a-cristo.html
@@ -19799,265 +19803,6 @@ Sitemap: https://libreriatumayortesoro.com/sitemap.xml
 </html>
 ````
 
-## File: seguimiento.html
-````html
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<script src="js/core/cookies.js" defer></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="robots" content="index, follow">
-<title>Seguimiento de pedido — Librería tu mayor tesoro</title>
-<meta name="description" content="Consulta el estado de tu pedido con el número que recibiste por correo y tu email.">
-<link rel="canonical" href="https://libreriatumayortesoro.com/seguimiento.html">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Librería tu mayor tesoro">
-<meta property="og:title" content="Seguimiento de pedido — Librería tu mayor tesoro">
-<meta property="og:description" content="Consulta el estado de tu pedido con el número que recibiste por correo y tu email.">
-<meta property="og:url" content="https://libreriatumayortesoro.com/seguimiento.html">
-<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Seguimiento de pedido — Librería tu mayor tesoro">
-<meta name="twitter:description" content="Consulta el estado de tu pedido con el número que recibiste por correo y tu email.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#20304f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
-</head>
-<body>
-
-<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-<header class="site-header">
-  <div class="container header-top">
-    <a href="index.html" class="brand">
-      <span class="brand-mark">L</span>
-      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-    </a>
-
-    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
-      <button type="submit">Buscar</button>
-    </form>
-
-    <div class="header-actions">
-      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </a>
-      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        <span class="cart-count" data-cart-count hidden>0</span>
-      </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
-    <div class="container">
-      <ul class="category-list">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
-        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
-        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
-        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
-        <li><a href="personalizado.html">Personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
-        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
-      </ul>
-    </div>
-  </nav>
-</header>
-
-<main id="main-content">
-  <div class="container tracking-page">
-    <nav class="breadcrumb" aria-label="Ruta de navegación">
-      <a href="index.html">Inicio</a>
-      <span>/</span>
-      <span class="breadcrumb-current">Seguimiento de pedido</span>
-    </nav>
-
-    <header class="tracking-hero">
-      <span class="eyebrow">¿Dónde está mi pedido?</span>
-      <h1 class="section-title">Seguimiento de pedido</h1>
-      <p class="tracking-intro">Escribe el número de pedido que recibiste por correo (empieza por «LT-») junto con el email con el que compraste, y te diremos en qué punto está.</p>
-    </header>
-
-    <form id="trackingForm" class="account-form tracking-form" novalidate>
-      <label>Número de pedido
-        <input type="text" name="numero" id="trackingNumero" placeholder="LT-123456" required autocomplete="off">
-      </label>
-      <label>Correo electrónico con el que compraste
-        <input type="email" name="email" id="trackingEmail" placeholder="tucorreo@ejemplo.com" required autocomplete="email">
-      </label>
-      <p class="auth-error" id="trackingError" role="alert" hidden></p>
-      <div class="account-form-actions">
-        <button type="submit" class="btn btn--primary" id="trackingSubmit">Consultar mi pedido</button>
-      </div>
-    </form>
-
-    <p class="tracking-help">¿Compraste con tu cuenta? También puedes ver todos tus pedidos desde <a href="cuenta.html#pedidos">Mi cuenta</a>.</p>
-
-    <!-- ---- Resultado ---- -->
-    <section class="tracking-result" id="trackingResult" hidden aria-live="polite">
-      <div class="tracking-result-head">
-        <div>
-          <span class="eyebrow">Pedido <span id="trackingResultNumero"></span></span>
-          <h2 class="section-title" id="trackingResultEstado">Pendiente</h2>
-        </div>
-        <span class="pay-badge" id="trackingResultPago"></span>
-      </div>
-
-      <ol class="tracking-steps" id="trackingSteps">
-        <li data-step="pendiente"><span class="tracking-step-dot"></span>Pedido recibido</li>
-        <li data-step="enviado"><span class="tracking-step-dot"></span>Enviado</li>
-        <li data-step="en_reparto"><span class="tracking-step-dot"></span>En reparto</li>
-        <li data-step="entregado"><span class="tracking-step-dot"></span>Entregado</li>
-      </ol>
-
-      <div class="tracking-result-cols">
-        <div>
-          <h3 class="account-subheading">Artículos</h3>
-          <ul class="order-items" id="trackingItems"></ul>
-          <p class="admin-order-line">Subtotal: <span id="trackingSubtotal"></span></p>
-          <p class="admin-order-line">Envío: <span id="trackingEnvio"></span></p>
-          <p class="admin-order-line" id="trackingDescuentoRow" hidden>Descuento: <span id="trackingDescuento"></span></p>
-          <p class="admin-order-line admin-order-line--total">Total: <span id="trackingTotal"></span></p>
-        </div>
-        <div>
-          <h3 class="account-subheading">Dirección de envío</h3>
-          <p id="trackingDireccion"></p>
-        </div>
-      </div>
-
-      <button type="button" class="btn btn--outline btn--sm" id="trackingAnotherBtn">Consultar otro pedido</button>
-    </section>
-  </div>
-</main>
-
-<footer class="site-footer">
-  <div class="container footer-top">
-    <div class="footer-brand">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-      </a>
-      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
-      <div class="footer-social">
-        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tienda</h5>
-      <ul class="footer-links">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="personalizado.html">Pedidos personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Te ayudamos a elegir</h5>
-      <ul class="footer-links">
-        <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
-        <li><a href="recursos.html">Recursos de lectura</a></li>
-        <li><a href="glosario.html">Glosario de términos</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Tu pedido</h5>
-      <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
-        <li><a href="envios.html">Envíos y entregas</a></li>
-        <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-        <li>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
-    </div>
-  </div>
-  <div class="container footer-bottom">
-    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="nuestra-mision.html">Nuestra misión</a>
-      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
-      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
-      <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
-      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
-    </div>
-  </div>
-</footer>
-
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-<script src="js/core/config.js"></script>
-<script src="js/core/auth.js"></script>
-<script src="js/core/cart.js"></script>
-<script src="js/core/gift-options.js"></script>
-<script src="js/data/books-data.js"></script>
-<script src="js/core/wishlist.js"></script>
-<script src="js/pages/seguimiento.js"></script>
-<script src="js/core/search.js"></script>
-<script src="js/core/main.js"></script>
-</body>
-</html>
-````
-
 ## File: blog.html
 ````html
 <!DOCTYPE html>
@@ -21524,16 +21269,27 @@ Sitemap: https://libreriatumayortesoro.com/sitemap.xml
 </html>
 ````
 
-## File: admin.html
+## File: seguimiento.html
 ````html
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script src="js/core/cookies.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Panel de administración — Librería tu mayor tesoro</title>
-<meta name="description" content="Panel privado de gestión de pedidos de Librería tu mayor tesoro.">
-<meta name="robots" content="noindex, nofollow">
+<meta name="robots" content="index, follow">
+<title>Seguimiento de pedido — Librería tu mayor tesoro</title>
+<meta name="description" content="Consulta el estado de tu pedido con el número que recibiste por correo y tu email.">
+<link rel="canonical" href="https://libreriatumayortesoro.com/seguimiento.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Librería tu mayor tesoro">
+<meta property="og:title" content="Seguimiento de pedido — Librería tu mayor tesoro">
+<meta property="og:description" content="Consulta el estado de tu pedido con el número que recibiste por correo y tu email.">
+<meta property="og:url" content="https://libreriatumayortesoro.com/seguimiento.html">
+<meta property="og:image" content="https://libreriatumayortesoro.com/img/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Seguimiento de pedido — Librería tu mayor tesoro">
+<meta name="twitter:description" content="Consulta el estado de tu pedido con el número que recibiste por correo y tu email.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -21581,13 +21337,14 @@ Sitemap: https://libreriatumayortesoro.com/sitemap.xml
   <nav class="category-nav" id="categoryNav" aria-label="Categorías">
     <div class="container">
       <ul class="category-list">
-        <li><a href="categoria.html" class="is-active">Todo el catálogo</a></li>
+        <li><a href="categoria.html">Todo el catálogo</a></li>
         <li><a href="categoria.html?cat=biblias">Biblias</a></li>
         <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
-        <li><a href="categoria.html?cat=infantil">Infantil y juvenil</a></li>
-        <li><a href="categoria.html?cat=doctrina">Doctrina y creencias</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
         <li><a href="categoria.html?cat=novedades">Novedades</a></li>
         <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="personalizado.html">Personalizados</a></li>
         <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
         <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
       </ul>
@@ -21596,139 +21353,68 @@ Sitemap: https://libreriatumayortesoro.com/sitemap.xml
 </header>
 
 <main id="main-content">
-  <div class="container admin-page">
+  <div class="container tracking-page">
+    <nav class="breadcrumb" aria-label="Ruta de navegación">
+      <a href="index.html">Inicio</a>
+      <span>/</span>
+      <span class="breadcrumb-current">Seguimiento de pedido</span>
+    </nav>
 
-    <div id="adminGuard" class="admin-guard">
-      <p>Comprobando tu acceso…</p>
-    </div>
+    <header class="tracking-hero">
+      <span class="eyebrow">¿Dónde está mi pedido?</span>
+      <h1 class="section-title">Seguimiento de pedido</h1>
+      <p class="tracking-intro">Escribe el número de pedido que recibiste por correo (empieza por «LT-») junto con el email con el que compraste, y te diremos en qué punto está.</p>
+    </header>
 
-    <div id="adminDashboard" hidden>
-      <div class="admin-dashboard-head">
+    <form id="trackingForm" class="account-form tracking-form" novalidate>
+      <label>Número de pedido
+        <input type="text" name="numero" id="trackingNumero" placeholder="LT-123456" required autocomplete="off">
+      </label>
+      <label>Correo electrónico con el que compraste
+        <input type="email" name="email" id="trackingEmail" placeholder="tucorreo@ejemplo.com" required autocomplete="email">
+      </label>
+      <p class="auth-error" id="trackingError" role="alert" hidden></p>
+      <div class="account-form-actions">
+        <button type="submit" class="btn btn--primary" id="trackingSubmit">Consultar mi pedido</button>
+      </div>
+    </form>
+
+    <p class="tracking-help">¿Compraste con tu cuenta? También puedes ver todos tus pedidos desde <a href="cuenta.html#pedidos">Mi cuenta</a>.</p>
+
+    <!-- ---- Resultado ---- -->
+    <section class="tracking-result" id="trackingResult" hidden aria-live="polite">
+      <div class="tracking-result-head">
         <div>
-          <h1 class="section-title">Panel de administración</h1>
-          <p class="account-intro">Gestiona todos los pedidos de la tienda: consulta el detalle y actualiza su estado de envío.</p>
+          <span class="eyebrow">Pedido <span id="trackingResultNumero"></span></span>
+          <h2 class="section-title" id="trackingResultEstado">Pendiente</h2>
         </div>
-        <button type="button" class="account-logout" id="adminLogoutBtn">Cerrar sesión</button>
+        <span class="pay-badge" id="trackingResultPago"></span>
       </div>
 
-      <div class="admin-view-tabs" id="adminViewTabs">
-        <button type="button" class="admin-view-tab is-active" data-view-tab="pedidos">Pedidos</button>
-        <button type="button" class="admin-view-tab" data-view-tab="resenas">Reseñas <span class="admin-tab-count" id="adminResenasCount" hidden>0</span></button>
-        <button type="button" class="admin-view-tab" data-view-tab="estadisticas">Estadísticas</button>
+      <ol class="tracking-steps" id="trackingSteps">
+        <li data-step="pendiente"><span class="tracking-step-dot"></span>Pedido recibido</li>
+        <li data-step="enviado"><span class="tracking-step-dot"></span>Enviado</li>
+        <li data-step="en_reparto"><span class="tracking-step-dot"></span>En reparto</li>
+        <li data-step="entregado"><span class="tracking-step-dot"></span>Entregado</li>
+      </ol>
+
+      <div class="tracking-result-cols">
+        <div>
+          <h3 class="account-subheading">Artículos</h3>
+          <ul class="order-items" id="trackingItems"></ul>
+          <p class="admin-order-line">Subtotal: <span id="trackingSubtotal"></span></p>
+          <p class="admin-order-line">Envío: <span id="trackingEnvio"></span></p>
+          <p class="admin-order-line" id="trackingDescuentoRow" hidden>Descuento: <span id="trackingDescuento"></span></p>
+          <p class="admin-order-line admin-order-line--total">Total: <span id="trackingTotal"></span></p>
+        </div>
+        <div>
+          <h3 class="account-subheading">Dirección de envío</h3>
+          <p id="trackingDireccion"></p>
+        </div>
       </div>
 
-      <!-- ==================== VISTA: PEDIDOS ==================== -->
-      <div id="adminViewPedidos">
-
-        <div class="account-stats admin-stats">
-          <div class="account-stat-card">
-            <span class="account-stat-value" id="adminStatTotal">0</span>
-            <span class="account-stat-label">Pedidos totales</span>
-          </div>
-          <div class="account-stat-card">
-            <span class="account-stat-value" id="adminStatIngresos">0,00&nbsp;€</span>
-            <span class="account-stat-label">Ingresos totales</span>
-          </div>
-          <div class="account-stat-card">
-            <span class="account-stat-value" id="adminStatPendientes">0</span>
-            <span class="account-stat-label">Pedidos pendientes</span>
-          </div>
-        </div>
-
-        <div class="admin-toolbar">
-          <div class="admin-filter-tabs" id="adminFilterTabs">
-            <button type="button" class="admin-filter-btn is-active" data-status-filter="todos">Todos</button>
-            <button type="button" class="admin-filter-btn" data-status-filter="pendiente">Pendientes</button>
-            <button type="button" class="admin-filter-btn" data-status-filter="enviado">Enviados</button>
-            <button type="button" class="admin-filter-btn" data-status-filter="en_reparto">En reparto</button>
-            <button type="button" class="admin-filter-btn" data-status-filter="entregado">Entregados</button>
-          </div>
-          <input type="search" id="adminSearch" class="admin-search" aria-label="Buscar por número de pedido, nombre o email" placeholder="Buscar por nº de pedido, nombre o email…">
-        </div>
-
-        <div id="adminOrdersList" class="admin-orders-list"></div>
-        <p class="orders-empty" id="adminOrdersEmpty" hidden>No hay pedidos que coincidan con la búsqueda.</p>
-
-        <!-- ---- Encargos personalizados ---- -->
-        <section id="adminEncargos" class="admin-encargos">
-          <div class="admin-dashboard-head">
-            <div>
-              <span class="eyebrow">Pedidos personalizados</span>
-              <h2 class="section-title">Encargos en revisión</h2>
-            </div>
-          </div>
-          <div id="adminEncargosList" class="admin-orders-list"></div>
-          <p class="orders-empty" id="adminEncargosEmpty" hidden>Todavía no hay encargos personalizados.</p>
-        </section>
-
-      </div>
-
-      <!-- ==================== VISTA: RESEÑAS ==================== -->
-      <div id="adminViewResenas" hidden>
-        <div class="admin-dashboard-head">
-          <div>
-            <span class="eyebrow">Moderación</span>
-            <h2 class="section-title">Reseñas pendientes de aprobar</h2>
-          </div>
-        </div>
-        <div id="adminResenasList" class="admin-orders-list"></div>
-        <p class="orders-empty" id="adminResenasEmpty" hidden>No hay reseñas pendientes de moderar.</p>
-      </div>
-
-      <!-- ==================== VISTA: ESTADÍSTICAS ==================== -->
-      <div id="adminViewEstadisticas" hidden>
-
-        <div class="admin-stats-toolbar">
-          <label for="adminStatsRango">Periodo</label>
-          <select id="adminStatsRango">
-            <option value="8">Últimas 8 semanas</option>
-            <option value="12">Últimas 12 semanas</option>
-            <option value="26">Últimas 26 semanas</option>
-            <option value="52">Último año</option>
-          </select>
-        </div>
-
-        <section class="admin-panel">
-          <h2 class="admin-panel-title">Ventas por semana</h2>
-          <p class="admin-panel-sub">Solo se cuentan los pedidos ya pagados. Pasa el ratón (o toca) cada barra para ver el detalle.</p>
-          <div id="adminChartSemanas" class="admin-chart"></div>
-        </section>
-
-        <div class="admin-panel-grid">
-          <section class="admin-panel">
-            <h2 class="admin-panel-title">Libros más vendidos</h2>
-            <p class="admin-panel-sub">Por unidades, en pedidos pagados del periodo seleccionado.</p>
-            <ol id="adminTopLibros" class="admin-top-list"></ol>
-            <p class="orders-empty" id="adminTopLibrosEmpty" hidden>Todavía no hay ventas pagadas en este periodo.</p>
-          </section>
-
-          <section class="admin-panel">
-            <h2 class="admin-panel-title">Resumen del periodo</h2>
-            <div class="admin-summary-grid">
-              <div class="admin-summary-item">
-                <span class="admin-summary-value" id="adminResumenPedidos">0</span>
-                <span class="admin-summary-label">Pedidos pagados</span>
-              </div>
-              <div class="admin-summary-item">
-                <span class="admin-summary-value" id="adminResumenIngresos">0,00&nbsp;€</span>
-                <span class="admin-summary-label">Ingresos</span>
-              </div>
-              <div class="admin-summary-item">
-                <span class="admin-summary-value" id="adminResumenTicket">0,00&nbsp;€</span>
-                <span class="admin-summary-label">Ticket medio</span>
-              </div>
-              <div class="admin-summary-item">
-                <span class="admin-summary-value" id="adminResumenUnidades">0</span>
-                <span class="admin-summary-label">Libros vendidos</span>
-              </div>
-            </div>
-          </section>
-        </div>
-
-      </div>
-
-    </div>
-
+      <button type="button" class="btn btn--outline btn--sm" id="trackingAnotherBtn">Consultar otro pedido</button>
+    </section>
   </div>
 </main>
 
@@ -21741,26 +21427,24 @@ Sitemap: https://libreriatumayortesoro.com/sitemap.xml
       </a>
       <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
       <div class="footer-social">
-        <a href="#" aria-label="Facebook"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></a>
         <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="#" aria-label="YouTube"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="3"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/></svg></a>
         <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
       </div>
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Institucional</h5>
+      <h5 class="footer-heading">Tienda</h5>
       <ul class="footer-links">
-        <li><a href="quienes-somos.html">Quiénes somos</a></li>
-        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
-        <li><a href="blog.html">Blog</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="personalizado.html">Pedidos personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
       </ul>
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Ayuda para elegir</h5>
+      <h5 class="footer-heading">Te ayudamos a elegir</h5>
       <ul class="footer-links">
         <li><a href="asistente.html">Asistente de recomendación</a></li>
         <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
@@ -21770,12 +21454,12 @@ Sitemap: https://libreriatumayortesoro.com/sitemap.xml
     </div>
 
     <div class="footer-col">
-      <h5 class="footer-heading">Ayuda</h5>
+      <h5 class="footer-heading">Tu pedido</h5>
       <ul class="footer-links">
+        <li><a href="seguimiento.html">Seguimiento de pedido</a></li>
         <li><a href="envios.html">Envíos y entregas</a></li>
         <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="terminos.html">Términos y condiciones</a></li>
-        <li><a href="privacidad.html">Política de privacidad</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
       </ul>
     </div>
 
@@ -21794,6 +21478,13 @@ Sitemap: https://libreriatumayortesoro.com/sitemap.xml
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
           <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
         </li>
+        <li>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            Horario de atención - Todos los días excepto sábados y domingos, de 8:00 a 15:00 h
+        </li>
       </ul>
     </div>
   </div>
@@ -21806,10 +21497,14 @@ Sitemap: https://libreriatumayortesoro.com/sitemap.xml
   </div>
   <div class="container footer-bottom">
     <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links">
+    <div class="legal-links" style="flex-wrap:wrap;row-gap:6px">
+      <a href="quienes-somos.html">Quiénes somos</a>
+      <a href="nuestra-mision.html">Nuestra misión</a>
+      <a href="nuestro-compromiso.html">Nuestro compromiso</a>
+      <a href="trabaja-con-nosotros.html">Trabaja con nosotros</a>
       <a href="privacidad.html">Privacidad</a>
       <a href="terminos.html">Términos</a>
-      <a href="index.html">Cookies</a>
+      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
     </div>
   </div>
 </footer>
@@ -21819,13 +21514,15 @@ Sitemap: https://libreriatumayortesoro.com/sitemap.xml
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
 <script src="js/core/config.js"></script>
 <script src="js/core/auth.js"></script>
 <script src="js/core/cart.js"></script>
 <script src="js/core/gift-options.js"></script>
-<script src="js/admin/admin.js"></script>
-<script src="js/admin/admin-stats.js"></script>
-<script src="js/admin/admin-encargos.js"></script>
+<script src="js/data/books-data.js"></script>
+<script src="js/core/wishlist.js"></script>
+<script src="js/pages/seguimiento.js"></script>
+<script src="js/core/search.js"></script>
 <script src="js/core/main.js"></script>
 </body>
 </html>
@@ -23648,6 +23345,313 @@ Sitemap: https://libreriatumayortesoro.com/sitemap.xml
 <script src="js/core/auth.js"></script>
 <script src="js/core/cart.js"></script>
 <script src="js/core/gift-options.js"></script>
+<script src="js/core/main.js"></script>
+</body>
+</html>
+````
+
+## File: admin.html
+````html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Panel de administración — Librería tu mayor tesoro</title>
+<meta name="description" content="Panel privado de gestión de pedidos de Librería tu mayor tesoro.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#20304f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<header class="site-header">
+  <div class="container header-top">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">L</span>
+      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+    </a>
+
+    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div class="header-actions">
+      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
+    <div class="container">
+      <ul class="category-list">
+        <li><a href="categoria.html" class="is-active">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
+        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil y juvenil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina y creencias</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
+        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<main id="main-content">
+  <div class="container admin-page">
+
+    <div id="adminGuard" class="admin-guard">
+      <p>Comprobando tu acceso…</p>
+    </div>
+
+    <div id="adminDashboard" hidden>
+      <div class="admin-dashboard-head">
+        <div>
+          <h1 class="section-title">Panel de administración</h1>
+          <p class="account-intro">Gestiona todos los pedidos de la tienda: consulta el detalle y actualiza su estado de envío.</p>
+        </div>
+        <button type="button" class="account-logout" id="adminLogoutBtn">Cerrar sesión</button>
+      </div>
+
+      <div class="admin-view-tabs" id="adminViewTabs">
+        <button type="button" class="admin-view-tab is-active" data-view-tab="pedidos">Pedidos</button>
+        <button type="button" class="admin-view-tab" data-view-tab="resenas">Reseñas <span class="admin-tab-count" id="adminResenasCount" hidden>0</span></button>
+        <button type="button" class="admin-view-tab" data-view-tab="estadisticas">Estadísticas</button>
+      </div>
+
+      <!-- ==================== VISTA: PEDIDOS ==================== -->
+      <div id="adminViewPedidos">
+
+        <div class="account-stats admin-stats">
+          <div class="account-stat-card">
+            <span class="account-stat-value" id="adminStatTotal">0</span>
+            <span class="account-stat-label">Pedidos totales</span>
+          </div>
+          <div class="account-stat-card">
+            <span class="account-stat-value" id="adminStatIngresos">0,00&nbsp;€</span>
+            <span class="account-stat-label">Ingresos totales</span>
+          </div>
+          <div class="account-stat-card">
+            <span class="account-stat-value" id="adminStatPendientes">0</span>
+            <span class="account-stat-label">Pedidos pendientes</span>
+          </div>
+        </div>
+
+        <div class="admin-toolbar">
+          <div class="admin-filter-tabs" id="adminFilterTabs">
+            <button type="button" class="admin-filter-btn is-active" data-status-filter="todos">Todos</button>
+            <button type="button" class="admin-filter-btn" data-status-filter="pendiente">Pendientes</button>
+            <button type="button" class="admin-filter-btn" data-status-filter="enviado">Enviados</button>
+            <button type="button" class="admin-filter-btn" data-status-filter="en_reparto">En reparto</button>
+            <button type="button" class="admin-filter-btn" data-status-filter="entregado">Entregados</button>
+          </div>
+          <input type="search" id="adminSearch" class="admin-search" aria-label="Buscar por número de pedido, nombre o email" placeholder="Buscar por nº de pedido, nombre o email…">
+        </div>
+
+        <div id="adminOrdersList" class="admin-orders-list"></div>
+        <p class="orders-empty" id="adminOrdersEmpty" hidden>No hay pedidos que coincidan con la búsqueda.</p>
+
+        <!-- ---- Encargos personalizados ---- -->
+        <section id="adminEncargos" class="admin-encargos">
+          <div class="admin-dashboard-head">
+            <div>
+              <span class="eyebrow">Pedidos personalizados</span>
+              <h2 class="section-title">Encargos en revisión</h2>
+            </div>
+          </div>
+          <div id="adminEncargosList" class="admin-orders-list"></div>
+          <p class="orders-empty" id="adminEncargosEmpty" hidden>Todavía no hay encargos personalizados.</p>
+        </section>
+
+      </div>
+
+      <!-- ==================== VISTA: RESEÑAS ==================== -->
+      <div id="adminViewResenas" hidden>
+        <div class="admin-dashboard-head">
+          <div>
+            <span class="eyebrow">Moderación</span>
+            <h2 class="section-title">Reseñas pendientes de aprobar</h2>
+          </div>
+        </div>
+        <div id="adminResenasList" class="admin-orders-list"></div>
+        <p class="orders-empty" id="adminResenasEmpty" hidden>No hay reseñas pendientes de moderar.</p>
+      </div>
+
+      <!-- ==================== VISTA: ESTADÍSTICAS ==================== -->
+      <div id="adminViewEstadisticas" hidden>
+
+        <div class="admin-stats-toolbar">
+          <label for="adminStatsRango">Periodo</label>
+          <select id="adminStatsRango">
+            <option value="8">Últimas 8 semanas</option>
+            <option value="12">Últimas 12 semanas</option>
+            <option value="26">Últimas 26 semanas</option>
+            <option value="52">Último año</option>
+          </select>
+        </div>
+
+        <section class="admin-panel">
+          <h2 class="admin-panel-title">Ventas por semana</h2>
+          <p class="admin-panel-sub">Solo se cuentan los pedidos ya pagados. Pasa el ratón (o toca) cada barra para ver el detalle.</p>
+          <div id="adminChartSemanas" class="admin-chart"></div>
+        </section>
+
+        <div class="admin-panel-grid">
+          <section class="admin-panel">
+            <h2 class="admin-panel-title">Libros más vendidos</h2>
+            <p class="admin-panel-sub">Por unidades, en pedidos pagados del periodo seleccionado.</p>
+            <ol id="adminTopLibros" class="admin-top-list"></ol>
+            <p class="orders-empty" id="adminTopLibrosEmpty" hidden>Todavía no hay ventas pagadas en este periodo.</p>
+          </section>
+
+          <section class="admin-panel">
+            <h2 class="admin-panel-title">Resumen del periodo</h2>
+            <div class="admin-summary-grid">
+              <div class="admin-summary-item">
+                <span class="admin-summary-value" id="adminResumenPedidos">0</span>
+                <span class="admin-summary-label">Pedidos pagados</span>
+              </div>
+              <div class="admin-summary-item">
+                <span class="admin-summary-value" id="adminResumenIngresos">0,00&nbsp;€</span>
+                <span class="admin-summary-label">Ingresos</span>
+              </div>
+              <div class="admin-summary-item">
+                <span class="admin-summary-value" id="adminResumenTicket">0,00&nbsp;€</span>
+                <span class="admin-summary-label">Ticket medio</span>
+              </div>
+              <div class="admin-summary-item">
+                <span class="admin-summary-value" id="adminResumenUnidades">0</span>
+                <span class="admin-summary-label">Libros vendidos</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="#" aria-label="Facebook"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></a>
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="#" aria-label="YouTube"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="3"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Institucional</h5>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="blog.html">Blog</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Ayuda para elegir</h5>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Ayuda</h5>
+      <ul class="footer-links">
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="terminos.html">Términos y condiciones</a></li>
+        <li><a href="privacidad.html">Política de privacidad</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Contacto</h5>
+      <ul class="footer-contact">
+        <li>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Alicante, España
+        </li>
+        <li>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
+          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
+        </li>
+        <li>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer-contact-banner">
+    <div class="container">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links">
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos</a>
+      <a href="index.html">Cookies</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/cart.js"></script>
+<script src="js/core/gift-options.js"></script>
+<script src="js/admin/admin.js"></script>
+<script src="js/admin/admin-stats.js"></script>
+<script src="js/admin/admin-encargos.js"></script>
 <script src="js/core/main.js"></script>
 </body>
 </html>
@@ -35561,7 +35565,7 @@ function crearTransporterGmail() {
 // Plantilla de correo compartida por los dos casos — mismo estilo (navy/
 // gold) que el resto de la tienda. "filas" ya viene con el HTML de cada
 // línea de artículo construido (ver las dos funciones de abajo).
-function plantillaRecordatorio({ nombre, filasHtml, textoIntro, enlace }) {
+function plantillaRecordatorio({ nombre, filasHtml, textoIntro, enlace, textoBoton = "Volver a mi carrito", nota = "Si ya has completado tu compra, no hagas caso de este correo. " }) {
   const saludo = nombre ? "Hola, " + escapeHtml(nombre) + ":" : "Hola:";
   return (
     '<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;color:#2b2b2b">' +
@@ -35570,9 +35574,9 @@ function plantillaRecordatorio({ nombre, filasHtml, textoIntro, enlace }) {
       "<p>" + textoIntro + "</p>" +
       '<table style="width:100%;border-collapse:collapse;margin:18px 0">' + filasHtml + "</table>" +
       '<p style="text-align:center;margin:26px 0">' +
-        '<a href="' + enlace + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">Volver a mi carrito</a>' +
+        '<a href="' + enlace + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">' + textoBoton + '</a>' +
       "</p>" +
-      '<p style="font-size:0.85em;color:#777">Si ya has completado tu compra, no hagas caso de este correo. ' +
+      '<p style="font-size:0.85em;color:#777">' + nota +
       'Cualquier duda, escríbenos a <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a>.</p>' +
     "</div>"
   );
@@ -35722,17 +35726,19 @@ async function enviarSeguimientoLectura(transporter) {
       nombre: pedido.clienteNombre,
       filasHtml: libros,
       textoIntro:
-        "Hace un mes que recibiste tu pedido. ¿Qué te ha parecido la lectura? " +
+        "Hace un mes que recibiste tu pedido. " +
         "Si quieres guardar lo que te ha marcado, hemos preparado un diario de lectura y una ficha de síntesis " +
         "para imprimir y archivar en tu libreta de notas. Son gratuitos:",
       enlace: SITE_URL + "/recursos.html",
+      textoBoton: "Descargar los recursos gratuitos",
+      nota: "",
     });
 
     try {
       await transporter.sendMail({
         from: '"Librería tu mayor tesoro" <' + GMAIL_USER.value().trim() + ">",
         to: pedido.clienteEmail,
-        subject: "¿Qué te ha parecido la lectura?",
+        subject: "Un diario de lectura para ti",
         html,
       });
       await doc.ref.update({
@@ -35896,7 +35902,7 @@ exports.avisoCambioEstado = onDocumentUpdated(
     const enReparto = despues.estado === "en_reparto";
     const cuerpo = enReparto
       ? "<p>Tu pedido <strong>" + numero + "</strong> está <strong>en reparto</strong>. El transportista lo lleva a tu dirección, así que conviene que haya alguien para recogerlo.</p>" +
-        '<p style="text-align:center;margin:26px 0"><a href="' + enlace + '">Ver el estado de mi pedido</a></p>'
+        '<p style="text-align:center;margin:26px 0"><a href="' + enlace + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">Ver el estado de mi pedido</a></p>'
       : esEnviado
       ? "<p>¡Buenas noticias! Tu pedido <strong>" + numero + "</strong> ya está <strong>enviado</strong>.</p>" +
         '<p style="text-align:center;margin:26px 0"><a href="' + enlace + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">Ver el estado de mi pedido</a></p>' +

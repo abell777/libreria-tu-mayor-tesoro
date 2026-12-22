@@ -3315,7 +3315,7 @@ function crearTransporterGmail() {
 // Plantilla de correo compartida por los dos casos — mismo estilo (navy/
 // gold) que el resto de la tienda. "filas" ya viene con el HTML de cada
 // línea de artículo construido (ver las dos funciones de abajo).
-function plantillaRecordatorio({ nombre, filasHtml, textoIntro, enlace }) {
+function plantillaRecordatorio({ nombre, filasHtml, textoIntro, enlace, textoBoton = "Volver a mi carrito", nota = "Si ya has completado tu compra, no hagas caso de este correo. " }) {
   const saludo = nombre ? "Hola, " + escapeHtml(nombre) + ":" : "Hola:";
   return (
     '<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;color:#2b2b2b">' +
@@ -3324,9 +3324,9 @@ function plantillaRecordatorio({ nombre, filasHtml, textoIntro, enlace }) {
       "<p>" + textoIntro + "</p>" +
       '<table style="width:100%;border-collapse:collapse;margin:18px 0">' + filasHtml + "</table>" +
       '<p style="text-align:center;margin:26px 0">' +
-        '<a href="' + enlace + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">Volver a mi carrito</a>' +
+        '<a href="' + enlace + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">' + textoBoton + '</a>' +
       "</p>" +
-      '<p style="font-size:0.85em;color:#777">Si ya has completado tu compra, no hagas caso de este correo. ' +
+      '<p style="font-size:0.85em;color:#777">' + nota +
       'Cualquier duda, escríbenos a <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a>.</p>' +
     "</div>"
   );
@@ -3476,17 +3476,19 @@ async function enviarSeguimientoLectura(transporter) {
       nombre: pedido.clienteNombre,
       filasHtml: libros,
       textoIntro:
-        "Hace un mes que recibiste tu pedido. ¿Qué te ha parecido la lectura? " +
+        "Hace un mes que recibiste tu pedido. " +
         "Si quieres guardar lo que te ha marcado, hemos preparado un diario de lectura y una ficha de síntesis " +
         "para imprimir y archivar en tu libreta de notas. Son gratuitos:",
       enlace: SITE_URL + "/recursos.html",
+      textoBoton: "Descargar los recursos gratuitos",
+      nota: "",
     });
 
     try {
       await transporter.sendMail({
         from: '"Librería tu mayor tesoro" <' + GMAIL_USER.value().trim() + ">",
         to: pedido.clienteEmail,
-        subject: "¿Qué te ha parecido la lectura?",
+        subject: "Un diario de lectura para ti",
         html,
       });
       await doc.ref.update({
@@ -3650,7 +3652,7 @@ exports.avisoCambioEstado = onDocumentUpdated(
     const enReparto = despues.estado === "en_reparto";
     const cuerpo = enReparto
       ? "<p>Tu pedido <strong>" + numero + "</strong> está <strong>en reparto</strong>. El transportista lo lleva a tu dirección, así que conviene que haya alguien para recogerlo.</p>" +
-        '<p style="text-align:center;margin:26px 0"><a href="' + enlace + '">Ver el estado de mi pedido</a></p>'
+        '<p style="text-align:center;margin:26px 0"><a href="' + enlace + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">Ver el estado de mi pedido</a></p>'
       : esEnviado
       ? "<p>¡Buenas noticias! Tu pedido <strong>" + numero + "</strong> ya está <strong>enviado</strong>.</p>" +
         '<p style="text-align:center;margin:26px 0"><a href="' + enlace + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">Ver el estado de mi pedido</a></p>' +

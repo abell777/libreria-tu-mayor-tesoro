@@ -20,6 +20,8 @@ function parrafoGoogle() {
     : "";
 }
 
+const boton = (url, texto) => '<p style="text-align:center;margin:26px 0"><a href="' + url + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">' + texto + "</a></p>";
+
 const eur = (n) => Number(n || 0).toFixed(2).replace(".", ",") + " €";
 
 function pdfFactura(p, numero, fecha) {
@@ -93,7 +95,7 @@ function crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_
     await crearTransporterGmail().sendMail({
       from: remitente(), to: p.clienteEmail, bcc: EMISOR.email,
       subject: "Factura " + numero + " de tu pedido " + p.numero,
-      html: hola(p) + "<p>Te adjuntamos la factura de tu pedido <strong>" + escapeHtml(p.numero) + "</strong>. Gracias por confiar en nosotros.</p>",
+      html: hola(p) + "<p>Te adjuntamos la factura de tu pedido <strong>" + escapeHtml(p.numero) + "</strong>. Gracias por confiar en nosotros.</p>" + boton(SITE_URL + "/cuenta.html#pedidos", "Ver mi pedido"),
       attachments: [{ filename: "Factura-" + numero + ".pdf", content: pdf }],
     });
     await event.data.after.ref.update({ facturaEnviadaEn: FieldValue.serverTimestamp() });
@@ -116,7 +118,7 @@ function crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_
           from: remitente(), to: p.clienteEmail,
           subject: "¿Qué tal tu pedido " + p.numero + "?",
           html: hola(p) + "<p>Hace unos días recibiste tu pedido. Cuando tengas un momento, nos gustaría saber qué te ha parecido. Se tarda un minuto y ayuda mucho a otros lectores.</p>" +
-            '<p><a href="' + SITE_URL + '/cuenta.html#pedidos">Dejar mi opinión en la web</a></p>' + parrafoGoogle() +
+            boton(SITE_URL + "/cuenta.html#pedidos", "Dejar mi opinión en la web") + parrafoGoogle() +
             "<p>Si hubo algún problema, responde a este correo y lo resolvemos.</p>",
         });
         await d.ref.update({ recordatorioResenaEn: FieldValue.serverTimestamp() });
