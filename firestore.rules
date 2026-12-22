@@ -47,6 +47,9 @@ service cloud.firestore {
     // Solo el propio usuario puede leer o escribir su documento. Se limita
     // el tamaño de "direcciones" para que nadie pueda usar el documento
     // como almacén gratuito de datos arbitrarios.
+    match /proveedores/{id} { allow read, write: if isAdmin(); }
+    match /stock_publico/{id} { allow read: if true; allow write: if false; }
+
     match /usuarios/{uid} {
       allow read: if isSignedIn() && request.auth.uid == uid;
       allow write: if isSignedIn() && request.auth.uid == uid &&

@@ -29,6 +29,7 @@ const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const { hasEWPrintOptions, resolverImpresion } = require("./ew-pricing");
 const ShippingRates = require("./shipping-rates");
+const stock = require("./stock");
 
 initializeApp();
 const db = getFirestore();
@@ -2229,6 +2230,9 @@ exports.crearPedido = onCall(OPCIONES_LLAMADA, async (request) => {
     if (NO_DISPONIBLES.has(item.id)) {
       throw new HttpsError("failed-precondition", "«" + libro.title + "» no está disponible en la tienda ahora mismo. Quítalo del carrito o escríbenos a libreriamayortesoro@gmail.com y te indicamos dónde conseguirlo.");
     }
+    if (!(await stock.hayStock(db, item.id))) {
+      throw new HttpsError("failed-precondition", "«" + libro.title + "» está agotado en este momento. Quítalo del carrito o escríbenos a libreriamayortesoro@gmail.com.");
+    }
     const cantidad = Math.min(MAX_QTY, Math.max(1, parseInt(item.qty, 10) || 1));
     // La portada elegida se guarda SIEMPRE en el pedido. Si es un estilo conocido
     // se usa su nombre bonito; si es uno nuevo que aún no está en PORTADAS_VALIDAS,
@@ -3929,3 +3933,6 @@ exports.verificarCodigoCorreo = onCall(OPCIONES_LLAMADA, async (request) => {
 // ---- Reseñas y facturas (ver pedidos-extra.js) ----
 const { parrafoGoogle, crearExports } = require("./pedidos-extra");
 Object.assign(exports, crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_URL, GMAIL_USER, GMAIL_APP_PASSWORD, OPCIONES_LLAMADA }));
+
+// ---- Stock de proveedores (ver stock.js) ----
+Object.assign(exports, stock.crearExports({ db, crearTransporterGmail, GMAIL_USER, GMAIL_APP_PASSWORD, OPCIONES_LLAMADA, ADMIN_UIDS: ["EPkK3ItKBRhA5bNeqs9PKbM0svB3", "RnQM0DI9orPiC66aB1ScrtyBYtA2"] }));

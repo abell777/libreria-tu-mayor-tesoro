@@ -22,10 +22,12 @@ details summary{cursor:pointer;font-size:.9rem;color:var(--navy);margin:6px 0 0 
 @media(max-width:560px){.top{grid-template-columns:44px 1fr}.net{grid-column:2;text-align:left}.f,details summary{margin-left:0}.filtros{position:static}}
 </style></head><body>
 <header><div class="w"><h1>Mi organizador de productos</h1>
-<div class="bar"><button id="guardar">Guardar copia</button><label class="file">Cargar copia<input id="cargar" type="file" accept=".json" hidden></label><button id="csv">Exportar a Excel (CSV)</button><button id="nuevo">Añadir producto</button></div>
+<div class="bar"><button id="guardar">Guardar copia</button><label class="file">Cargar copia<input id="cargar" type="file" accept=".json" hidden></label><button id="csv">Exportar a Excel (CSV)</button><button id="nuevo">Añadir producto</button><button id="tienda">Enviar enlaces y revisar stock</button><span id="stockmsg"></span></div>
 <p id="aviso"></p></div></header>
 <div class="w" id="resumen"></div>
 <div class="w" id="ajustes"><div class="bar"><label>Comisión de cobro <select id="com"><option value="1.5,0.25">Tarjeta europea: 1,5 % + 0,25 €</option><option value="2.5,0.25">Tarjeta de Reino Unido: 2,5 % + 0,25 €</option><option value="3.25,0.25">Tarjeta internacional: 3,25 % + 0,25 €</option><option value="0,0">Bizum manual: sin comisión</option></select></label><label><input type="checkbox" id="iva"> Restar el IVA de la venta (desmárcalo si estás en recargo de equivalencia)</label></div></div>
+<div class="w" style="padding:0 16px 10px;overflow-x:auto"><details><summary style="margin:0">Proveedores de Biblias (9)</summary><table style="width:100%;border-collapse:collapse;text-align:left"><tr><th>N.º</th><th>Tienda</th><th>Stock</th><th>Enlace que apunté</th></tr><tr><td>1</td><td><b>Casa Cristiana</b></td><td>Se revisa sola</td><td><a href="https://www.casacristiana.com/biblia-bilingue-tapa-dura-rvr60-nkjv" target="_blank" rel="noopener">Bilingüe RVR60/NKJV tapa dura (22/12: agotada)</a></td></tr><tr><td>2</td><td><b>El Renuevo</b></td><td>Se revisa sola</td><td><a href="https://www.libreriacristianaelrenuevo.es/libro/biblia-rvr60nkjv-bilingue-tapa-dura_953" target="_blank" rel="noopener">Bilingüe RVR60/NKJV tapa dura (22/12: agotada)</a></td></tr><tr><td>3</td><td><b>La Buena Semilla</b></td><td>Se revisa sola (falta probarla; sin varias opciones)</td><td><a href="https://librerialabuenasemilla.es/categoria-producto/biblias-y-porciones-de-la-biblia/biblias-valera-1960/biblias-en-tapa-imitacion-piel/" target="_blank" rel="noopener">Listado RVR60 símil piel</a></td></tr><tr><td>4</td><td><b>Mi Tienda Evangélica</b></td><td>Se revisa sola</td><td><a href="https://www.mitiendaevangelica.com/biblia-bilingue-rvr1995---nkjv-ipiel-marron-dos-tonos-9787010111704-010111702" target="_blank" rel="noopener">Bilingüe RVR1995/NKJV marrón (22/12: agotada)</a></td></tr><tr><td>5</td><td><b>Todo Biblia</b></td><td>Se revisa sola</td><td><a href="https://www.todobiblia.com/eu/biblias/biblias-reina-valera/reina-valera-1960/bibliapiel" target="_blank" rel="noopener">Listado RVR60 BibliaPiel</a></td></tr><tr><td>6</td><td><b>Troa</b></td><td>Se revisa sola</td><td><a href="https://www.troa.es/libro/biblia-de-jerusalen-bolsillo-modelo-1-piel-9x14_246560" target="_blank" rel="noopener">Biblia de Jerusalén bolsillo (22/12: agotada)</a></td></tr><tr><td>7</td><td><b>Vidalibros</b></td><td>Se revisa sola</td><td><a href="https://www.vidalibros.es/collections/oferta-biblias-50/products/biblia-rvr-1960-letra-grande-tamano-manual-simil-piel-flores-negro" target="_blank" rel="noopener">RVR60 letra grande flores negro (22/12: con botón de compra)</a></td></tr><tr><td>8</td><td><b>Follas Novas</b></td><td>Mirar a mano</td><td><a href="https://www.follasnovas.com/es/libro/santa-biblia-reina-valera-1960-piel_589060" target="_blank" rel="noopener">RVR60 piel</a></td></tr><tr><td>9</td><td><b>San Pablo</b></td><td>Mirar a mano</td><td><a href="https://libreria.sanpablo.es/libro/biblia-rvr60-bolsillo-ipiel-negromarron_275398" target="_blank" rel="noopener">RVR60 bolsillo negro/marrón</a></td></tr></table><p class="s">Para usar uno, pega en cada Biblia la página de esa misma edición.</p></details></div>
+<style>td,th{border-bottom:1px solid var(--line);padding:5px 8px;vertical-align:top}</style>
 <div class="filtros"><div class="w bar"><input id="q" type="search" placeholder="Buscar título o autor"><select id="cat"></select><select id="sub"></select><select id="est"><option value="">Cualquier estado</option><option value="!po">Sin portada</option><option value="!pd">Sin PDF listo</option><option value="!pr">Sin página de proveedor</option><option value="ok">Todo listo</option><option value="nota">Con nota</option><option value="!co">Sin precio de coste</option><option value="neg">Con pérdidas</option></select><select id="ord"><option value="t">Orden por título</option><option value="g">Más ganancia primero</option><option value="m">Menos ganancia primero</option></select><span id="n" class="s"></span></div></div>
 <main class="w" id="lista"></main>
 <script>
@@ -71,4 +73,35 @@ $('csv').onclick=()=>{const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v)&&isNaN(v
 bajar('productos-'+hoy()+'.csv','\ufeff'+[['Producto','Categoría','Portada','PDF','Proveedor','Página','Venta','Coste','Otros','Ganarías','Comisión','IVA','Te queda','Nota']].concat(todos().map(x=>{const e=d(x.id),k=calc(x),si=v=>v?'Sí':'No';return[x.t,x.cat,si(e.po),si(e.pd),e.prov,e.url,n(k.v),n(k.c),n(k.o),n(k.bruto),n(k.com),n(k.iva),n(k.neto),e.nota]})).map(r=>r.map(q).join(';')).join('\r\n'),'text/csv')};
 $('nuevo').onclick=()=>{const t=prompt('Nombre del producto');if(!t||!t.trim())return;const iva=confirm('¿Es un libro (IVA 4 %)? Cancelar = otro producto (21 %).')?4:21;st.extra.push({id:'mio-'+Date.now(),t:t.trim(),autor:'',cat:'Añadidos por mí',subs:[],formato:'',venta:null,coste:null,iva,img:''});guardarLocal();opciones();pintar()};
 opciones();aviso();pintar();
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
+<script src="js/core/config.js"></script>
+<script>
+(function(){
+const msg=t=>document.getElementById('stockmsg').textContent=t;
+if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+const db=firebase.firestore();
+const guardarUrl=id=>db.collection('proveedores').doc(id).set({url:(d(id).url||'').trim()},{merge:true});
+const fallo=e=>msg('No se pudo enviar. Inicia sesión en el panel de administración y vuelve a probar. ('+e.code+')');
+async function estados(){
+  const s=await db.collection('proveedores').get();
+  const l=s.docs.map(x=>x.data().url?x.id+': '+(x.data().estado||'sin revisar')+(x.data().vendible===false?' (venta pausada)':''):null).filter(Boolean);
+  msg(l.join(' · ')||'No hay enlaces enviados.');
+}
+document.getElementById('lista').addEventListener('change',ev=>{
+  if(ev.target.dataset.k==='url'||ev.target.dataset.k==='pr')guardarUrl(ev.target.closest('.p').dataset.id).catch(fallo);
+});
+document.getElementById('tienda').onclick=async()=>{
+  try{msg('Revisando…');
+    await Promise.all(Object.keys(st.p).filter(id=>d(id).url!==undefined).map(guardarUrl));
+    await firebase.functions().httpsCallable('revisarStockAhora',{timeout:540000})();
+    await estados();
+  }catch(e){fallo(e)}
+};
+firebase.auth().onAuthStateChanged(u=>{if(u)estados().catch(fallo)});
+})();
 </script></body></html>

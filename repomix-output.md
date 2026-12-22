@@ -54,6 +54,7 @@ functions/
 js/
   admin/
     admin-encargos.js
+    admin-facturas.js
     admin-stats.js
     admin.js
   core/
@@ -464,6 +465,184 @@ var MARGEN_EUR = 2;
     normalizarCP: normalizarCP,
     errorCP: errorCP
   };
+````
+
+## File: js/admin/admin-facturas.js
+````javascript
+// ==========================================================================
+// Facturas (admin.html → pestaña "Facturas").
+// Usa los pedidos que ya carga js/admin/admin.js (window.__adminPedidos).
+// El reparto de IVA es el mismo que el de functions/pedidos-extra.js: si
+// cambias uno, cambia el otro.
+// ==========================================================================
+(function () {
+  var cont = document.getElementById('adminViewFacturas');
+  if (!cont) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var pedidos = window.__adminPedidos || [];
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function fecha(v) { return v && v.toDate ? v.toDate() : null; }
+  // La fecha de venta manda para saber en qué trimestre se declara.
+  function fechaVenta(p) { return fecha(p.pagoConfirmadoEn) || fecha(p.confirmadoPorAdminEn) || fecha(p.createdAt); }
+  function dia(d) { return d ? d.toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid' }) : '—'; }
+  function eur(c) { return (c / 100).toFixed(2).replace('.', ',') + '\u00A0€'; }
+
+  // Todo en céntimos. Devuelve base y cuota de cada tipo.
+  function desglose(p) {
+    var lineas = (p.items || []).map(function (it) { return { importe: it.precio * it.cantidad, iva: it.esExtra ? 21 : 4 }; });
+    var descuento = (p.descuento || 0) + (p.descuentoCantidad || 0);
+    var bruto = lineas.reduce(function (a, l) { return a + l.importe; }, 0);
+    var porTipo = {};
+    lineas.forEach(function (l) {
+      porTipo[l.iva] = (porTipo[l.iva] || 0) + Math.round((l.importe - (bruto ? descuento * l.importe / bruto : 0)) * 100);
+    });
+    if (p.gastosEnvio) porTipo[4] = (porTipo[4] || 0) + Math.round(p.gastosEnvio * 100);
+    var tipos = Object.keys(porTipo);
+    var total = Math.round((p.total || 0) * 100);
+    if (tipos.length) porTipo[tipos[0]] += total - tipos.reduce(function (a, t) { return a + porTipo[t]; }, 0);
+    var r = { base4: 0, iva4: 0, base21: 0, iva21: 0, total: total };
+    [4, 21].forEach(function (t) {
+      var conIva = porTipo[t] || 0, base = Math.round(conIva / (1 + t / 100));
+      r['base' + t] = base;
+      r['iva' + t] = conIva - base;
+    });
+    return r;
+  }
+
+  function enPeriodo(p) {
+    var d = fechaVenta(p), anio = $('facAnio').value, per = $('facPeriodo').value;
+    if (!d) return true;
+    var partes = d.toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' }).split('-');
+    if (anio && partes[0] !== anio) return false;
+    if (!per) return true;
+    var mes = Number(partes[1]);
+    return per.charAt(0) === 'T' ? Math.ceil(mes / 3) === Number(per.slice(1)) : mes === Number(per);
+  }
+
+  function conFactura() {
+    return pedidos.filter(function (p) { return p.facturaNumero && enPeriodo(p); })
+      .sort(function (a, b) { return a.facturaNumero.localeCompare(b.facturaNumero); });
+  }
+
+  // Números que faltan en la serie de cada año.
+  function huecos() {
+    var series = {};
+    pedidos.forEach(function (p) {
+      var m = /^F(\d{4})-(\d+)$/.exec(p.facturaNumero || '');
+      if (m) (series[m[1]] = series[m[1]] || {})[Number(m[2])] = true;
+    });
+    var faltan = [];
+    Object.keys(series).forEach(function (anio) {
+      var max = Math.max.apply(null, Object.keys(series[anio]).map(Number));
+      for (var i = 1; i <= max; i++) if (!series[anio][i]) faltan.push('F' + anio + '-' + String(i).padStart(4, '0'));
+    });
+    return faltan;
+  }
+
+  function fila(p) {
+    var d = p.facturaNumero ? desglose(p) : null;
+    return '<tr' + (p.reembolsado ? ' class="is-reembolsada"' : '') + '>' +
+      '<td data-l="Factura"><strong>' + esc(p.facturaNumero || 'Sin factura') + '</strong>' + (p.reembolsado ? '<small>Reembolsada</small>' : '') + '</td>' +
+      '<td data-l="Venta">' + dia(fechaVenta(p)) + '</td>' +
+      '<td data-l="Pedido">#' + esc(p.numero) + '</td>' +
+      '<td data-l="Cliente">' + esc(p.clienteNombre || (p.envio || {}).nombre || '') + '</td>' +
+      '<td data-l="IVA">' + (d ? eur(d.iva4 + d.iva21) : '—') + '</td>' +
+      '<td data-l="Total">' + eur(Math.round((p.total || 0) * 100)) + '</td>' +
+      '<td><button type="button" class="btn btn--outline btn--sm" data-fac="' + esc(p._id) + '">' + (p.facturaNumero ? 'Descargar' : 'Generar') + '</button></td>' +
+    '</tr>';
+  }
+
+  function tabla(lista) {
+    return '<div class="admin-panel"><table class="fac-tabla"><thead><tr><th>Factura</th><th>Venta</th><th>Pedido</th><th>Cliente</th><th>IVA</th><th>Total</th><th></th></tr></thead><tbody>' +
+      lista.map(fila).join('') + '</tbody></table></div>';
+  }
+
+  function pintar() {
+    var sel = $('facAnio'), elegido = sel.value, actual = String(new Date().getFullYear());
+    var anios = pedidos.map(fechaVenta).filter(Boolean).map(function (d) { return String(d.getFullYear()); }).concat(actual);
+    anios = anios.filter(function (a, i) { return anios.indexOf(a) === i; }).sort().reverse();
+    sel.innerHTML = '<option value="">Todos los años</option>' + anios.map(function (a) { return '<option>' + a + '</option>'; }).join('');
+    sel.value = sel.dataset.listo ? elegido : actual;
+    sel.dataset.listo = '1';
+
+    var lista = conFactura();
+    var s = { base4: 0, iva4: 0, base21: 0, iva21: 0, total: 0 };
+    lista.filter(function (p) { return !p.reembolsado; }).forEach(function (p) {
+      var d = desglose(p);
+      Object.keys(s).forEach(function (k) { s[k] += d[k]; });
+    });
+    $('facResumen').innerHTML = [['Facturas', lista.length], ['Total facturado', eur(s.total)],
+      ['Base 4 %', eur(s.base4)], ['IVA 4 %', eur(s.iva4)], ['Base 21 %', eur(s.base21)], ['IVA 21 %', eur(s.iva21)]]
+      .map(function (x) { return '<div class="account-stat-card"><span class="account-stat-value">' + x[1] + '</span><span class="account-stat-label">' + x[0] + '</span></div>'; }).join('');
+
+    var faltan = huecos();
+    $('facAviso').hidden = !faltan.length;
+    $('facAviso').textContent = faltan.length ? 'Faltan estos números en la serie: ' + faltan.join(', ') + '. Revísalo.' : '';
+
+    $('facLista').innerHTML = lista.length ? tabla(lista) : '<p class="orders-empty">No hay facturas en este periodo.</p>';
+    var pendientes = pedidos.filter(function (p) { return p.pagado && !p.reembolsado && !p.facturaNumero && enPeriodo(p); })
+      .sort(function (a, b) { return fechaVenta(a) - fechaVenta(b); });
+    $('facPendientes').innerHTML = pendientes.length
+      ? '<h2 class="admin-panel-title">Pagados sin factura (' + pendientes.length + ')</h2><p class="admin-panel-sub">Genéralas de arriba abajo, de la venta más antigua a la más nueva.</p>' + tabla(pendientes)
+      : '';
+  }
+
+  cont.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-fac]');
+    if (!b) return;
+    var id = b.getAttribute('data-fac');
+    b.disabled = true;
+    b.textContent = 'Preparando…';
+    firebase.functions().httpsCallable('descargarFactura')({ pedidoId: id }).then(function (r) {
+      var a = document.createElement('a');
+      a.href = 'data:application/pdf;base64,' + r.data.pdf;
+      a.download = r.data.nombre;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      // Vuelve a leer el pedido para mostrar el número recién asignado.
+      return window.fbDb.collection('pedidos').doc(id).get().then(function (doc) {
+        var p = pedidos.filter(function (x) { return x._id === id; })[0];
+        if (p) Object.assign(p, doc.data());
+        pintar();
+      });
+    }).catch(function (err) {
+      console.error('No se pudo descargar la factura', err);
+      b.disabled = false;
+      b.textContent = 'Reintentar';
+    });
+  });
+
+  $('facCsv').addEventListener('click', function () {
+    function celda(v) {
+      v = String(v == null ? '' : v);
+      if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; // evita fórmulas en Excel
+      return '"' + v.replace(/"/g, '""') + '"';
+    }
+    function n(c) { return (c / 100).toFixed(2).replace('.', ','); }
+    var filas = [['Factura', 'Fecha factura', 'Fecha venta', 'Pedido', 'Cliente', 'Email', 'Base 4 %', 'IVA 4 %', 'Base 21 %', 'IVA 21 %', 'Total', 'Reembolsada']]
+      .concat(conFactura().map(function (p) {
+        var d = desglose(p);
+        return [p.facturaNumero, dia(fecha(p.facturaFecha)), dia(fechaVenta(p)), p.numero, p.clienteNombre, p.clienteEmail,
+          n(d.base4), n(d.iva4), n(d.base21), n(d.iva21), n(d.total), p.reembolsado ? 'Sí' : 'No'];
+      }));
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + filas.map(function (f) { return f.map(celda).join(';'); }).join('\r\n')], { type: 'text/csv' }));
+    a.download = 'facturas-' + ($('facAnio').value || 'todas') + ($('facPeriodo').value ? '-' + $('facPeriodo').value : '') + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
+  $('facAnio').addEventListener('change', pintar);
+  $('facPeriodo').addEventListener('change', pintar);
+  window.addEventListener('admin-pedidos-cargados', function (e) { pedidos = e.detail || []; pintar(); });
+  window.adminFacturas = { refrescar: pintar };
+  pintar();
+})();
 ````
 
 ## File: js/admin/admin-stats.js
@@ -13847,354 +14026,6 @@ service firebase.storage {
 }
 ````
 
-## File: js/admin/admin.js
-````javascript
-// ==========================================================================
-// Panel de administración (admin.html): solo visible para los UID definidos
-// en ADMIN_UIDS (js/core/config.js). La seguridad real la dan las reglas de
-// Firestore — esta comprobación en el cliente solo controla qué se muestra.
-// ==========================================================================
-(function () {
-  var guard = document.getElementById('adminGuard');
-  var dashboard = document.getElementById('adminDashboard');
-  if (!guard || !dashboard) return;
-
-  var pedidosCache = [];
-  var filtroEstado = 'todos';
-  var textoBusqueda = '';
-
-  function fmtEUR(n) {
-    return (n || 0).toFixed(2).replace('.', ',') + '\u00A0€';
-  }
-
-  function capitaliza(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
-
-  function normaliza(s) {
-    return (s || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  }
-
-  // ---- Renderizado ----------------------------------------------------------
-  // Enlaces wa.me con el mensaje ya escrito: tú lo revisas y pulsas enviar.
-  var RESENA_GOOGLE_URL = ''; // el mismo enlace que en functions/pedidos-extra.js
-  function botonesWhatsApp(pedido) {
-    var envio = pedido.envio || {};
-    var tel = String(envio.telefono || '').replace(/[^\d+]/g, '').replace(/^00/, '+');
-    if (!tel) return '<p class="admin-order-line">Sin teléfono para WhatsApp</p>';
-    if (tel.charAt(0) === '+') tel = tel.slice(1);
-    else if ((envio.pais || 'ES') === 'ES' && tel.length === 9) tel = '34' + tel;
-    var hola = 'Hola' + (pedido.clienteNombre ? ', ' + pedido.clienteNombre : '') + '. Te escribimos de Librería tu mayor tesoro. ';
-    function boton(texto, mensaje) {
-      return '<a class="btn btn--outline btn--sm" target="_blank" rel="noopener" href="https://wa.me/' + tel +
-        '?text=' + encodeURIComponent(hola + mensaje) + '">' + texto + '</a>';
-    }
-    return boton('WhatsApp: en reparto', 'Tu pedido ' + pedido.numero + ' está en reparto. Conviene que haya alguien en casa para recogerlo.') +
-      boton('WhatsApp: pedir reseña', 'Esperamos que tu pedido ' + pedido.numero + ' haya llegado bien. Si tienes un momento, nos ayudaría mucho tu opinión en la web: https://libreriatumayortesoro.com/cuenta.html#pedidos' +
-        (RESENA_GOOGLE_URL ? ' y en Google: ' + RESENA_GOOGLE_URL : '') + ' Muchas gracias.');
-  }
-
-  function pedidoAdminHTML(pedido) {
-    var fecha = pedido.createdAt && pedido.createdAt.toDate
-      ? pedido.createdAt.toDate().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-      : 'Procesando…';
-    var envio = pedido.envio || {};
-    var items = (pedido.items || []).map(function (it) {
-      return '<li>' + it.cantidad + ' × ' + escapeHTML(it.titulo) + (it.formato ? ' (' + escapeHTML(it.formato) + ')' : '') + ' — ' + fmtEUR(it.precio * it.cantidad) + '</li>';
-    }).join('');
-
-    return (
-      '<details class="admin-order-card" data-id="' + escapeHTML(pedido._id) + '">' +
-        '<summary>' +
-          '<span class="admin-order-numero">#' + escapeHTML(pedido.numero) + '</span>' +
-          '<span class="admin-order-cliente">' + escapeHTML(pedido.clienteNombre || '') + '<small>' + escapeHTML(pedido.clienteEmail || '') + '</small></span>' +
-          '<span class="admin-order-fecha">' + fecha + '</span>' +
-          '<span class="admin-order-total">' + fmtEUR(pedido.total) + '</span>' +
-          '<span class="pay-badge pay-badge--' + (pedido.pagado ? 'ok' : 'pendiente') + '">' + (pedido.pagado ? 'Pagado' : 'Pago pendiente') + '</span>' +
-          '<span class="admin-order-metodo">' + (pedido.metodoPago === 'bizum' ? 'Bizum' : 'Tarjeta') + '</span>' +
-          '<span class="order-status order-status--' + escapeHTML(pedido.estado) + '">' + capitaliza(pedido.estado).replace('_', ' ') + '</span>' +
-        '</summary>' +
-        '<div class="admin-order-body">' +
-          '<div class="admin-order-col">' +
-            '<h4>Artículos</h4>' +
-            '<ul class="order-items">' + items + '</ul>' +
-            '<p class="admin-order-line">Subtotal: ' + fmtEUR(pedido.subtotal) + '</p>' +
-            '<p class="admin-order-line">Envío: ' + (pedido.gastosEnvio ? fmtEUR(pedido.gastosEnvio) : 'Gratis') + '</p>' +
-            '<p class="admin-order-line admin-order-line--total">Total: ' + fmtEUR(pedido.total) + '</p>' +
-          '</div>' +
-          '<div class="admin-order-col">' +
-            '<h4>Dirección de envío</h4>' +
-            '<p>' + escapeHTML(envio.nombre || '') + '<br>' + escapeHTML(envio.direccion || '') + '<br>' + escapeHTML(envio.cp || '') + ' ' + escapeHTML(envio.ciudad || '') + '<br>' + escapeHTML(({ ES: 'España', PT: 'Portugal', FR: 'Francia', DE: 'Alemania', NL: 'Países Bajos', GB: 'Reino Unido' })[envio.pais || 'ES'] || 'España') + '<br>' + escapeHTML(envio.telefono || '') + '</p>' +
-          '</div>' +
-          '<div class="admin-order-col admin-order-actions">' +
-            '<label>Estado del pedido' +
-              '<select data-estado-select data-id="' + pedido._id + '">' +
-                '<option value="pendiente"' + (pedido.estado === 'pendiente' ? ' selected' : '') + '>Pendiente</option>' +
-                '<option value="enviado"' + (pedido.estado === 'enviado' ? ' selected' : '') + '>Enviado</option>' +
-                '<option value="en_reparto"' + (pedido.estado === 'en_reparto' ? ' selected' : '') + '>En reparto</option>' +
-                '<option value="entregado"' + (pedido.estado === 'entregado' ? ' selected' : '') + '>Entregado</option>' +
-              '</select>' +
-            '</label>' +
-            (pedido.metodoPago === 'bizum' && !pedido.pagado
-              ? '<button type="button" class="btn btn--outline btn--sm" data-marcar-pagado data-id="' + pedido._id + '">Marcar pago Bizum recibido</button>'
-              : '') +
-            botonesWhatsApp(pedido) +
-            '<span class="admin-save-flash" data-save-flash hidden>Guardado ✓</span>' +
-          '</div>' +
-        '</div>' +
-      '</details>'
-    );
-  }
-
-  function pedidoCoincide(pedido) {
-    if (filtroEstado !== 'todos' && pedido.estado !== filtroEstado) return false;
-    if (!textoBusqueda) return true;
-    var campo = normaliza(pedido.numero + ' ' + pedido.clienteNombre + ' ' + pedido.clienteEmail);
-    return campo.indexOf(normaliza(textoBusqueda)) !== -1;
-  }
-
-  function renderLista() {
-    var list = document.getElementById('adminOrdersList');
-    var empty = document.getElementById('adminOrdersEmpty');
-    var visibles = pedidosCache.filter(pedidoCoincide);
-    list.innerHTML = visibles.map(pedidoAdminHTML).join('');
-    empty.hidden = visibles.length > 0;
-  }
-
-  function actualizarEstadisticas() {
-    var total = pedidosCache.length;
-    var ingresos = pedidosCache.reduce(function (acc, p) { return acc + (p.total || 0); }, 0);
-    var pendientes = pedidosCache.filter(function (p) { return p.estado === 'pendiente'; }).length;
-    document.getElementById('adminStatTotal').textContent = String(total);
-    document.getElementById('adminStatIngresos').textContent = fmtEUR(ingresos);
-    document.getElementById('adminStatPendientes').textContent = String(pendientes);
-  }
-
-  // ---- Carga de pedidos -------------------------------------------------------
-  // pedidosCache se comparte con js/admin/admin-stats.js (mismo array, por
-  // referencia) a través de window.__adminPedidos + el evento
-  // 'admin-pedidos-cargados', para que el panel de estadísticas no tenga
-  // que volver a leer Firestore por su cuenta.
-  function cargarPedidosAdmin() {
-    document.getElementById('adminOrdersList').innerHTML = '<p class="orders-empty">Cargando pedidos…</p>';
-    window.fbDb.collection('pedidos').orderBy('createdAt', 'desc').get()
-      .then(function (snapshot) {
-        pedidosCache = [];
-        snapshot.forEach(function (doc) {
-          var data = doc.data();
-          data._id = doc.id;
-          pedidosCache.push(data);
-        });
-        actualizarEstadisticas();
-        renderLista();
-        window.__adminPedidos = pedidosCache;
-        window.dispatchEvent(new CustomEvent('admin-pedidos-cargados', { detail: pedidosCache }));
-      })
-      .catch(function (err) {
-        console.error('Error al cargar los pedidos', err);
-        document.getElementById('adminOrdersList').innerHTML = '<p class="orders-empty">No se han podido cargar los pedidos. Revisa las reglas de Firestore.</p>';
-      });
-  }
-
-  // ---- Moderación de reseñas -------------------------------------------------
-  function estrellas(n) {
-    n = Math.round(n || 0);
-    return '★★★★★☆☆☆☆☆'.slice(5 - n, 10 - n);
-  }
-
-  // Solo se aceptan fotos alojadas en Firebase Storage (https). Cualquier otra
-  // cosa guardada en "fotos" (p. ej. "javascript:…") se ignora: evita que una
-  // opinión maliciosa ejecute código en la ficha o en el panel de administración.
-  function fotoSegura(url) {
-    return typeof url === 'string' && url.indexOf('https://firebasestorage.googleapis.com/') === 0;
-  }
-
-  function resenaAdminHTML(r) {
-    var fecha = r.createdAt && r.createdAt.toDate
-      ? r.createdAt.toDate().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-      : 'Procesando…';
-    var fotosHTML = '';
-    if (Array.isArray(r.fotos) && r.fotos.length) {
-      fotosHTML = '<div class="review-photos-grid">' + r.fotos.filter(fotoSegura).map(function (url) {
-        var u = escapeHTML(url);
-        return '<a href="' + u + '" target="_blank" rel="noopener noreferrer"><img src="' + u + '" alt="Foto añadida por quien opina" loading="lazy"></a>';
-      }).join('') + '</div>';
-    }
-    return (
-      '<details class="admin-order-card" data-id="' + escapeHTML(r._id) + '">' +
-        '<summary>' +
-          '<span class="admin-order-cliente">' + escapeHTML(r.nombre || 'Cliente') + '<small>' + escapeHTML(r.bookTitle || r.productId || '') + '</small></span>' +
-          '<span class="admin-order-fecha">' + fecha + '</span>' +
-          '<span class="stars" aria-hidden="true">' + estrellas(r.valoracion) + '</span>' +
-        '</summary>' +
-        '<div class="admin-order-body">' +
-          '<div class="admin-order-col">' +
-            '<p class="review-comment">' + escapeHTML(r.comentario || '') + '</p>' +
-            fotosHTML +
-            (r.productId ? '<p><a href="producto.html?id=' + encodeURIComponent(r.productId) + '" target="_blank" rel="noopener" class="link-inline">Ver ficha del libro</a></p>' : '') +
-            '<div class="admin-resena-actions">' +
-              '<button type="button" class="btn btn--primary btn--sm" data-resena-aprobar>Aprobar</button>' +
-              '<button type="button" class="btn btn--outline btn--sm" data-resena-rechazar>Rechazar</button>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-      '</details>'
-    );
-  }
-
-  function cargarResenasPendientes() {
-    var list = document.getElementById('adminResenasList');
-    var empty = document.getElementById('adminResenasEmpty');
-    var count = document.getElementById('adminResenasCount');
-    if (!list) return;
-    list.innerHTML = '<p class="orders-empty">Cargando reseñas…</p>';
-    window.fbDb.collection('resenas').where('estado', '==', 'pendiente').orderBy('createdAt', 'desc').get()
-      .then(function (snapshot) {
-        var resenas = [];
-        snapshot.forEach(function (doc) {
-          var data = doc.data();
-          data._id = doc.id;
-          resenas.push(data);
-        });
-        list.innerHTML = resenas.map(resenaAdminHTML).join('');
-        if (empty) empty.hidden = resenas.length > 0;
-        if (count) {
-          count.hidden = resenas.length === 0;
-          count.textContent = resenas.length;
-        }
-      })
-      .catch(function (err) {
-        console.error('Error al cargar las reseñas pendientes', err);
-        list.innerHTML = '<p class="orders-empty">No se han podido cargar las reseñas. Revisa las reglas de Firestore.</p>';
-      });
-  }
-
-  var adminResenasListEl = document.getElementById('adminResenasList');
-  if (adminResenasListEl) {
-    adminResenasListEl.addEventListener('click', function (e) {
-      var card = e.target.closest('.admin-order-card');
-      var estado = e.target.closest('[data-resena-aprobar]') ? 'aprobada'
-        : e.target.closest('[data-resena-rechazar]') ? 'rechazada' : null;
-      if (!card || !estado) return;
-      var id = card.getAttribute('data-id');
-      window.fbDb.collection('resenas').doc(id).update({ estado: estado })
-        .then(function () { cargarResenasPendientes(); })
-        .catch(function (err) { console.error('Error al moderar la reseña', err); });
-    });
-  }
-
-  // ---- Interacción: filtros, búsqueda y cambio de estado ----------------------
-  document.getElementById('adminFilterTabs').addEventListener('click', function (e) {
-    var btn = e.target.closest('[data-status-filter]');
-    if (!btn) return;
-    document.querySelectorAll('.admin-filter-btn').forEach(function (b) { b.classList.remove('is-active'); });
-    btn.classList.add('is-active');
-    filtroEstado = btn.getAttribute('data-status-filter');
-    renderLista();
-  });
-
-  document.getElementById('adminSearch').addEventListener('input', function (e) {
-    textoBusqueda = e.target.value;
-    renderLista();
-  });
-
-  document.getElementById('adminOrdersList').addEventListener('change', function (e) {
-    var select = e.target.closest('[data-estado-select]');
-    if (!select) return;
-    var id = select.getAttribute('data-id');
-    var nuevoEstado = select.value;
-    var card = select.closest('.admin-order-card');
-    var flash = card.querySelector('[data-save-flash]');
-    var badge = card.querySelector('.order-status');
-
-    window.fbDb.collection('pedidos').doc(id).update({ estado: nuevoEstado })
-      .then(function () {
-        var pedido = pedidosCache.filter(function (p) { return p._id === id; })[0];
-        if (pedido) pedido.estado = nuevoEstado;
-        badge.className = 'order-status order-status--' + nuevoEstado;
-        badge.textContent = capitaliza(nuevoEstado).replace('_', ' ');
-        actualizarEstadisticas();
-        window.dispatchEvent(new CustomEvent('admin-pedidos-cargados', { detail: pedidosCache }));
-        if (flash) {
-          flash.hidden = false;
-          setTimeout(function () { flash.hidden = true; }, 1800);
-        }
-      })
-      .catch(function (err) {
-        console.error('Error al actualizar el pedido', err);
-        alert('No se ha podido actualizar el estado. Revisa las reglas de Firestore.');
-      });
-  });
-
-  document.getElementById('adminOrdersList').addEventListener('click', function (e) {
-    var btn = e.target.closest('[data-marcar-pagado]');
-    if (!btn) return;
-    var id = btn.getAttribute('data-id');
-    if (!window.confirm('¿Confirmas que el pago por Bizum de este pedido ya ha llegado?')) return;
-
-    btn.disabled = true;
-    btn.textContent = 'Confirmando…';
-
-    var marcarPedidoPagadoFn = firebase.functions().httpsCallable('marcarPedidoPagado');
-    marcarPedidoPagadoFn({ pedidoId: id })
-      .then(function () {
-        var pedido = pedidosCache.filter(function (p) { return p._id === id; })[0];
-        if (pedido) pedido.pagado = true;
-        renderLista();
-      })
-      .catch(function (err) {
-        console.error('Error al confirmar el pago por Bizum', err);
-        alert('No se ha podido confirmar el pago. Inténtalo de nuevo.');
-        btn.disabled = false;
-        btn.textContent = 'Marcar pago Bizum recibido';
-      });
-  });
-
-  // ---- Comprobación de acceso ---------------------------------------------------
-  var logoutBtn = document.getElementById('adminLogoutBtn');
-  if (logoutBtn) {
-    logoutBtn.addEventListener('click', function () {
-      window.authLogout();
-    });
-  }
-
-  // ---- Pestañas "Pedidos" / "Estadísticas" ---------------------------------
-  var viewTabs = document.getElementById('adminViewTabs');
-  if (viewTabs) {
-    viewTabs.addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-view-tab]');
-      if (!btn) return;
-      var vista = btn.getAttribute('data-view-tab');
-      viewTabs.querySelectorAll('.admin-view-tab').forEach(function (b) { b.classList.remove('is-active'); });
-      btn.classList.add('is-active');
-      document.getElementById('adminViewPedidos').hidden = vista !== 'pedidos';
-      document.getElementById('adminViewResenas').hidden = vista !== 'resenas';
-      document.getElementById('adminViewEstadisticas').hidden = vista !== 'estadisticas';
-      if (vista === 'estadisticas' && window.adminStats) {
-        window.adminStats.refrescar();
-      }
-      if (vista === 'resenas') {
-        cargarResenasPendientes();
-      }
-    });
-  }
-
-  window.fbAuth.onAuthStateChanged(function (user) {
-    var esAdmin = user && typeof ADMIN_UIDS !== 'undefined' && ADMIN_UIDS.indexOf(user.uid) !== -1;
-    if (esAdmin) {
-      guard.hidden = true;
-      dashboard.hidden = false;
-      cargarPedidosAdmin();
-      cargarResenasPendientes();
-    } else {
-      guard.hidden = false;
-      dashboard.hidden = true;
-      guard.innerHTML = user
-        ? '<p class="admin-denied">Esta cuenta no tiene permisos de administración. <a href="index.html">Volver a la tienda</a>.</p>'
-        : '<p class="admin-denied">Inicia sesión con una cuenta de administrador para continuar. <a href="cuenta.html">Iniciar sesión</a>.</p>';
-    }
-  });
-})();
-````
-
 ## File: js/pages/shop.js
 ````javascript
 // ==========================================================================
@@ -15427,249 +15258,380 @@ Sitemaps → `sitemap.xml`; Merchant Center → Productos → Feed → fichero p
 `https://libreriatumayortesoro.com/google-merchant.xml` (diaria) y configurar ahí los envíos y devoluciones.
 ````
 
-## File: functions/pedidos-extra.js
+## File: js/admin/admin.js
 ````javascript
-// Recordatorio de reseña y factura en PDF por correo.
-const { onCall, HttpsError } = require("firebase-functions/v2/https");
-const { onSchedule } = require("firebase-functions/v2/scheduler");
-const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
-const path = require("path");
-const ShippingRates = require("./shipping-rates");
+// ==========================================================================
+// Panel de administración (admin.html): solo visible para los UID definidos
+// en ADMIN_UIDS (js/core/config.js). La seguridad real la dan las reglas de
+// Firestore — esta comprobación en el cliente solo controla qué se muestra.
+// ==========================================================================
+(function () {
+  var guard = document.getElementById('adminGuard');
+  var dashboard = document.getElementById('adminDashboard');
+  if (!guard || !dashboard) return;
 
-// Pega aquí tu enlace de reseñas de Google (Perfil de Empresa → «Pedir reseñas»).
-// Mientras esté vacío, los correos no mencionan Google.
-const RESENA_GOOGLE_URL = "";
-// Datos del emisor. Rellena la dirección: saldrá en la factura.
-const EMISOR = {
-  nombre: "Abel Martínez Barbu", comercial: "Librería tu mayor tesoro", nif: "21695846S",
-  direccion: "", // calle, número, CP y ciudad
-  email: "libreriamayortesoro@gmail.com",
-};
-const IVA_LIBROS = 4; // libros y su envío
-const IVA_EXTRAS = 21; // extras de regalo
+  var pedidosCache = [];
+  var filtroEstado = 'todos';
+  var textoBusqueda = '';
 
-function parrafoGoogle() {
-  return RESENA_GOOGLE_URL
-    ? '<p>Si te apetece, tu opinión en Google también ayuda a que otras personas nos conozcan: <a href="' + RESENA_GOOGLE_URL + '">escribir reseña en Google</a>.</p>'
-    : "";
-}
-
-const boton = (url, texto) => '<p style="text-align:center;margin:26px 0"><a href="' + url + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">' + texto + "</a></p>";
-
-const eur = (n) => Number(n || 0).toFixed(2).replace(".", ",") + " €";
-
-function pdfFactura(p, numero, fecha) {
-  const PDFDocument = require("pdfkit");
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 0 });
-    const partes = [];
-    doc.on("data", (d) => partes.push(d));
-    doc.on("end", () => resolve(Buffer.concat(partes)));
-    doc.on("error", reject);
-    doc.registerFont("Normal", path.join(__dirname, "fonts", "DejaVuSans.ttf"));
-    doc.registerFont("Negrita", path.join(__dirname, "fonts", "DejaVuSans-Bold.ttf"));
-    const AZUL = "#12346b", CLARO = "#eaf3fd", ORO = "#d6a843", GRIS = "#66748c", TEXTO = "#1c2638";
-    const envio = p.envio || {};
-    const txt = (t, x, y, w, { f = "Normal", s = 9.5, c = TEXTO, a = "left" } = {}) =>
-      doc.font(f).fontSize(s).fillColor(c).text(String(t), x, y, { width: w, align: a });
-
-    try {
-      doc.image(path.join(__dirname, "factura-logo.png"), 45, 32, { fit: [140, 115] });
-    } catch (e) { console.error("Factura sin logo:", e.message); } // nunca bloquea la factura
-    txt("Factura", 300, 45, 250, { f: "Times-Bold", s: 32, c: AZUL, a: "right" });
-    txt("Factura simplificada " + numero + "\nFecha: " + fecha.toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" }) +
-      "\nPedido: " + p.numero + (p.metodoPago ? "\nPago: " + (p.metodoPago === "bizum" ? "Bizum" : "Tarjeta") : ""), 300, 88, 250, { a: "right" });
-    doc.rect(45, 160, 505, 2.5).fill(ORO);
-
-    txt("Emisor", 45, 178, 240, { f: "Times-Bold", s: 13, c: AZUL });
-    txt([EMISOR.comercial, EMISOR.nombre, "NIF " + EMISOR.nif, EMISOR.direccion, EMISOR.email].filter(Boolean).join("\n"), 45, 196, 240);
-    const finEmisor = doc.y;
-    txt("Cliente", 310, 178, 240, { f: "Times-Bold", s: 13, c: AZUL });
-    txt([envio.nombre || p.clienteNombre, envio.direccion, [envio.cp, envio.ciudad].filter(Boolean).join(" "), (ShippingRates.PAISES[envio.pais] || {}).nombre || envio.pais, p.clienteEmail].filter(Boolean).join("\n"), 310, 196, 240);
-    let y = Math.max(finEmisor, doc.y) + 22;
-
-    const COLS = [[53, 290, "left"], [350, 40, "right"], [395, 70, "right"], [470, 72, "right"]];
-    const fila = (v, yy, o = {}) => v.forEach((t, i) => txt(t, COLS[i][0], yy, COLS[i][1], { ...o, a: COLS[i][2] }));
-    const cabecera = () => {
-      doc.rect(45, y, 505, 22).fill(AZUL);
-      fila(["Concepto", "Cant.", "Precio", "Importe"], y + 7, { f: "Negrita", c: "#ffffff" });
-      y += 22;
-    };
-    const hueco = (alto) => {
-      if (y + alto <= 770) return false;
-      doc.addPage(); y = 45; return true;
-    };
-    cabecera();
-
-    const lineas = (p.items || []).map((it) => ({ ...it, importe: it.precio * it.cantidad, iva: it.esExtra ? IVA_EXTRAS : IVA_LIBROS }));
-    const mixto = new Set(lineas.map((l) => l.iva)).size > 1;
-    lineas.forEach((l, i) => {
-      // El tipo de cada línea solo se indica si la factura mezcla dos tipos.
-      const det = [l.formato, mixto ? "IVA " + l.iva + " %" : ""].filter(Boolean).join(" · ");
-      const h1 = doc.font("Normal").fontSize(9.5).heightOfString(String(l.titulo || ""), { width: 290 });
-      const h2 = det ? doc.fontSize(8.5).heightOfString(det, { width: 290 }) : 0;
-      const alto = h1 + h2 + 14;
-      if (hueco(alto)) cabecera();
-      if (i % 2) doc.rect(45, y, 505, alto).fill(CLARO);
-      fila([l.titulo || "", l.cantidad, eur(l.precio), eur(l.importe)], y + 7);
-      if (det) txt(det, 53, y + 7 + h1, 290, { s: 8.5, c: GRIS });
-      y += alto;
-      doc.rect(45, y, 505, 0.5).fill("#dbe4f1");
-    });
-
-    // Importes en céntimos; el desglose de IVA siempre suma exactamente el total cobrado.
-    const descuento = (p.descuento || 0) + (p.descuentoCantidad || 0);
-    const bruto = lineas.reduce((a, l) => a + l.importe, 0);
-    const porTipo = {};
-    lineas.forEach((l) => {
-      porTipo[l.iva] = (porTipo[l.iva] || 0) + Math.round((l.importe - (bruto ? descuento * l.importe / bruto : 0)) * 100);
-    });
-    if (p.gastosEnvio) porTipo[IVA_LIBROS] = (porTipo[IVA_LIBROS] || 0) + Math.round(p.gastosEnvio * 100);
-    const tipos = Object.keys(porTipo);
-    const resto = Math.round(p.total * 100) - tipos.reduce((a, t) => a + porTipo[t], 0);
-    if (tipos.length) porTipo[tipos[0]] += resto;
-
-    hueco(130); y += 18;
-    let yt = y;
-    const total = (a, b) => { txt(a, 350, yt, 100); txt(b, 450, yt, 92, { a: "right" }); yt += 17; };
-    total("Subtotal", eur(bruto));
-    if (descuento) total("Descuento", "-" + eur(descuento));
-    total("Envío", p.gastosEnvio ? eur(p.gastosEnvio) : "Gratis");
-    doc.rect(342, yt + 2, 208, 32).fill(AZUL);
-    doc.rect(342, yt + 34, 208, 2.5).fill(ORO);
-    txt("Total", 350, yt + 11, 90, { f: "Times-Bold", s: 16, c: "#ffffff" });
-    txt(eur(p.total), 420, yt + 11, 122, { f: "Times-Bold", s: 16, c: "#ffffff", a: "right" });
-
-    // IVA: con un solo tipo basta indicarlo; con dos, la ley pide la base de cada uno.
-    const notaIva = tipos.length > 1
-      ? "IVA incluido\n" + tipos.map((t) => t + " % sobre una base de " + eur(Math.round(porTipo[t] / (1 + t / 100)) / 100)).join("\n")
-      : "IVA incluido (" + (tipos[0] || IVA_LIBROS) + " %)";
-    txt(notaIva, 45, y, 280, { s: 9, c: GRIS });
-
-    txt("Gracias por tu compra.\nlibreriatumayortesoro.com", 45, 790, 505, { s: 9, c: GRIS, a: "center" });
-    doc.end();
-  });
-}
-
-function crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_URL, GMAIL_USER, GMAIL_APP_PASSWORD, OPCIONES_LLAMADA }) {
-  const secrets = [GMAIL_USER, GMAIL_APP_PASSWORD];
-  const remitente = () => '"Librería tu mayor tesoro" <' + GMAIL_USER.value().trim() + ">";
-  const hola = (p) => "<p>Hola" + (p.clienteNombre ? ", " + escapeHtml(p.clienteNombre) : "") + ":</p>";
-
-  // Asigna el número de factura (correlativo por año) y, si se va a enviar,
-  // "reserva" el envío para que nunca salgan dos correos a la vez. Devuelve
-  // null si no toca hacer nada.
-  async function prepararFactura(ref, paraEnviar) {
-    return db.runTransaction(async (tx) => {
-      const p = (await tx.get(ref)).data();
-      if (!p) return null;
-      if (paraEnviar) {
-        if (!p.pagado || p.reembolsado || p.facturaEnviadaEn) return null;
-        if (p.facturaReclamadaEn && Date.now() - p.facturaReclamadaEn.toMillis() < 10 * 60 * 1000) return null;
-      }
-      const cambios = paraEnviar ? { facturaReclamadaEn: new Date() } : {};
-      let numero = p.facturaNumero;
-      let fecha = p.facturaFecha ? p.facturaFecha.toDate() : null;
-      if (!numero) {
-        if (!p.pagado) return null;
-        fecha = new Date();
-        const anio = fecha.toLocaleDateString("en-CA", { timeZone: "Europe/Madrid" }).slice(0, 4);
-        const cont = db.collection("contadores").doc("facturas-" + anio);
-        const n = (((await tx.get(cont)).data() || {}).ultimo || 0) + 1;
-        numero = "F" + anio + "-" + String(n).padStart(4, "0");
-        tx.set(cont, { ultimo: n });
-        Object.assign(cambios, { facturaNumero: numero, facturaFecha: fecha });
-      }
-      if (Object.keys(cambios).length) tx.update(ref, cambios);
-      return { pedido: p, numero, fecha: fecha || new Date() };
-    });
+  function fmtEUR(n) {
+    return (n || 0).toFixed(2).replace('.', ',') + '\u00A0€';
   }
 
-  async function enviarFactura(ref) {
-    const datos = await prepararFactura(ref, true);
-    if (!datos) return;
-    const { pedido: p, numero, fecha } = datos;
-    try {
-      const pdf = await pdfFactura(p, numero, fecha);
-      await crearTransporterGmail().sendMail({
-        from: remitente(),
-        // Sin correo del cliente, la factura llega igualmente a la tienda.
-        to: p.clienteEmail || EMISOR.email,
-        bcc: p.clienteEmail ? EMISOR.email : undefined,
-        subject: "Factura " + numero + " de tu pedido " + p.numero,
-        html: hola(p) + "<p>Te adjuntamos la factura de tu pedido <strong>" + escapeHtml(p.numero) + "</strong>. Gracias por confiar en nosotros.</p>" + boton(SITE_URL + "/cuenta.html#pedidos", "Ver mi pedido"),
-        attachments: [{ filename: "Factura-" + numero + ".pdf", content: pdf }],
-      });
-    } catch (e) {
-      await ref.update({ facturaReclamadaEn: FieldValue.delete() }).catch(() => {});
-      throw e;
-    }
-    await ref.update({ facturaEnviadaEn: FieldValue.serverTimestamp() });
+  function capitaliza(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
+  function normaliza(s) {
+    return (s || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   }
 
-  const facturaAlPagar = onDocumentUpdated({ document: "pedidos/{pedidoId}", secrets }, async (event) => {
-    if (!event.data.after.data().pagado || event.data.before.data().pagado) return;
-    await enviarFactura(event.data.after.ref);
-  });
-
-  // Red de seguridad: si el envío falló (Gmail caído, error puntual...), se
-  // reintenta cada 30 minutos con los pedidos pagados en los últimos 7 días.
-  const reintentarFacturas = onSchedule({ schedule: "every 30 minutes", timeZone: "Europe/Madrid", secrets }, async () => {
-    const desde = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    for (const campo of ["pagoConfirmadoEn", "confirmadoPorAdminEn"]) { // tarjeta y Bizum
-      const snap = await db.collection("pedidos").where(campo, ">=", desde).get();
-      for (const d of snap.docs) {
-        const p = d.data();
-        if (!p.pagado || p.facturaEnviadaEn) continue;
-        try {
-          await enviarFactura(d.ref);
-        } catch (e) { console.error("reintentarFacturas", p.numero, e); }
-      }
+  // ---- Renderizado ----------------------------------------------------------
+  // Enlaces wa.me con el mensaje ya escrito: tú lo revisas y pulsas enviar.
+  var RESENA_GOOGLE_URL = ''; // el mismo enlace que en functions/pedidos-extra.js
+  function botonesWhatsApp(pedido) {
+    var envio = pedido.envio || {};
+    var tel = String(envio.telefono || '').replace(/[^\d+]/g, '').replace(/^00/, '+');
+    if (!tel) return '<p class="admin-order-line">Sin teléfono para WhatsApp</p>';
+    if (tel.charAt(0) === '+') tel = tel.slice(1);
+    else if ((envio.pais || 'ES') === 'ES' && tel.length === 9) tel = '34' + tel;
+    var hola = 'Hola' + (pedido.clienteNombre ? ', ' + pedido.clienteNombre : '') + '. Te escribimos de Librería tu mayor tesoro. ';
+    function boton(texto, mensaje, saludo) {
+      return '<a class="btn btn--outline btn--sm" target="_blank" rel="noopener" href="https://wa.me/' + tel +
+        '?text=' + encodeURIComponent((saludo || hola) + mensaje) + '">' + texto + '</a>';
     }
-  });
+    return boton('WhatsApp: en reparto', 'Tu pedido ' + pedido.numero + ' está en reparto. Conviene que haya alguien en casa para recogerlo.') +
+      boton('WhatsApp: pedir reseña', 'Esperamos que estés conforme con tu pedido ' + pedido.numero + '. Si tienes un momento, nos ayudaría mucho conocer tu opinión dejándonos una reseña en nuestra web: https://libreriatumayortesoro.com/cuenta.html#pedidos' +
+        (RESENA_GOOGLE_URL ? ' y en Google: ' + RESENA_GOOGLE_URL : '') + ' ¡Muchas gracias! Te deseamos un feliz día en el Señor.',
+        'Saludos cordiales' + (pedido.clienteNombre ? ', ' + pedido.clienteNombre : '') + '. Te escribimos de parte de Librería Tu Mayor Tesoro. ');
+  }
 
-  // Un solo recordatorio, a los 5 días de la entrega, si no ha opinado.
-  const recordatorioResena = onSchedule({ schedule: "every day 11:00", timeZone: "Europe/Madrid", secrets }, async () => {
-    const dia = 24 * 60 * 60 * 1000;
-    const snap = await db.collection("pedidos")
-      .where("avisoEntregadoEn", ">=", new Date(Date.now() - 20 * dia))
-      .where("avisoEntregadoEn", "<=", new Date(Date.now() - 5 * dia)).get();
-    const transporter = crearTransporterGmail();
-    for (const d of snap.docs) {
-      const p = d.data();
-      if (p.estado !== "entregado" || p.recordatorioResenaEn || !p.clienteEmail) continue;
-      const opinadas = await db.collection("resenas").where("uid", "==", p.uid).limit(1).get();
-      if (!opinadas.empty) continue;
-      try {
-        await transporter.sendMail({
-          from: remitente(), to: p.clienteEmail,
-          subject: "¿Qué tal tu pedido " + p.numero + "?",
-          html: hola(p) + "<p>Hace unos días recibiste tu pedido. Cuando tengas un momento, nos gustaría saber qué te ha parecido. Se tarda un minuto y ayuda mucho a otros lectores.</p>" +
-            boton(SITE_URL + "/cuenta.html#pedidos", "Dejar mi opinión en la web") + parrafoGoogle() +
-            "<p>Si hubo algún problema, responde a este correo y lo resolvemos.</p>",
+  function pedidoAdminHTML(pedido) {
+    var fecha = pedido.createdAt && pedido.createdAt.toDate
+      ? pedido.createdAt.toDate().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      : 'Procesando…';
+    var envio = pedido.envio || {};
+    var items = (pedido.items || []).map(function (it) {
+      return '<li>' + it.cantidad + ' × ' + escapeHTML(it.titulo) + (it.formato ? ' (' + escapeHTML(it.formato) + ')' : '') + ' — ' + fmtEUR(it.precio * it.cantidad) + '</li>';
+    }).join('');
+
+    return (
+      '<details class="admin-order-card" data-id="' + escapeHTML(pedido._id) + '">' +
+        '<summary>' +
+          '<span class="admin-order-numero">#' + escapeHTML(pedido.numero) + '</span>' +
+          '<span class="admin-order-cliente">' + escapeHTML(pedido.clienteNombre || '') + '<small>' + escapeHTML(pedido.clienteEmail || '') + '</small></span>' +
+          '<span class="admin-order-fecha">' + fecha + '</span>' +
+          '<span class="admin-order-total">' + fmtEUR(pedido.total) + '</span>' +
+          '<span class="pay-badge pay-badge--' + (pedido.pagado ? 'ok' : 'pendiente') + '">' + (pedido.pagado ? 'Pagado' : 'Pago pendiente') + '</span>' +
+          '<span class="admin-order-metodo">' + (pedido.metodoPago === 'bizum' ? 'Bizum' : 'Tarjeta') + '</span>' +
+          '<span class="order-status order-status--' + escapeHTML(pedido.estado) + '">' + capitaliza(pedido.estado).replace('_', ' ') + '</span>' +
+        '</summary>' +
+        '<div class="admin-order-body">' +
+          '<div class="admin-order-col">' +
+            '<h4>Artículos</h4>' +
+            '<ul class="order-items">' + items + '</ul>' +
+            '<p class="admin-order-line">Subtotal: ' + fmtEUR(pedido.subtotal) + '</p>' +
+            '<p class="admin-order-line">Envío: ' + (pedido.gastosEnvio ? fmtEUR(pedido.gastosEnvio) : 'Gratis') + '</p>' +
+            '<p class="admin-order-line admin-order-line--total">Total: ' + fmtEUR(pedido.total) + '</p>' +
+          '</div>' +
+          '<div class="admin-order-col">' +
+            '<h4>Dirección de envío</h4>' +
+            '<p>' + escapeHTML(envio.nombre || '') + '<br>' + escapeHTML(envio.direccion || '') + '<br>' + escapeHTML(envio.cp || '') + ' ' + escapeHTML(envio.ciudad || '') + '<br>' + escapeHTML(({ ES: 'España', PT: 'Portugal', FR: 'Francia', DE: 'Alemania', NL: 'Países Bajos', GB: 'Reino Unido' })[envio.pais || 'ES'] || 'España') + '<br>' + escapeHTML(envio.telefono || '') + '</p>' +
+          '</div>' +
+          '<div class="admin-order-col admin-order-actions">' +
+            '<label>Estado del pedido' +
+              '<select data-estado-select data-id="' + pedido._id + '">' +
+                '<option value="pendiente"' + (pedido.estado === 'pendiente' ? ' selected' : '') + '>Pendiente</option>' +
+                '<option value="enviado"' + (pedido.estado === 'enviado' ? ' selected' : '') + '>Enviado</option>' +
+                '<option value="en_reparto"' + (pedido.estado === 'en_reparto' ? ' selected' : '') + '>En reparto</option>' +
+                '<option value="entregado"' + (pedido.estado === 'entregado' ? ' selected' : '') + '>Entregado</option>' +
+              '</select>' +
+            '</label>' +
+            (pedido.metodoPago === 'bizum' && !pedido.pagado
+              ? '<button type="button" class="btn btn--outline btn--sm" data-marcar-pagado data-id="' + pedido._id + '">Marcar pago Bizum recibido</button>'
+              : '') +
+            botonesWhatsApp(pedido) +
+            (pedido.facturaNumero || pedido.pagado
+              ? '<button type="button" class="btn btn--outline btn--sm" data-factura="' + pedido._id + '">Descargar factura</button>'
+              : '') +
+            '<span class="admin-save-flash" data-save-flash hidden>Guardado ✓</span>' +
+          '</div>' +
+        '</div>' +
+      '</details>'
+    );
+  }
+
+  function pedidoCoincide(pedido) {
+    if (filtroEstado !== 'todos' && pedido.estado !== filtroEstado) return false;
+    if (!textoBusqueda) return true;
+    var campo = normaliza(pedido.numero + ' ' + pedido.clienteNombre + ' ' + pedido.clienteEmail);
+    return campo.indexOf(normaliza(textoBusqueda)) !== -1;
+  }
+
+  function renderLista() {
+    var list = document.getElementById('adminOrdersList');
+    var empty = document.getElementById('adminOrdersEmpty');
+    var visibles = pedidosCache.filter(pedidoCoincide);
+    list.innerHTML = visibles.map(pedidoAdminHTML).join('');
+    empty.hidden = visibles.length > 0;
+  }
+
+  function actualizarEstadisticas() {
+    var total = pedidosCache.length;
+    var ingresos = pedidosCache.reduce(function (acc, p) { return acc + (p.total || 0); }, 0);
+    var pendientes = pedidosCache.filter(function (p) { return p.estado === 'pendiente'; }).length;
+    document.getElementById('adminStatTotal').textContent = String(total);
+    document.getElementById('adminStatIngresos').textContent = fmtEUR(ingresos);
+    document.getElementById('adminStatPendientes').textContent = String(pendientes);
+  }
+
+  // ---- Carga de pedidos -------------------------------------------------------
+  // pedidosCache se comparte con js/admin/admin-stats.js (mismo array, por
+  // referencia) a través de window.__adminPedidos + el evento
+  // 'admin-pedidos-cargados', para que el panel de estadísticas no tenga
+  // que volver a leer Firestore por su cuenta.
+  function cargarPedidosAdmin() {
+    document.getElementById('adminOrdersList').innerHTML = '<p class="orders-empty">Cargando pedidos…</p>';
+    window.fbDb.collection('pedidos').orderBy('createdAt', 'desc').get()
+      .then(function (snapshot) {
+        pedidosCache = [];
+        snapshot.forEach(function (doc) {
+          var data = doc.data();
+          data._id = doc.id;
+          pedidosCache.push(data);
         });
-        await d.ref.update({ recordatorioResenaEn: FieldValue.serverTimestamp() });
-      } catch (e) { console.error("recordatorioResena", p.numero, e); }
+        actualizarEstadisticas();
+        renderLista();
+        window.__adminPedidos = pedidosCache;
+        window.dispatchEvent(new CustomEvent('admin-pedidos-cargados', { detail: pedidosCache }));
+      })
+      .catch(function (err) {
+        console.error('Error al cargar los pedidos', err);
+        document.getElementById('adminOrdersList').innerHTML = '<p class="orders-empty">No se han podido cargar los pedidos. Revisa las reglas de Firestore.</p>';
+      });
+  }
+
+  // ---- Moderación de reseñas -------------------------------------------------
+  function estrellas(n) {
+    n = Math.round(n || 0);
+    return '★★★★★☆☆☆☆☆'.slice(5 - n, 10 - n);
+  }
+
+  // Solo se aceptan fotos alojadas en Firebase Storage (https). Cualquier otra
+  // cosa guardada en "fotos" (p. ej. "javascript:…") se ignora: evita que una
+  // opinión maliciosa ejecute código en la ficha o en el panel de administración.
+  function fotoSegura(url) {
+    return typeof url === 'string' && url.indexOf('https://firebasestorage.googleapis.com/') === 0;
+  }
+
+  function resenaAdminHTML(r) {
+    var fecha = r.createdAt && r.createdAt.toDate
+      ? r.createdAt.toDate().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      : 'Procesando…';
+    var fotosHTML = '';
+    if (Array.isArray(r.fotos) && r.fotos.length) {
+      fotosHTML = '<div class="review-photos-grid">' + r.fotos.filter(fotoSegura).map(function (url) {
+        var u = escapeHTML(url);
+        return '<a href="' + u + '" target="_blank" rel="noopener noreferrer"><img src="' + u + '" alt="Foto añadida por quien opina" loading="lazy"></a>';
+      }).join('') + '</div>';
+    }
+    return (
+      '<details class="admin-order-card" data-id="' + escapeHTML(r._id) + '">' +
+        '<summary>' +
+          '<span class="admin-order-cliente">' + escapeHTML(r.nombre || 'Cliente') + '<small>' + escapeHTML(r.bookTitle || r.productId || '') + '</small></span>' +
+          '<span class="admin-order-fecha">' + fecha + '</span>' +
+          '<span class="stars" aria-hidden="true">' + estrellas(r.valoracion) + '</span>' +
+        '</summary>' +
+        '<div class="admin-order-body">' +
+          '<div class="admin-order-col">' +
+            '<p class="review-comment">' + escapeHTML(r.comentario || '') + '</p>' +
+            fotosHTML +
+            (r.productId ? '<p><a href="producto.html?id=' + encodeURIComponent(r.productId) + '" target="_blank" rel="noopener" class="link-inline">Ver ficha del libro</a></p>' : '') +
+            '<div class="admin-resena-actions">' +
+              '<button type="button" class="btn btn--primary btn--sm" data-resena-aprobar>Aprobar</button>' +
+              '<button type="button" class="btn btn--outline btn--sm" data-resena-rechazar>Rechazar</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</details>'
+    );
+  }
+
+  function cargarResenasPendientes() {
+    var list = document.getElementById('adminResenasList');
+    var empty = document.getElementById('adminResenasEmpty');
+    var count = document.getElementById('adminResenasCount');
+    if (!list) return;
+    list.innerHTML = '<p class="orders-empty">Cargando reseñas…</p>';
+    window.fbDb.collection('resenas').where('estado', '==', 'pendiente').orderBy('createdAt', 'desc').get()
+      .then(function (snapshot) {
+        var resenas = [];
+        snapshot.forEach(function (doc) {
+          var data = doc.data();
+          data._id = doc.id;
+          resenas.push(data);
+        });
+        list.innerHTML = resenas.map(resenaAdminHTML).join('');
+        if (empty) empty.hidden = resenas.length > 0;
+        if (count) {
+          count.hidden = resenas.length === 0;
+          count.textContent = resenas.length;
+        }
+      })
+      .catch(function (err) {
+        console.error('Error al cargar las reseñas pendientes', err);
+        list.innerHTML = '<p class="orders-empty">No se han podido cargar las reseñas. Revisa las reglas de Firestore.</p>';
+      });
+  }
+
+  var adminResenasListEl = document.getElementById('adminResenasList');
+  if (adminResenasListEl) {
+    adminResenasListEl.addEventListener('click', function (e) {
+      var card = e.target.closest('.admin-order-card');
+      var estado = e.target.closest('[data-resena-aprobar]') ? 'aprobada'
+        : e.target.closest('[data-resena-rechazar]') ? 'rechazada' : null;
+      if (!card || !estado) return;
+      var id = card.getAttribute('data-id');
+      window.fbDb.collection('resenas').doc(id).update({ estado: estado })
+        .then(function () { cargarResenasPendientes(); })
+        .catch(function (err) { console.error('Error al moderar la reseña', err); });
+    });
+  }
+
+  // ---- Interacción: filtros, búsqueda y cambio de estado ----------------------
+  document.getElementById('adminFilterTabs').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-status-filter]');
+    if (!btn) return;
+    document.querySelectorAll('.admin-filter-btn').forEach(function (b) { b.classList.remove('is-active'); });
+    btn.classList.add('is-active');
+    filtroEstado = btn.getAttribute('data-status-filter');
+    renderLista();
+  });
+
+  document.getElementById('adminSearch').addEventListener('input', function (e) {
+    textoBusqueda = e.target.value;
+    renderLista();
+  });
+
+  document.getElementById('adminOrdersList').addEventListener('change', function (e) {
+    var select = e.target.closest('[data-estado-select]');
+    if (!select) return;
+    var id = select.getAttribute('data-id');
+    var nuevoEstado = select.value;
+    var card = select.closest('.admin-order-card');
+    var flash = card.querySelector('[data-save-flash]');
+    var badge = card.querySelector('.order-status');
+
+    window.fbDb.collection('pedidos').doc(id).update({ estado: nuevoEstado })
+      .then(function () {
+        var pedido = pedidosCache.filter(function (p) { return p._id === id; })[0];
+        if (pedido) pedido.estado = nuevoEstado;
+        badge.className = 'order-status order-status--' + nuevoEstado;
+        badge.textContent = capitaliza(nuevoEstado).replace('_', ' ');
+        actualizarEstadisticas();
+        window.dispatchEvent(new CustomEvent('admin-pedidos-cargados', { detail: pedidosCache }));
+        if (flash) {
+          flash.hidden = false;
+          setTimeout(function () { flash.hidden = true; }, 1800);
+        }
+      })
+      .catch(function (err) {
+        console.error('Error al actualizar el pedido', err);
+        alert('No se ha podido actualizar el estado. Revisa las reglas de Firestore.');
+      });
+  });
+
+  // Descarga la misma factura en PDF que recibe el cliente.
+  document.getElementById('adminOrdersList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-factura]');
+    if (!b) return;
+    b.disabled = true;
+    b.textContent = 'Preparando…';
+    firebase.functions().httpsCallable('descargarFactura')({ pedidoId: b.getAttribute('data-factura') }).then(function (r) {
+      var a = document.createElement('a');
+      a.href = 'data:application/pdf;base64,' + r.data.pdf;
+      a.download = r.data.nombre;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      b.textContent = 'Descargar factura';
+    }).catch(function (err) {
+      console.error('No se pudo descargar la factura', err);
+      b.textContent = 'No se pudo descargar. Reintentar';
+    }).then(function () { b.disabled = false; });
+  });
+
+  document.getElementById('adminOrdersList').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-marcar-pagado]');
+    if (!btn) return;
+    var id = btn.getAttribute('data-id');
+    if (!window.confirm('¿Confirmas que el pago por Bizum de este pedido ya ha llegado?')) return;
+
+    btn.disabled = true;
+    btn.textContent = 'Confirmando…';
+
+    var marcarPedidoPagadoFn = firebase.functions().httpsCallable('marcarPedidoPagado');
+    marcarPedidoPagadoFn({ pedidoId: id })
+      .then(function () {
+        var pedido = pedidosCache.filter(function (p) { return p._id === id; })[0];
+        if (pedido) pedido.pagado = true;
+        renderLista();
+      })
+      .catch(function (err) {
+        console.error('Error al confirmar el pago por Bizum', err);
+        alert('No se ha podido confirmar el pago. Inténtalo de nuevo.');
+        btn.disabled = false;
+        btn.textContent = 'Marcar pago Bizum recibido';
+      });
+  });
+
+  // ---- Comprobación de acceso ---------------------------------------------------
+  var logoutBtn = document.getElementById('adminLogoutBtn');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', function () {
+      window.authLogout();
+    });
+  }
+
+  // ---- Pestañas "Pedidos" / "Estadísticas" ---------------------------------
+  var viewTabs = document.getElementById('adminViewTabs');
+  if (viewTabs) {
+    viewTabs.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-view-tab]');
+      if (!btn) return;
+      var vista = btn.getAttribute('data-view-tab');
+      viewTabs.querySelectorAll('.admin-view-tab').forEach(function (b) { b.classList.remove('is-active'); });
+      btn.classList.add('is-active');
+      document.getElementById('adminViewPedidos').hidden = vista !== 'pedidos';
+      document.getElementById('adminViewResenas').hidden = vista !== 'resenas';
+      document.getElementById('adminViewEstadisticas').hidden = vista !== 'estadisticas';
+      document.getElementById('adminViewFacturas').hidden = vista !== 'facturas';
+      if (vista === 'facturas' && window.adminFacturas) {
+        window.adminFacturas.refrescar();
+      }
+      if (vista === 'estadisticas' && window.adminStats) {
+        window.adminStats.refrescar();
+      }
+      if (vista === 'resenas') {
+        cargarResenasPendientes();
+      }
+    });
+  }
+
+  window.fbAuth.onAuthStateChanged(function (user) {
+    var esAdmin = user && typeof ADMIN_UIDS !== 'undefined' && ADMIN_UIDS.indexOf(user.uid) !== -1;
+    if (esAdmin) {
+      guard.hidden = true;
+      dashboard.hidden = false;
+      cargarPedidosAdmin();
+      cargarResenasPendientes();
+    } else {
+      guard.hidden = false;
+      dashboard.hidden = true;
+      guard.innerHTML = user
+        ? '<p class="admin-denied">Esta cuenta no tiene permisos de administración. <a href="index.html">Volver a la tienda</a>.</p>'
+        : '<p class="admin-denied">Inicia sesión con una cuenta de administrador para continuar. <a href="cuenta.html">Iniciar sesión</a>.</p>';
     }
   });
-  // El cliente (o el admin) descarga su factura desde la web.
-  const descargarFactura = onCall(OPCIONES_LLAMADA, async (request) => {
-    const uid = request.auth && request.auth.uid;
-    const id = request.data && request.data.pedidoId;
-    if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión para descargar la factura.");
-    if (!id || typeof id !== "string") throw new HttpsError("invalid-argument", "Falta el pedido.");
-    const p = (await db.collection("pedidos").doc(id).get()).data();
-    const admin = ["EPkK3ItKBRhA5bNeqs9PKbM0svB3", "RnQM0DI9orPiC66aB1ScrtyBYtA2"].includes(uid);
-    if (!p || (p.uid !== uid && !admin)) throw new HttpsError("not-found", "Ese pedido no existe.");
-    const datos = await prepararFactura(db.collection("pedidos").doc(id), false);
-    if (!datos) throw new HttpsError("failed-precondition", "La factura estará disponible cuando se confirme el pago.");
-    const pdf = await pdfFactura(datos.pedido, datos.numero, datos.fecha);
-    return { nombre: "Factura-" + datos.numero + ".pdf", pdf: pdf.toString("base64") };
-  });
-  return { facturaAlPagar, reintentarFacturas, recordatorioResena, descargarFactura };
-}
-
-module.exports = { parrafoGoogle, crearExports, pdfFactura };
+})();
 ````
 
 ## File: js/pages/account.js
@@ -17891,6 +17853,257 @@ Disallow: /*&q=
 Sitemap: https://libreriatumayortesoro.com/sitemap.xml
 ````
 
+## File: functions/pedidos-extra.js
+````javascript
+// Recordatorio de reseña y factura en PDF por correo.
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
+const path = require("path");
+const ShippingRates = require("./shipping-rates");
+
+// Pega aquí tu enlace de reseñas de Google (Perfil de Empresa → «Pedir reseñas»).
+// Mientras esté vacío, los correos no mencionan Google.
+const RESENA_GOOGLE_URL = "";
+// Datos del emisor. Rellena la dirección: saldrá en la factura.
+const EMISOR = {
+  nombre: "Abel Martínez Barbu", comercial: "Librería tu mayor tesoro", nif: "21695846S",
+  direccion: "", // calle, número, CP y ciudad
+  email: "libreriamayortesoro@gmail.com",
+};
+const IVA_LIBROS = 4; // libros y su envío
+const IVA_EXTRAS = 21; // extras de regalo
+
+function parrafoGoogle() {
+  return RESENA_GOOGLE_URL
+    ? '<p>Si te apetece, tu opinión en Google también ayuda a que otras personas nos conozcan: <a href="' + RESENA_GOOGLE_URL + '">escribir reseña en Google</a>.</p>'
+    : "";
+}
+
+const boton = (url, texto) => '<p style="text-align:center;margin:26px 0"><a href="' + url + '" style="background:#20304f;color:#f6efe2;padding:12px 26px;border-radius:6px;text-decoration:none;font-weight:bold">' + texto + "</a></p>";
+
+const eur = (n) => Number(n || 0).toFixed(2).replace(".", ",") + " €";
+
+function pdfFactura(p, numero, fecha) {
+  const PDFDocument = require("pdfkit");
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: "A4", margin: 0 });
+    const partes = [];
+    doc.on("data", (d) => partes.push(d));
+    doc.on("end", () => resolve(Buffer.concat(partes)));
+    doc.on("error", reject);
+    doc.registerFont("Normal", path.join(__dirname, "fonts", "DejaVuSans.ttf"));
+    doc.registerFont("Negrita", path.join(__dirname, "fonts", "DejaVuSans-Bold.ttf"));
+    const AZUL = "#12346b", CLARO = "#eaf3fd", ORO = "#d6a843", GRIS = "#66748c", TEXTO = "#1c2638";
+    const envio = p.envio || {};
+    const txt = (t, x, y, w, { f = "Normal", s = 9.5, c = TEXTO, a = "left" } = {}) =>
+      doc.font(f).fontSize(s).fillColor(c).text(String(t), x, y, { width: w, align: a });
+
+    try {
+      doc.image(path.join(__dirname, "factura-logo.png"), 45, 32, { fit: [140, 115] });
+    } catch (e) { console.error("Factura sin logo:", e.message); } // nunca bloquea la factura
+    const dia = (d) => d.toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" });
+    const venta = p.pagoConfirmadoEn || p.confirmadoPorAdminEn || p.createdAt;
+    const fechaVenta = venta && venta.toDate ? venta.toDate() : null;
+
+    txt("Factura", 300, 45, 250, { f: "Times-Bold", s: 32, c: AZUL, a: "right" });
+    txt("Factura simplificada " + numero + "\nFecha: " + fecha.toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" }) +
+      // Si la venta fue otro día, la factura debe indicar también esa fecha.
+      (fechaVenta && dia(fechaVenta) !== dia(fecha) ? "\nFecha de venta: " + dia(fechaVenta) : "") +
+      "\nPedido: " + p.numero + (p.metodoPago ? "\nPago: " + (p.metodoPago === "bizum" ? "Bizum" : "Tarjeta") : ""), 300, 88, 250, { a: "right" });
+    doc.rect(45, 160, 505, 2.5).fill(ORO);
+
+    txt("Emisor", 45, 178, 240, { f: "Times-Bold", s: 13, c: AZUL });
+    txt([EMISOR.comercial, EMISOR.nombre, "NIF " + EMISOR.nif, EMISOR.direccion, EMISOR.email].filter(Boolean).join("\n"), 45, 196, 240);
+    const finEmisor = doc.y;
+    txt("Cliente", 310, 178, 240, { f: "Times-Bold", s: 13, c: AZUL });
+    txt([envio.nombre || p.clienteNombre, envio.direccion, [envio.cp, envio.ciudad].filter(Boolean).join(" "), (ShippingRates.PAISES[envio.pais] || {}).nombre || envio.pais, p.clienteEmail].filter(Boolean).join("\n"), 310, 196, 240);
+    let y = Math.max(finEmisor, doc.y) + 22;
+
+    const COLS = [[53, 290, "left"], [350, 40, "right"], [395, 70, "right"], [470, 72, "right"]];
+    const fila = (v, yy, o = {}) => v.forEach((t, i) => txt(t, COLS[i][0], yy, COLS[i][1], { ...o, a: COLS[i][2] }));
+    const cabecera = () => {
+      doc.rect(45, y, 505, 22).fill(AZUL);
+      fila(["Concepto", "Cant.", "Precio", "Importe"], y + 7, { f: "Negrita", c: "#ffffff" });
+      y += 22;
+    };
+    const hueco = (alto) => {
+      if (y + alto <= 770) return false;
+      doc.addPage(); y = 45; return true;
+    };
+    cabecera();
+
+    const lineas = (p.items || []).map((it) => ({ ...it, importe: it.precio * it.cantidad, iva: it.esExtra ? IVA_EXTRAS : IVA_LIBROS }));
+    const mixto = new Set(lineas.map((l) => l.iva)).size > 1;
+    lineas.forEach((l, i) => {
+      // El tipo de cada línea solo se indica si la factura mezcla dos tipos.
+      const det = [l.formato, mixto ? "IVA " + l.iva + " %" : ""].filter(Boolean).join(" · ");
+      const h1 = doc.font("Normal").fontSize(9.5).heightOfString(String(l.titulo || ""), { width: 290 });
+      const h2 = det ? doc.fontSize(8.5).heightOfString(det, { width: 290 }) : 0;
+      const alto = h1 + h2 + 14;
+      if (hueco(alto)) cabecera();
+      if (i % 2) doc.rect(45, y, 505, alto).fill(CLARO);
+      fila([l.titulo || "", l.cantidad, eur(l.precio), eur(l.importe)], y + 7);
+      if (det) txt(det, 53, y + 7 + h1, 290, { s: 8.5, c: GRIS });
+      y += alto;
+      doc.rect(45, y, 505, 0.5).fill("#dbe4f1");
+    });
+
+    // Importes en céntimos; el desglose de IVA siempre suma exactamente el total cobrado.
+    const descuento = (p.descuento || 0) + (p.descuentoCantidad || 0);
+    const bruto = lineas.reduce((a, l) => a + l.importe, 0);
+    const porTipo = {};
+    lineas.forEach((l) => {
+      porTipo[l.iva] = (porTipo[l.iva] || 0) + Math.round((l.importe - (bruto ? descuento * l.importe / bruto : 0)) * 100);
+    });
+    if (p.gastosEnvio) porTipo[IVA_LIBROS] = (porTipo[IVA_LIBROS] || 0) + Math.round(p.gastosEnvio * 100);
+    const tipos = Object.keys(porTipo);
+    const resto = Math.round(p.total * 100) - tipos.reduce((a, t) => a + porTipo[t], 0);
+    if (tipos.length) porTipo[tipos[0]] += resto;
+
+    hueco(130); y += 18;
+    let yt = y;
+    const total = (a, b) => { txt(a, 350, yt, 100); txt(b, 450, yt, 92, { a: "right" }); yt += 17; };
+    total("Subtotal", eur(bruto));
+    if (descuento) total("Descuento", "-" + eur(descuento));
+    total("Envío", p.gastosEnvio ? eur(p.gastosEnvio) : "Gratis");
+    doc.rect(342, yt + 2, 208, 32).fill(AZUL);
+    doc.rect(342, yt + 34, 208, 2.5).fill(ORO);
+    txt("Total", 350, yt + 11, 90, { f: "Times-Bold", s: 16, c: "#ffffff" });
+    txt(eur(p.total), 420, yt + 11, 122, { f: "Times-Bold", s: 16, c: "#ffffff", a: "right" });
+
+    // IVA: con un solo tipo basta indicarlo; con dos, la ley pide la base de cada uno.
+    const notaIva = tipos.length > 1
+      ? "IVA incluido\n" + tipos.map((t) => t + " % sobre una base de " + eur(Math.round(porTipo[t] / (1 + t / 100)) / 100)).join("\n")
+      : "IVA incluido (" + (tipos[0] || IVA_LIBROS) + " %)";
+    txt(notaIva, 45, y, 280, { s: 9, c: GRIS });
+
+    txt("Gracias por tu compra.\nlibreriatumayortesoro.com", 45, 790, 505, { s: 9, c: GRIS, a: "center" });
+    doc.end();
+  });
+}
+
+function crearExports({ db, FieldValue, crearTransporterGmail, escapeHtml, SITE_URL, GMAIL_USER, GMAIL_APP_PASSWORD, OPCIONES_LLAMADA }) {
+  const secrets = [GMAIL_USER, GMAIL_APP_PASSWORD];
+  const remitente = () => '"Librería tu mayor tesoro" <' + GMAIL_USER.value().trim() + ">";
+  const hola = (p) => "<p>Hola" + (p.clienteNombre ? ", " + escapeHtml(p.clienteNombre) : "") + ":</p>";
+
+  // Asigna el número de factura (correlativo por año) y, si se va a enviar,
+  // "reserva" el envío para que nunca salgan dos correos a la vez. Devuelve
+  // null si no toca hacer nada.
+  async function prepararFactura(ref, paraEnviar) {
+    return db.runTransaction(async (tx) => {
+      const p = (await tx.get(ref)).data();
+      if (!p) return null;
+      if (paraEnviar) {
+        if (!p.pagado || p.reembolsado || p.facturaEnviadaEn) return null;
+        if (p.facturaReclamadaEn && Date.now() - p.facturaReclamadaEn.toMillis() < 10 * 60 * 1000) return null;
+      }
+      const cambios = paraEnviar ? { facturaReclamadaEn: new Date() } : {};
+      let numero = p.facturaNumero;
+      let fecha = p.facturaFecha ? p.facturaFecha.toDate() : null;
+      if (!numero) {
+        if (!p.pagado) return null;
+        fecha = new Date();
+        const anio = fecha.toLocaleDateString("en-CA", { timeZone: "Europe/Madrid" }).slice(0, 4);
+        const cont = db.collection("contadores").doc("facturas-" + anio);
+        const n = (((await tx.get(cont)).data() || {}).ultimo || 0) + 1;
+        numero = "F" + anio + "-" + String(n).padStart(4, "0");
+        tx.set(cont, { ultimo: n });
+        Object.assign(cambios, { facturaNumero: numero, facturaFecha: fecha });
+      }
+      if (Object.keys(cambios).length) tx.update(ref, cambios);
+      return { pedido: p, numero, fecha: fecha || new Date() };
+    });
+  }
+
+  async function enviarFactura(ref) {
+    const datos = await prepararFactura(ref, true);
+    if (!datos) return;
+    const { pedido: p, numero, fecha } = datos;
+    try {
+      const pdf = await pdfFactura(p, numero, fecha);
+      await crearTransporterGmail().sendMail({
+        from: remitente(),
+        // Sin correo del cliente, la factura llega igualmente a la tienda.
+        to: p.clienteEmail || EMISOR.email,
+        bcc: p.clienteEmail ? EMISOR.email : undefined,
+        subject: "Factura " + numero + " de tu pedido " + p.numero,
+        html: hola(p) + "<p>Te adjuntamos la factura de tu pedido <strong>" + escapeHtml(p.numero) + "</strong>. Gracias por confiar en nosotros.</p>" + boton(SITE_URL + "/cuenta.html#pedidos", "Ver mi pedido"),
+        attachments: [{ filename: "Factura-" + numero + ".pdf", content: pdf }],
+      });
+    } catch (e) {
+      await ref.update({ facturaReclamadaEn: FieldValue.delete() }).catch(() => {});
+      throw e;
+    }
+    await ref.update({ facturaEnviadaEn: FieldValue.serverTimestamp() });
+  }
+
+  const facturaAlPagar = onDocumentUpdated({ document: "pedidos/{pedidoId}", secrets }, async (event) => {
+    if (!event.data.after.data().pagado || event.data.before.data().pagado) return;
+    await enviarFactura(event.data.after.ref);
+  });
+
+  // Red de seguridad: si el envío falló (Gmail caído, error puntual...), se
+  // reintenta cada 30 minutos con los pedidos pagados en los últimos 7 días.
+  const reintentarFacturas = onSchedule({ schedule: "every 30 minutes", timeZone: "Europe/Madrid", secrets }, async () => {
+    const desde = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    for (const campo of ["pagoConfirmadoEn", "confirmadoPorAdminEn"]) { // tarjeta y Bizum
+      const snap = await db.collection("pedidos").where(campo, ">=", desde).get();
+      for (const d of snap.docs) {
+        const p = d.data();
+        if (!p.pagado || p.facturaEnviadaEn) continue;
+        try {
+          await enviarFactura(d.ref);
+        } catch (e) { console.error("reintentarFacturas", p.numero, e); }
+      }
+    }
+  });
+
+  // Un solo recordatorio, a los 5 días de la entrega, si no ha opinado.
+  const recordatorioResena = onSchedule({ schedule: "every day 11:00", timeZone: "Europe/Madrid", secrets }, async () => {
+    const dia = 24 * 60 * 60 * 1000;
+    const snap = await db.collection("pedidos")
+      .where("avisoEntregadoEn", ">=", new Date(Date.now() - 20 * dia))
+      .where("avisoEntregadoEn", "<=", new Date(Date.now() - 5 * dia)).get();
+    const transporter = crearTransporterGmail();
+    for (const d of snap.docs) {
+      const p = d.data();
+      if (p.estado !== "entregado" || p.recordatorioResenaEn || !p.clienteEmail) continue;
+      const opinadas = await db.collection("resenas").where("uid", "==", p.uid).limit(1).get();
+      if (!opinadas.empty) continue;
+      try {
+        await transporter.sendMail({
+          from: remitente(), to: p.clienteEmail,
+          subject: "¿Qué tal tu pedido " + p.numero + "?",
+          html: hola(p) + "<p>Hace unos días recibiste tu pedido. Cuando tengas un momento, nos gustaría saber qué te ha parecido. Se tarda un minuto y ayuda mucho a otros lectores.</p>" +
+            boton(SITE_URL + "/cuenta.html#pedidos", "Dejar mi opinión en la web") + parrafoGoogle() +
+            "<p>Si hubo algún problema, responde a este correo y lo resolvemos.</p>",
+        });
+        await d.ref.update({ recordatorioResenaEn: FieldValue.serverTimestamp() });
+      } catch (e) { console.error("recordatorioResena", p.numero, e); }
+    }
+  });
+  // El cliente (o el admin) descarga su factura desde la web.
+  const descargarFactura = onCall(OPCIONES_LLAMADA, async (request) => {
+    const uid = request.auth && request.auth.uid;
+    const id = request.data && request.data.pedidoId;
+    if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión para descargar la factura.");
+    if (!id || typeof id !== "string") throw new HttpsError("invalid-argument", "Falta el pedido.");
+    const p = (await db.collection("pedidos").doc(id).get()).data();
+    const admin = ["EPkK3ItKBRhA5bNeqs9PKbM0svB3", "RnQM0DI9orPiC66aB1ScrtyBYtA2"].includes(uid);
+    if (!p || (p.uid !== uid && !admin)) throw new HttpsError("not-found", "Ese pedido no existe.");
+    const datos = await prepararFactura(db.collection("pedidos").doc(id), false);
+    if (!datos) throw new HttpsError("failed-precondition", "La factura estará disponible cuando se confirme el pago.");
+    const pdf = await pdfFactura(datos.pedido, datos.numero, datos.fecha);
+    return { nombre: "Factura-" + datos.numero + ".pdf", pdf: pdf.toString("base64") };
+  });
+  return { facturaAlPagar, reintentarFacturas, recordatorioResena, descargarFactura };
+}
+
+module.exports = { parrafoGoogle, crearExports, pdfFactura };
+````
+
 ## File: firestore.rules
 ````
 rules_version = '2';
@@ -18754,6 +18967,173 @@ service cloud.firestore {
 </html>
 ````
 
+## File: 404.html
+````html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script src="js/core/cookies.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Página no encontrada — Librería tu mayor tesoro</title>
+<meta name="description" content="La página que buscas no existe o se ha movido. Vuelve al inicio de Librería tu mayor tesoro.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#20304f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<header class="site-header">
+  <div class="container header-top">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">L</span>
+      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+    </a>
+
+    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div class="header-actions">
+      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
+    <div class="container">
+      <ul class="category-list">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
+        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="personalizado.html">Personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
+        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<main id="main-content">
+  <section class="section" style="text-align:center; padding-block:96px;">
+    <div class="container">
+      <span class="eyebrow">Error 404</span>
+      <h1 class="section-title" style="margin-top:8px;">Esta página no existe</h1>
+      <p class="section-lede" style="margin-inline:auto;">Puede que el enlace esté roto o que la página se haya movido. Prueba a volver al inicio o a explorar el catálogo.</p>
+      <div class="hero-actions" style="justify-content:center; margin-top:28px;">
+        <a href="index.html" class="btn btn--primary">Volver al inicio</a>
+        <a href="categoria.html" class="btn btn--outline">Ver catálogo</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container fc-grid">
+      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
+      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
+      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
+  </div>
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
+      <ul class="footer-links">
+        <li><a href="categoria.html">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="personalizado.html">Pedidos personalizados</a></li>
+        <li><a href="confeccion-manual.html">Confección manual</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo al librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
+      <ul class="footer-links">
+        <li><a href="seguimiento.html">Seguimiento</a></li>
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
+        <li><a href="blog.html">Blog y guías</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links">
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos y condiciones</a>
+      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/cart.js"></script>
+<script src="js/core/gift-options.js"></script>
+<script src="js/core/main.js"></script>
+</body>
+````
+
 ## File: confeccion-manual.html
 ````html
 <!DOCTYPE html>
@@ -19107,173 +19487,6 @@ service cloud.firestore {
     }
   ]
 }
-````
-
-## File: 404.html
-````html
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<script src="js/core/cookies.js" defer></script>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Página no encontrada — Librería tu mayor tesoro</title>
-<meta name="description" content="La página que buscas no existe o se ha movido. Vuelve al inicio de Librería tu mayor tesoro.">
-<meta name="robots" content="noindex">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#20304f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
-</head>
-<body>
-
-<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-<header class="site-header">
-  <div class="container header-top">
-    <a href="index.html" class="brand">
-      <span class="brand-mark">L</span>
-      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-    </a>
-
-    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
-      <button type="submit">Buscar</button>
-    </form>
-
-    <div class="header-actions">
-      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </a>
-      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        <span class="cart-count" data-cart-count hidden>0</span>
-      </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
-    <div class="container">
-      <ul class="category-list">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
-        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
-        <li><a href="categoria.html?cat=infantil">Infantil</a></li>
-        <li><a href="categoria.html?cat=doctrina">Doctrina</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
-        <li><a href="personalizado.html">Personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
-        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
-      </ul>
-    </div>
-  </nav>
-</header>
-
-<main id="main-content">
-  <section class="section" style="text-align:center; padding-block:96px;">
-    <div class="container">
-      <span class="eyebrow">Error 404</span>
-      <h1 class="section-title" style="margin-top:8px;">Esta página no existe</h1>
-      <p class="section-lede" style="margin-inline:auto;">Puede que el enlace esté roto o que la página se haya movido. Prueba a volver al inicio o a explorar el catálogo.</p>
-      <div class="hero-actions" style="justify-content:center; margin-top:28px;">
-        <a href="index.html" class="btn btn--primary">Volver al inicio</a>
-        <a href="categoria.html" class="btn btn--outline">Ver catálogo</a>
-      </div>
-    </div>
-  </section>
-</main>
-
-<footer class="site-footer">
-  <div class="container fc-grid">
-      <a class="fc-card" href="https://wa.me/34711273238" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span><strong>WhatsApp y teléfono</strong><span>+34 711 27 32 38</span></span></a>
-      <a class="fc-card" href="mailto:libreriamayortesoro@gmail.com"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg><span><strong>Dudas y pedidos</strong><span>libreriamayortesoro@gmail.com</span></span></a>
-      <div class="fc-card"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span><strong>Lunes a viernes, 8:00–15:00</strong><span>Alicante, España</span></span></div>
-  </div>
-  <div class="container footer-top">
-    <div class="footer-brand">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-      </a>
-      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
-      <div class="footer-social">
-        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>Tienda</h2>
-      <ul class="footer-links">
-        <li><a href="categoria.html">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="personalizado.html">Pedidos personalizados</a></li>
-        <li><a href="confeccion-manual.html">Confección manual</a></li>
-      </ul>
-    </div>
-    <div class="footer-col">
-      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6z"/></svg>Te ayudamos a elegir</h2>
-      <ul class="footer-links">
-        <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo al librero</a></li>
-        <li><a href="recursos.html">Recursos de lectura</a></li>
-        <li><a href="glosario.html">Glosario de términos</a></li>
-      </ul>
-    </div>
-    <div class="footer-col">
-      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Tu pedido</h2>
-      <ul class="footer-links">
-        <li><a href="seguimiento.html">Seguimiento</a></li>
-        <li><a href="envios.html">Envíos y entregas</a></li>
-        <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-      </ul>
-    </div>
-    <div class="footer-col">
-      <h2 class="footer-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>La librería</h2>
-      <ul class="footer-links">
-        <li><a href="quienes-somos.html">Quiénes somos</a></li>
-        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
-        <li><a href="nuestro-compromiso.html">Nuestro compromiso</a></li>
-        <li><a href="blog.html">Blog y guías</a></li>
-        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
-      </ul>
-    </div>
-  </div>
-  <div class="container footer-bottom">
-    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links">
-      <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos y condiciones</a>
-      <a href="#" onclick="return window.reopenCookieBanner(event)">Cookies</a>
-    </div>
-  </div>
-</footer>
-
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-<script src="js/core/config.js"></script>
-<script src="js/core/auth.js"></script>
-<script src="js/core/cart.js"></script>
-<script src="js/core/gift-options.js"></script>
-<script src="js/core/main.js"></script>
-</body>
 ````
 
 ## File: asistente.html
@@ -22395,313 +22608,6 @@ service cloud.firestore {
 </html>
 ````
 
-## File: admin.html
-````html
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Panel de administración — Librería tu mayor tesoro</title>
-<meta name="description" content="Panel privado de gestión de pedidos de Librería tu mayor tesoro.">
-<meta name="robots" content="noindex, nofollow">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#20304f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
-</head>
-<body>
-
-<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
-<header class="site-header">
-  <div class="container header-top">
-    <a href="index.html" class="brand">
-      <span class="brand-mark">L</span>
-      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-    </a>
-
-    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
-      <button type="submit">Buscar</button>
-    </form>
-
-    <div class="header-actions">
-      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </a>
-      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-        <span class="cart-count" data-cart-count hidden>0</span>
-      </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
-    <div class="container">
-      <ul class="category-list">
-        <li><a href="categoria.html" class="is-active">Todo el catálogo</a></li>
-        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
-        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
-        <li><a href="categoria.html?cat=infantil">Infantil y juvenil</a></li>
-        <li><a href="categoria.html?cat=doctrina">Doctrina y creencias</a></li>
-        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
-        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
-        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
-        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
-      </ul>
-    </div>
-  </nav>
-</header>
-
-<main id="main-content">
-  <div class="container admin-page">
-
-    <div id="adminGuard" class="admin-guard">
-      <p>Comprobando tu acceso…</p>
-    </div>
-
-    <div id="adminDashboard" hidden>
-      <div class="admin-dashboard-head">
-        <div>
-          <h1 class="section-title">Panel de administración</h1>
-          <p class="account-intro">Gestiona todos los pedidos de la tienda: consulta el detalle y actualiza su estado de envío.</p>
-        </div>
-        <button type="button" class="account-logout" id="adminLogoutBtn">Cerrar sesión</button>
-      </div>
-
-      <div class="admin-view-tabs" id="adminViewTabs">
-        <button type="button" class="admin-view-tab is-active" data-view-tab="pedidos">Pedidos</button>
-        <button type="button" class="admin-view-tab" data-view-tab="resenas">Reseñas <span class="admin-tab-count" id="adminResenasCount" hidden>0</span></button>
-        <button type="button" class="admin-view-tab" data-view-tab="estadisticas">Estadísticas</button>
-      </div>
-
-      <!-- ==================== VISTA: PEDIDOS ==================== -->
-      <div id="adminViewPedidos">
-
-        <div class="account-stats admin-stats">
-          <div class="account-stat-card">
-            <span class="account-stat-value" id="adminStatTotal">0</span>
-            <span class="account-stat-label">Pedidos totales</span>
-          </div>
-          <div class="account-stat-card">
-            <span class="account-stat-value" id="adminStatIngresos">0,00&nbsp;€</span>
-            <span class="account-stat-label">Ingresos totales</span>
-          </div>
-          <div class="account-stat-card">
-            <span class="account-stat-value" id="adminStatPendientes">0</span>
-            <span class="account-stat-label">Pedidos pendientes</span>
-          </div>
-        </div>
-
-        <div class="admin-toolbar">
-          <div class="admin-filter-tabs" id="adminFilterTabs">
-            <button type="button" class="admin-filter-btn is-active" data-status-filter="todos">Todos</button>
-            <button type="button" class="admin-filter-btn" data-status-filter="pendiente">Pendientes</button>
-            <button type="button" class="admin-filter-btn" data-status-filter="enviado">Enviados</button>
-            <button type="button" class="admin-filter-btn" data-status-filter="en_reparto">En reparto</button>
-            <button type="button" class="admin-filter-btn" data-status-filter="entregado">Entregados</button>
-          </div>
-          <input type="search" id="adminSearch" class="admin-search" aria-label="Buscar por número de pedido, nombre o email" placeholder="Buscar por nº de pedido, nombre o email…">
-        </div>
-
-        <div id="adminOrdersList" class="admin-orders-list"></div>
-        <p class="orders-empty" id="adminOrdersEmpty" hidden>No hay pedidos que coincidan con la búsqueda.</p>
-
-        <!-- ---- Encargos personalizados ---- -->
-        <section id="adminEncargos" class="admin-encargos">
-          <div class="admin-dashboard-head">
-            <div>
-              <span class="eyebrow">Pedidos personalizados</span>
-              <h2 class="section-title">Encargos en revisión</h2>
-            </div>
-          </div>
-          <div id="adminEncargosList" class="admin-orders-list"></div>
-          <p class="orders-empty" id="adminEncargosEmpty" hidden>Todavía no hay encargos personalizados.</p>
-        </section>
-
-      </div>
-
-      <!-- ==================== VISTA: RESEÑAS ==================== -->
-      <div id="adminViewResenas" hidden>
-        <div class="admin-dashboard-head">
-          <div>
-            <span class="eyebrow">Moderación</span>
-            <h2 class="section-title">Reseñas pendientes de aprobar</h2>
-          </div>
-        </div>
-        <div id="adminResenasList" class="admin-orders-list"></div>
-        <p class="orders-empty" id="adminResenasEmpty" hidden>No hay reseñas pendientes de moderar.</p>
-      </div>
-
-      <!-- ==================== VISTA: ESTADÍSTICAS ==================== -->
-      <div id="adminViewEstadisticas" hidden>
-
-        <div class="admin-stats-toolbar">
-          <label for="adminStatsRango">Periodo</label>
-          <select id="adminStatsRango">
-            <option value="8">Últimas 8 semanas</option>
-            <option value="12">Últimas 12 semanas</option>
-            <option value="26">Últimas 26 semanas</option>
-            <option value="52">Último año</option>
-          </select>
-        </div>
-
-        <section class="admin-panel">
-          <h2 class="admin-panel-title">Ventas por semana</h2>
-          <p class="admin-panel-sub">Solo se cuentan los pedidos ya pagados. Pasa el ratón (o toca) cada barra para ver el detalle.</p>
-          <div id="adminChartSemanas" class="admin-chart"></div>
-        </section>
-
-        <div class="admin-panel-grid">
-          <section class="admin-panel">
-            <h2 class="admin-panel-title">Libros más vendidos</h2>
-            <p class="admin-panel-sub">Por unidades, en pedidos pagados del periodo seleccionado.</p>
-            <ol id="adminTopLibros" class="admin-top-list"></ol>
-            <p class="orders-empty" id="adminTopLibrosEmpty" hidden>Todavía no hay ventas pagadas en este periodo.</p>
-          </section>
-
-          <section class="admin-panel">
-            <h2 class="admin-panel-title">Resumen del periodo</h2>
-            <div class="admin-summary-grid">
-              <div class="admin-summary-item">
-                <span class="admin-summary-value" id="adminResumenPedidos">0</span>
-                <span class="admin-summary-label">Pedidos pagados</span>
-              </div>
-              <div class="admin-summary-item">
-                <span class="admin-summary-value" id="adminResumenIngresos">0,00&nbsp;€</span>
-                <span class="admin-summary-label">Ingresos</span>
-              </div>
-              <div class="admin-summary-item">
-                <span class="admin-summary-value" id="adminResumenTicket">0,00&nbsp;€</span>
-                <span class="admin-summary-label">Ticket medio</span>
-              </div>
-              <div class="admin-summary-item">
-                <span class="admin-summary-value" id="adminResumenUnidades">0</span>
-                <span class="admin-summary-label">Libros vendidos</span>
-              </div>
-            </div>
-          </section>
-        </div>
-
-      </div>
-
-    </div>
-
-  </div>
-</main>
-
-<footer class="site-footer">
-  <div class="container footer-top">
-    <div class="footer-brand">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
-      </a>
-      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
-      <div class="footer-social">
-        <a href="#" aria-label="Facebook"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></a>
-        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
-        <a href="#" aria-label="YouTube"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="3"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/></svg></a>
-        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
-      </div>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Institucional</h5>
-      <ul class="footer-links">
-        <li><a href="quienes-somos.html">Quiénes somos</a></li>
-        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
-        <li><a href="blog.html">Blog</a></li>
-        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
-        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Ayuda para elegir</h5>
-      <ul class="footer-links">
-        <li><a href="asistente.html">Asistente de recomendación</a></li>
-        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
-        <li><a href="recursos.html">Recursos de lectura</a></li>
-        <li><a href="glosario.html">Glosario de términos</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Ayuda</h5>
-      <ul class="footer-links">
-        <li><a href="envios.html">Envíos y entregas</a></li>
-        <li><a href="devoluciones.html">Devoluciones</a></li>
-        <li><a href="terminos.html">Términos y condiciones</a></li>
-        <li><a href="privacidad.html">Política de privacidad</a></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h5 class="footer-heading">Contacto</h5>
-      <ul class="footer-contact">
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          Alicante, España
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
-        </li>
-        <li>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="footer-contact-banner">
-    <div class="container">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
-    </div>
-  </div>
-  <div class="container footer-bottom">
-    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
-    <div class="legal-links">
-      <a href="privacidad.html">Privacidad</a>
-      <a href="terminos.html">Términos</a>
-      <a href="index.html">Cookies</a>
-    </div>
-  </div>
-</footer>
-
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
-<script src="js/core/config.js"></script>
-<script src="js/core/auth.js"></script>
-<script src="js/core/cart.js"></script>
-<script src="js/core/gift-options.js"></script>
-<script src="js/admin/admin.js"></script>
-<script src="js/admin/admin-stats.js"></script>
-<script src="js/admin/admin-encargos.js"></script>
-<script src="js/core/main.js"></script>
-</body>
-</html>
-````
-
 ## File: devoluciones.html
 ````html
 <!DOCTYPE html>
@@ -24446,6 +24352,337 @@ service cloud.firestore {
 <script src="js/core/auth.js"></script>
 <script src="js/core/cart.js"></script>
 <script src="js/core/gift-options.js"></script>
+<script src="js/core/main.js"></script>
+</body>
+</html>
+````
+
+## File: admin.html
+````html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Panel de administración — Librería tu mayor tesoro</title>
+<meta name="description" content="Panel privado de gestión de pedidos de Librería tu mayor tesoro.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#20304f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tu mayor tesoro">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<style>
+#facPendientes h2{margin-top:28px}.fac-barra{flex-wrap:wrap}.fac-resumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.fac-aviso{background:#fdecec;color:#8f1d1d;border-radius:8px;padding:10px 14px}
+.fac-tabla{width:100%;border-collapse:collapse;font-size:.9rem}.fac-tabla th,.fac-tabla td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--border)}
+.fac-tabla small{display:block;color:#a32020}.fac-tabla .is-reembolsada{opacity:.65}
+@media(max-width:720px){.fac-tabla thead{display:none}.fac-tabla tr,.fac-tabla td{display:block}.fac-tabla tr{border-bottom:2px solid var(--border);padding:8px 0}.fac-tabla td{border:0;padding:3px 0}.fac-tabla td[data-l]::before{content:attr(data-l) ": ";font-weight:600}}
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+<header class="site-header">
+  <div class="container header-top">
+    <a href="index.html" class="brand">
+      <span class="brand-mark">L</span>
+      <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+    </a>
+
+    <form class="search-form" role="search" aria-label="Buscar libros" action="categoria.html" method="get">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" name="q" placeholder="Buscar por título, autor o tema…" aria-label="Buscar libros">
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div class="header-actions">
+      <a class="icon-btn" href="cuenta.html" aria-label="Iniciar sesión" data-account-link>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </a>
+      <a class="icon-btn" href="carrito.html" aria-label="Carrito de compra">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú de categorías" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="category-nav" id="categoryNav" aria-label="Categorías">
+    <div class="container">
+      <ul class="category-list">
+        <li><a href="categoria.html" class="is-active">Todo el catálogo</a></li>
+        <li><a href="categoria.html?cat=biblias">Biblias</a></li>
+        <li><a href="categoria.html?cat=elena-white">Elena G. White</a></li>
+        <li><a href="categoria.html?cat=infantil">Infantil y juvenil</a></li>
+        <li><a href="categoria.html?cat=doctrina">Doctrina y creencias</a></li>
+        <li><a href="categoria.html?cat=novedades">Novedades</a></li>
+        <li><a href="categoria.html?cat=otros-idiomas">Otros idiomas</a></li>
+        <li><a href="confeccion-manual.html">Confección manual <span class="nav-soon-tag">Próximamente</span></a></li>
+        <li class="nav-highlight"><a href="asistente.html">¿No sabes qué elegir?</a></li>
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<main id="main-content">
+  <div class="container admin-page">
+
+    <div id="adminGuard" class="admin-guard">
+      <p>Comprobando tu acceso…</p>
+    </div>
+
+    <div id="adminDashboard" hidden>
+      <div class="admin-dashboard-head">
+        <div>
+          <h1 class="section-title">Panel de administración</h1>
+          <p class="account-intro">Gestiona todos los pedidos de la tienda: consulta el detalle y actualiza su estado de envío.</p>
+        </div>
+        <button type="button" class="account-logout" id="adminLogoutBtn">Cerrar sesión</button>
+      </div>
+
+      <div class="admin-view-tabs" id="adminViewTabs">
+        <button type="button" class="admin-view-tab is-active" data-view-tab="pedidos">Pedidos</button>
+        <button type="button" class="admin-view-tab" data-view-tab="resenas">Reseñas <span class="admin-tab-count" id="adminResenasCount" hidden>0</span></button>
+        <button type="button" class="admin-view-tab" data-view-tab="estadisticas">Estadísticas</button>
+        <button type="button" class="admin-view-tab" data-view-tab="facturas">Facturas</button>
+      </div>
+
+      <!-- ==================== VISTA: PEDIDOS ==================== -->
+      <div id="adminViewPedidos">
+
+        <div class="account-stats admin-stats">
+          <div class="account-stat-card">
+            <span class="account-stat-value" id="adminStatTotal">0</span>
+            <span class="account-stat-label">Pedidos totales</span>
+          </div>
+          <div class="account-stat-card">
+            <span class="account-stat-value" id="adminStatIngresos">0,00&nbsp;€</span>
+            <span class="account-stat-label">Ingresos totales</span>
+          </div>
+          <div class="account-stat-card">
+            <span class="account-stat-value" id="adminStatPendientes">0</span>
+            <span class="account-stat-label">Pedidos pendientes</span>
+          </div>
+        </div>
+
+        <div class="admin-toolbar">
+          <div class="admin-filter-tabs" id="adminFilterTabs">
+            <button type="button" class="admin-filter-btn is-active" data-status-filter="todos">Todos</button>
+            <button type="button" class="admin-filter-btn" data-status-filter="pendiente">Pendientes</button>
+            <button type="button" class="admin-filter-btn" data-status-filter="enviado">Enviados</button>
+            <button type="button" class="admin-filter-btn" data-status-filter="en_reparto">En reparto</button>
+            <button type="button" class="admin-filter-btn" data-status-filter="entregado">Entregados</button>
+          </div>
+          <input type="search" id="adminSearch" class="admin-search" aria-label="Buscar por número de pedido, nombre o email" placeholder="Buscar por nº de pedido, nombre o email…">
+        </div>
+
+        <div id="adminOrdersList" class="admin-orders-list"></div>
+        <p class="orders-empty" id="adminOrdersEmpty" hidden>No hay pedidos que coincidan con la búsqueda.</p>
+
+        <!-- ---- Encargos personalizados ---- -->
+        <section id="adminEncargos" class="admin-encargos">
+          <div class="admin-dashboard-head">
+            <div>
+              <span class="eyebrow">Pedidos personalizados</span>
+              <h2 class="section-title">Encargos en revisión</h2>
+            </div>
+          </div>
+          <div id="adminEncargosList" class="admin-orders-list"></div>
+          <p class="orders-empty" id="adminEncargosEmpty" hidden>Todavía no hay encargos personalizados.</p>
+        </section>
+
+      </div>
+
+      <!-- ==================== VISTA: RESEÑAS ==================== -->
+      <div id="adminViewResenas" hidden>
+        <div class="admin-dashboard-head">
+          <div>
+            <span class="eyebrow">Moderación</span>
+            <h2 class="section-title">Reseñas pendientes de aprobar</h2>
+          </div>
+        </div>
+        <div id="adminResenasList" class="admin-orders-list"></div>
+        <p class="orders-empty" id="adminResenasEmpty" hidden>No hay reseñas pendientes de moderar.</p>
+      </div>
+
+      <!-- ==================== VISTA: FACTURAS ==================== -->
+      <div id="adminViewFacturas" hidden>
+        <div class="admin-stats-toolbar fac-barra">
+          <label for="facAnio">Año</label><select id="facAnio"></select>
+          <label for="facPeriodo">Periodo</label>
+          <select id="facPeriodo"><option value="">Todo el año</option><option value="T1">1.º trimestre</option><option value="T2">2.º trimestre</option><option value="T3">3.º trimestre</option><option value="T4">4.º trimestre</option><option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option><option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option><option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select>
+          <button type="button" class="btn btn--primary btn--sm" id="facCsv">Exportar a Excel (CSV)</button>
+        </div>
+        <div class="account-stats admin-stats fac-resumen" id="facResumen"></div>
+        <p class="admin-panel-sub">El periodo va por fecha de venta. Las facturas reembolsadas no suman en los totales.</p>
+        <p class="fac-aviso" id="facAviso" hidden></p>
+        <div id="facLista"></div>
+        <div id="facPendientes"></div>
+      </div>
+
+      <!-- ==================== VISTA: ESTADÍSTICAS ==================== -->
+      <div id="adminViewEstadisticas" hidden>
+
+        <div class="admin-stats-toolbar">
+          <label for="adminStatsRango">Periodo</label>
+          <select id="adminStatsRango">
+            <option value="8">Últimas 8 semanas</option>
+            <option value="12">Últimas 12 semanas</option>
+            <option value="26">Últimas 26 semanas</option>
+            <option value="52">Último año</option>
+          </select>
+        </div>
+
+        <section class="admin-panel">
+          <h2 class="admin-panel-title">Ventas por semana</h2>
+          <p class="admin-panel-sub">Solo se cuentan los pedidos ya pagados. Pasa el ratón (o toca) cada barra para ver el detalle.</p>
+          <div id="adminChartSemanas" class="admin-chart"></div>
+        </section>
+
+        <div class="admin-panel-grid">
+          <section class="admin-panel">
+            <h2 class="admin-panel-title">Libros más vendidos</h2>
+            <p class="admin-panel-sub">Por unidades, en pedidos pagados del periodo seleccionado.</p>
+            <ol id="adminTopLibros" class="admin-top-list"></ol>
+            <p class="orders-empty" id="adminTopLibrosEmpty" hidden>Todavía no hay ventas pagadas en este periodo.</p>
+          </section>
+
+          <section class="admin-panel">
+            <h2 class="admin-panel-title">Resumen del periodo</h2>
+            <div class="admin-summary-grid">
+              <div class="admin-summary-item">
+                <span class="admin-summary-value" id="adminResumenPedidos">0</span>
+                <span class="admin-summary-label">Pedidos pagados</span>
+              </div>
+              <div class="admin-summary-item">
+                <span class="admin-summary-value" id="adminResumenIngresos">0,00&nbsp;€</span>
+                <span class="admin-summary-label">Ingresos</span>
+              </div>
+              <div class="admin-summary-item">
+                <span class="admin-summary-value" id="adminResumenTicket">0,00&nbsp;€</span>
+                <span class="admin-summary-label">Ticket medio</span>
+              </div>
+              <div class="admin-summary-item">
+                <span class="admin-summary-value" id="adminResumenUnidades">0</span>
+                <span class="admin-summary-label">Libros vendidos</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">L</span>
+        <span class="brand-name">Librería<span>tu mayor tesoro</span></span>
+      </a>
+      <p class="footer-about">Biblias, obras de Elena G. White y literatura afín, seleccionadas para acompañar tu estudio y tu vida de fe.</p>
+      <div class="footer-social">
+        <a href="#" aria-label="Facebook"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></a>
+        <a href="https://www.instagram.com/libreriatumayortesoro/" aria-label="Instagram" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" stroke="none"/></svg></a>
+        <a href="#" aria-label="YouTube"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="3"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"/></svg></a>
+        <a href="https://wa.me/34711273238" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Institucional</h5>
+      <ul class="footer-links">
+        <li><a href="quienes-somos.html">Quiénes somos</a></li>
+        <li><a href="nuestra-mision.html">Nuestra misión</a></li>
+        <li><a href="blog.html">Blog</a></li>
+        <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+        <li><a href="trabaja-con-nosotros.html">Trabaja con nosotros</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Ayuda para elegir</h5>
+      <ul class="footer-links">
+        <li><a href="asistente.html">Asistente de recomendación</a></li>
+        <li><a href="consejo.html">Pide consejo a nuestro librero</a></li>
+        <li><a href="recursos.html">Recursos de lectura</a></li>
+        <li><a href="glosario.html">Glosario de términos</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Ayuda</h5>
+      <ul class="footer-links">
+        <li><a href="envios.html">Envíos y entregas</a></li>
+        <li><a href="devoluciones.html">Devoluciones</a></li>
+        <li><a href="terminos.html">Términos y condiciones</a></li>
+        <li><a href="privacidad.html">Política de privacidad</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h5 class="footer-heading">Contacto</h5>
+      <ul class="footer-contact">
+        <li>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Alicante, España
+        </li>
+        <li>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.79.63 2.65a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.43-1.2a2 2 0 0 1 2.11-.45c.86.3 1.75.51 2.65.63A2 2 0 0 1 22 16.92z"/></svg>
+          <a href="tel:+34711273238" class="footer-tel-link">WhatsApp / Teléfono +34 711 27 32 38</a>
+        </li>
+        <li>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+          <a href="mailto:libreriamayortesoro@gmail.com" class="footer-tel-link">libreriamayortesoro@gmail.com</a>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer-contact-banner">
+    <div class="container">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6l-10 7L2 6"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+      <span>¿Tienes preguntas o dudas con tu pedido? Contáctanos a través de la siguiente dirección de Gmail: <a href="mailto:libreriamayortesoro@gmail.com">libreriamayortesoro@gmail.com</a></span>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span>© 2026 Librería tu mayor tesoro. Todos los derechos reservados.</span>
+    <div class="legal-links">
+      <a href="privacidad.html">Privacidad</a>
+      <a href="terminos.html">Términos</a>
+      <a href="index.html">Cookies</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-functions-compat.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/cart.js"></script>
+<script src="js/core/gift-options.js"></script>
+<script src="js/admin/admin.js"></script>
+<script src="js/admin/admin-stats.js"></script>
+<script src="js/admin/admin-encargos.js"></script>
+<script src="js/admin/admin-facturas.js"></script>
 <script src="js/core/main.js"></script>
 </body>
 </html>
