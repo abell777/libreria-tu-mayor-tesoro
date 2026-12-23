@@ -84,6 +84,7 @@ opciones();aviso();pintar();
 (function(){
 const msg=t=>document.getElementById('stockmsg').textContent=t;
 if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+if(APPCHECK_SITE_KEY)firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY),true);
 const db=firebase.firestore();
 const guardarUrl=id=>db.collection('proveedores').doc(id).set({url:(d(id).url||'').trim()},{merge:true});
 const fallo=e=>msg('No se pudo enviar. Inicia sesión en el panel de administración y vuelve a probar. ('+e.code+')');
